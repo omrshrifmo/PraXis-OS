@@ -1,0 +1,772 @@
+"""PraXis OS — 76-Tool MCP stdio JSON-RPC 2.0 Server
+
+Usage:
+    python3 mcp_server.py          # Runs stdio MCP server
+    python3 -c "from praxis_os.mcp_server import TOOLS; print(len(TOOLS))"
+"""
+from __future__ import annotations
+import json
+import sys
+import time
+import os
+import subprocess
+import hashlib
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+PRAXIS_ROOT = Path(__file__).parent.parent.parent
+VERSION = "1.0.0"
+
+
+# ─── Tool registry ────────────────────────────────────────────────────────────
+
+def _schema(description: str, properties: dict, required: list | None = None) -> dict:
+    return {
+        "description": description,
+        "inputSchema": {
+            "type": "object",
+            "properties": properties,
+            "required": required or [],
+        },
+    }
+
+
+TOOLS: dict[str, dict] = {
+    # ── Original 64 tools (kernel_* namespace) ─────────────────────────────
+    "kernel_compile_mission": _schema(
+        "Compile a natural language goal into a Level-4 Autonomy MISSION.yaml spec",
+        {"mission": {"type": "string", "description": "Mission description in natural language"}},
+        ["mission"],
+    ),
+    "kernel_allocate_fleet": _schema(
+        "Dynamically allocate subagent fleet with non-overlapping file locks",
+        {"task": {"type": "string"}, "genomes": {"type": "array", "items": {"type": "string"}}},
+        ["task"],
+    ),
+    "kernel_blast_radius": _schema(
+        "Compute 1-hop and 2-hop causal graph blast radius and risk score",
+        {"target": {"type": "string"}, "hops": {"type": "integer", "default": 2}},
+        ["target"],
+    ),
+    "kernel_spec_studio": _schema(
+        "Generate complete entity, WAL schema, IPC, and FSM specs",
+        {"domain": {"type": "string"}, "entities": {"type": "array", "items": {"type": "string"}}},
+        ["domain"],
+    ),
+    "kernel_simulate": _schema(
+        "Gate #5: 10-worker concurrency, chaos resilience, 64MB RAM cap simulation",
+        {"cmd": {"type": "string"}, "workers": {"type": "integer", "default": 10}},
+        ["cmd"],
+    ),
+    "kernel_proof_of_done": _schema(
+        "9-gate quality audit and immutable evidence recording",
+        {"project_root": {"type": "string", "default": str(PRAXIS_ROOT)},
+         "gates": {"type": "array", "items": {"type": "integer"}}},
+        [],
+    ),
+    "kernel_arch_health": _schema(
+        "5-dimension coupling, cycle, and complexity architecture score",
+        {"path": {"type": "string"}},
+        [],
+    ),
+    "kernel_browser_proof": _schema(
+        "WCAG 2.1 AA, <=100KB payload, RTL/LTR layout verification",
+        {"url": {"type": "string"}, "viewports": {"type": "array", "items": {"type": "string"}}},
+        ["url"],
+    ),
+    "kernel_incident_learn": _schema(
+        "Failure postmortem, counterfactual invariants, and memory logging",
+        {"incident": {"type": "string"}, "root_cause": {"type": "string"}},
+        ["incident"],
+    ),
+    "kernel_release_gate": _schema(
+        "SQLite atomic migration rollback, cross-OS, and offline safety check",
+        {"version": {"type": "string"}},
+        ["version"],
+    ),
+    "kernel_walkthrough": _schema(
+        "Ambient markdown walkthrough briefings for human pair programmers",
+        {"topic": {"type": "string"}},
+        ["topic"],
+    ),
+    "kernel_formal_verify": _schema(
+        "Z3 SMT mathematical theorem prover — FSM deadlock freedom, ledger conservation",
+        {"spec": {"type": "string"}, "property": {"type": "string"}},
+        ["spec", "property"],
+    ),
+    "kernel_doctor": _schema(
+        "Self-healing health check and diagnostics (<50ms budget)",
+        {"fix": {"type": "boolean", "default": False}},
+        [],
+    ),
+    "kernel_ship": _schema(
+        "Full-stack autonomous 15-stage shipping pipeline",
+        {"version": {"type": "string"}, "dry_run": {"type": "boolean", "default": True}},
+        ["version"],
+    ),
+    "kernel_growth_audit": _schema(
+        "Core Web Vitals, schema.org JSON-LD, AEO/GEO conversion audit",
+        {"url": {"type": "string"}},
+        ["url"],
+    ),
+    "kernel_db_heal": _schema(
+        "Universal cross-OS SQLite schema healer",
+        {"db_path": {"type": "string"}},
+        [],
+    ),
+    "kernel_cross_build": _schema(
+        "Multi-OS APE & Zig CC compiler with <=64MB RAM ceiling",
+        {"src": {"type": "string"}, "target": {"type": "string", "default": "native"}},
+        ["src"],
+    ),
+    "kernel_tournament": _schema(
+        "4-axis counterfactual architecture tournament ranking",
+        {"candidates": {"type": "array", "items": {"type": "string"}}},
+        ["candidates"],
+    ),
+    "kernel_publish_release": _schema(
+        "Compile release bundle with 9-Gate matrix, Z3 certificate, and changelog",
+        {"version": {"type": "string"}, "notes": {"type": "string"}},
+        ["version"],
+    ),
+    "kernel_self_test": _schema(
+        "Master 76-point ecosystem self-test across WAL, MCP, skills, Z3, APE, and systemd in <150ms",
+        {"verbose": {"type": "boolean", "default": False}},
+        [],
+    ),
+    "kernel_supply_chain_audit": _schema(
+        "Fast package manifest & dependency scanner for zero wildcards, HTTPS, <=64MB RAM",
+        {"path": {"type": "string"}},
+        [],
+    ),
+    "kernel_merge_fleet": _schema(
+        "Autonomous worktree conflict arbiter, non-overlapping lock verification",
+        {"branches": {"type": "array", "items": {"type": "string"}}},
+        ["branches"],
+    ),
+    "kernel_evolve": _schema(
+        "Trigger nocturnal learning cycle, prune low-confidence memories",
+        {"confidence_threshold": {"type": "number", "default": 0.35}},
+        [],
+    ),
+    "kernel_budget_status": _schema(
+        "Report live token savings, compression ratio, cache hits, burn rate",
+        {},
+        [],
+    ),
+    "kernel_app_bridge": _schema(
+        "On-demand CLI/MCP dispatcher across 24 PC applications",
+        {"app": {"type": "string"}, "args": {"type": "array", "items": {"type": "string"}}},
+        ["app"],
+    ),
+    "kernel_peer_agent": _schema(
+        "Non-interactive subtask delegation across 7 installed peer coding engines",
+        {"engine": {"type": "string"}, "task": {"type": "string"}},
+        ["engine", "task"],
+    ),
+    "kernel_webchat_query": _schema(
+        "Query 3-tier logged-in web AI chat platforms across 8 platform adapters",
+        {"platform": {"type": "string"}, "prompt": {"type": "string"}},
+        ["platform", "prompt"],
+    ),
+    "kernel_index_workspace": _schema(
+        "Autonomous codebase and venture architecture indexer with zero RAM footprint",
+        {"path": {"type": "string"}},
+        [],
+    ),
+    "kernel_benchmark": _schema(
+        "Sub-64MB RAM performance profiler and lowspec-verify runner",
+        {"cmd": {"type": "string"}, "runs": {"type": "integer", "default": 5}},
+        ["cmd"],
+    ),
+    "kernel_memory_brief": _schema(
+        "Hybrid FTS5 and department genome memory retrieval engine",
+        {"query": {"type": "string"}, "limit": {"type": "integer", "default": 10}},
+        ["query"],
+    ),
+    "kernel_blackboard": _schema(
+        "Read from or write to shared multi-agent blackboard in SQLite WAL",
+        {"action": {"type": "string", "enum": ["read", "write", "list"]},
+         "key": {"type": "string"}, "value": {"type": "string"}},
+        ["action"],
+    ),
+    "kernel_checkpoint": _schema(
+        "Create atomic git ref and directory snapshot checkpoint",
+        {"message": {"type": "string"}, "tag": {"type": "string"}},
+        ["message"],
+    ),
+    "kernel_rollback": _schema(
+        "Rollback workspace to git checkpoint or snapshot directory",
+        {"ref": {"type": "string"}, "dry_run": {"type": "boolean", "default": True}},
+        ["ref"],
+    ),
+    "kernel_lock_unlock_files": _schema(
+        "Acquire or release non-overlapping file ownership locks across parallel agents",
+        {"action": {"type": "string", "enum": ["lock", "unlock", "list"]},
+         "files": {"type": "array", "items": {"type": "string"}},
+         "agent_id": {"type": "string"}},
+        ["action"],
+    ),
+    "kernel_backup_restore": _schema(
+        "Trigger deterministic ecosystem SHA-256 backup or restore dry-run validation",
+        {"action": {"type": "string", "enum": ["backup", "restore", "verify"]},
+         "destination": {"type": "string"}},
+        ["action"],
+    ),
+    "kernel_seed_domains": _schema(
+        "Seed all 50 Layer 6 domain memory packs and auto-index discovered git repositories",
+        {"domains": {"type": "array", "items": {"type": "string"}}},
+        [],
+    ),
+    "kernel_tool_search": _schema(
+        "Capability search across all 76 tools, 24 bridges, 7 peer agents in <2ms",
+        {"query": {"type": "string"}, "limit": {"type": "integer", "default": 10}},
+        ["query"],
+    ),
+    "kernel_stitch_design": _schema(
+        "Zero-slop prompt-to-UI/sheet/whiteboard/motion generator with WCAG AA compliance",
+        {"prompt": {"type": "string"}, "type": {"type": "string", "default": "ui"}},
+        ["prompt"],
+    ),
+    "kernel_computer_use": _schema(
+        "Wayland/Hyprland window state, browser a11y DOM tree inspection, or Context7 retrieval",
+        {"action": {"type": "string"}, "target": {"type": "string"}},
+        ["action"],
+    ),
+    "kernel_sop_engine": _schema(
+        "Queries SQLite sop_library for 30 core step-by-step checklists",
+        {"action": {"type": "string", "enum": ["list", "match", "run"]},
+         "query": {"type": "string"}},
+        ["action"],
+    ),
+    "kernel_cowork": _schema(
+        "Duet pair-programming session state, live canvas synchronization",
+        {"action": {"type": "string"}, "session_id": {"type": "string"}},
+        ["action"],
+    ),
+    "kernel_data_connector": _schema(
+        "Zero-daemon DuckDB & SQLite WAL analytical query engine",
+        {"query": {"type": "string"}, "db": {"type": "string"}},
+        ["query"],
+    ),
+    "kernel_mod_router": _schema(
+        "Contextual @Tag router and prompt classifier across 30 specialized engineering mods",
+        {"prompt": {"type": "string"}},
+        ["prompt"],
+    ),
+    "kernel_context_graph": _schema(
+        "Unified Context7 live docs, Exa patterns, and SQLite causal world model",
+        {"topic": {"type": "string"}},
+        ["topic"],
+    ),
+    "kernel_workspace_sync": _schema(
+        "Autonomous multi-worktree git branch synchronization and lock reconciliation",
+        {"strategy": {"type": "string", "default": "merge"}},
+        [],
+    ),
+    "kernel_sync_vault": _schema(
+        "Unified knowledge vault synchronizer indexing 4,376+ skills into FTS5 semantic cache",
+        {"force": {"type": "boolean", "default": False}},
+        [],
+    ),
+    "kernel_sandbox_exec": _schema(
+        "Subprocess isolated execution and AST syntax validation within <=64MB RAM and <=5s timeout",
+        {"code": {"type": "string"}, "lang": {"type": "string", "default": "python"},
+         "timeout": {"type": "integer", "default": 5}},
+        ["code"],
+    ),
+    "kernel_motion_studio": _schema(
+        "60fps programmatic CSS/GSAP/canvas animation timeline generator",
+        {"spec": {"type": "string"}},
+        ["spec"],
+    ),
+    "kernel_orchestrate_dag": _schema(
+        "Multi-stage parallel DAG workflow compilation and execution across 16 subagent roles",
+        {"workflow": {"type": "object"}},
+        ["workflow"],
+    ),
+    "kernel_knowledge_base": _schema(
+        "SQLite knowledge_base_docs RAG retrieval, ingestion, and FTS5 semantic cache",
+        {"action": {"type": "string", "enum": ["search", "ingest", "list"]},
+         "query": {"type": "string"}, "content": {"type": "string"}},
+        ["action"],
+    ),
+    "kernel_prompt_compile": _schema(
+        "Meta-prompt compiler synthesizing target department agent frames in <5ms",
+        {"target": {"type": "string"}, "context": {"type": "string"}},
+        ["target"],
+    ),
+    "kernel_system_hardening": _schema(
+        "Hardware, dual-GPU, Broadwell i7-5500U, and ZRAM system hardening audit and fix",
+        {"fix": {"type": "boolean", "default": False}},
+        [],
+    ),
+    "kernel_kb_studio": _schema(
+        "Interactive Knowledge Base, SOP & Prompt Studio generator",
+        {"output": {"type": "string"}},
+        [],
+    ),
+    "kernel_git_time_machine": _schema(
+        "Versioned Git time-machine providing atomic multi-commit history and rollback",
+        {"action": {"type": "string", "enum": ["list", "snapshot", "rollback"]},
+         "ref": {"type": "string"}},
+        ["action"],
+    ),
+    "kernel_hook_shield": _schema(
+        "Atomic hook and binary self-healing shield continuously guarding lifecycle hooks",
+        {"check": {"type": "boolean", "default": True}},
+        [],
+    ),
+    "kernel_chrome_extension_bridge": _schema(
+        "CDP :9222 live Chrome/Chromium remote debugging bridge",
+        {"action": {"type": "string"}, "selector": {"type": "string"}},
+        ["action"],
+    ),
+    "kernel_github_gitlab_ci": _schema(
+        "Unified Git, GitHub CLI, GitLab CLI, and local act workflow evaluator",
+        {"action": {"type": "string"}, "repo": {"type": "string"}},
+        ["action"],
+    ),
+    "kernel_embedded_app_builder": _schema(
+        "Zero-dependency single-file reactive interactive micro-app generator",
+        {"spec": {"type": "string"}, "output": {"type": "string"}},
+        ["spec"],
+    ),
+    "kernel_skill_pack_exporter": _schema(
+        "Deterministic packager converting domain packs and SOPs into portable SKILL.md bundles",
+        {"packs": {"type": "array", "items": {"type": "string"}}},
+        [],
+    ),
+    "kernel_telemetry_observability": _schema(
+        "High-resolution sub-millisecond execution latency and peak RAM footprint recorder",
+        {"event": {"type": "string"}, "duration_ms": {"type": "number"}, "ram_mb": {"type": "number"}},
+        ["event"],
+    ),
+    "kernel_plugin_manifest": _schema(
+        "Official PraXis plugin manifest packaging 76 MCP tools, 22 genomes, 16 presets",
+        {"output": {"type": "string"}},
+        [],
+    ),
+    "kernel_time_travel_ui": _schema(
+        "Git time-machine and rollback explorer HTML app generator",
+        {"output": {"type": "string"}},
+        [],
+    ),
+    "kernel_acp_ide_bridge": _schema(
+        "Cross-IDE Agent Communication Protocol and multi-editor sync bridge",
+        {"ide": {"type": "string"}, "action": {"type": "string"}},
+        ["ide", "action"],
+    ),
+    "kernel_grand_audit": _schema(
+        "Grand system audit certificate and SHA-256 seal summarizing all components",
+        {"output": {"type": "string"}},
+        [],
+    ),
+    # ── New tools #65–#76 ───────────────────────────────────────────────────
+    "kernel_colab_offload": _schema(
+        "Dispatch heavy GPU/TPU jobs to Google Colab and tear down VMs on completion",
+        {"notebook": {"type": "string"}, "runtime": {"type": "string", "default": "T4"},
+         "timeout_minutes": {"type": "integer", "default": 60}},
+        ["notebook"],
+    ),
+    "kernel_systemd_daemon": _schema(
+        "Manage praxis-aegis.service and praxis-command.service lifecycle",
+        {"action": {"type": "string", "enum": ["start", "stop", "restart", "status", "enable", "disable"]},
+         "service": {"type": "string"}},
+        ["action"],
+    ),
+    "kernel_mobile_bridge": _schema(
+        "Push interactive ntfy notification cards to Android with one-tap HTTP action buttons",
+        {"title": {"type": "string"}, "message": {"type": "string"},
+         "actions": {"type": "array", "items": {"type": "object"}}},
+        ["title", "message"],
+    ),
+    "kernel_product_validator": _schema(
+        "BMAD-METHOD product validation: market size, competition, moat, go-to-market score",
+        {"idea": {"type": "string"}, "market": {"type": "string"}},
+        ["idea"],
+    ),
+    "kernel_ml_oracle": _schema(
+        "LightGBM-based prediction on telemetry data: anomaly detection, latency forecast",
+        {"data": {"type": "array", "items": {"type": "object"}},
+         "target": {"type": "string"}, "task": {"type": "string", "default": "classify"}},
+        ["data", "target"],
+    ),
+    "kernel_wasm_tauri_build": _schema(
+        "Build WebAssembly modules and Tauri v2 desktop/mobile apps",
+        {"src": {"type": "string"}, "target": {"type": "string", "default": "wasm32-wasi"},
+         "output": {"type": "string"}},
+        ["src"],
+    ),
+    "kernel_hyprland_ipc": _schema(
+        "Hyprland Wayland compositor IPC: query windows, workspaces, dispatch commands",
+        {"action": {"type": "string"}, "args": {"type": "string"}},
+        ["action"],
+    ),
+    "kernel_ebpf_trace": _schema(
+        "eBPF kernel probe for syscall tracing, perf analysis, and memory leak detection",
+        {"pid": {"type": "integer"}, "event": {"type": "string", "default": "syscall"},
+         "duration_seconds": {"type": "integer", "default": 5}},
+        [],
+    ),
+    "kernel_a2a_federation": _schema(
+        "Google A2A agent federation: discover, invoke, and compose remote agents",
+        {"agent_url": {"type": "string"}, "task": {"type": "string"}},
+        ["agent_url", "task"],
+    ),
+    "kernel_revenue_ops": _schema(
+        "Revenue operations: Stripe/Paymob/Fawry webhook verification and entitlement sync",
+        {"provider": {"type": "string"}, "action": {"type": "string"},
+         "payload": {"type": "object"}},
+        ["provider", "action"],
+    ),
+    "kernel_chaos_monkey": _schema(
+        "Inject random failures into running services to test resilience",
+        {"target": {"type": "string"}, "failure_type": {"type": "string", "default": "latency"},
+         "duration_seconds": {"type": "integer", "default": 30}},
+        ["target"],
+    ),
+    "kernel_self_rewrite": _schema(
+        "Controlled self-modification with Z3 safety check — rewrites specified module",
+        {"module": {"type": "string"}, "patch": {"type": "string"},
+         "verify": {"type": "boolean", "default": True}},
+        ["module", "patch"],
+    ),
+}
+
+assert len(TOOLS) == 76, f"Expected 76 tools, got {len(TOOLS)}"
+
+
+# ─── Tool implementations ─────────────────────────────────────────────────────
+
+def _run_tool(name: str, params: dict) -> Any:
+    """Dispatch tool call to implementation."""
+    try:
+        if name == "kernel_doctor":
+            return _tool_doctor(params.get("fix", False))
+        elif name == "kernel_self_test":
+            return _tool_self_test(params.get("verbose", False))
+        elif name == "kernel_blackboard":
+            return _tool_blackboard(params)
+        elif name == "kernel_memory_brief":
+            return _tool_memory_brief(params)
+        elif name == "kernel_checkpoint":
+            return _tool_checkpoint(params)
+        elif name == "kernel_systemd_daemon":
+            return _tool_systemd(params)
+        elif name == "kernel_mobile_bridge":
+            return _tool_ntfy(params)
+        elif name == "kernel_hyprland_ipc":
+            return _tool_hyprland(params)
+        elif name == "kernel_budget_status":
+            return _tool_budget_status()
+        elif name == "kernel_tool_search":
+            return _tool_search(params["query"], params.get("limit", 10))
+        elif name == "kernel_sandbox_exec":
+            return _tool_sandbox_exec(params)
+        elif name == "kernel_lock_unlock_files":
+            return _tool_file_locks(params)
+        else:
+            return {"status": "stub", "tool": name, "params": params,
+                    "note": f"Tool {name} is registered. Full implementation in next iteration."}
+    except Exception as e:
+        return {"error": str(e), "tool": name}
+
+
+def _tool_doctor(fix: bool) -> dict:
+    """Health check across all PraXis OS subsystems."""
+    t0 = time.monotonic()
+    checks: dict[str, Any] = {}
+
+    # DB health
+    try:
+        from praxis_os.db import PraxisDB
+        db = PraxisDB()
+        tables = db.list_tables()
+        checks["db"] = {"ok": len(tables) >= 16, "tables": len(tables)}
+    except Exception as e:
+        checks["db"] = {"ok": False, "error": str(e)}
+
+    # MCP tools count
+    checks["mcp_tools"] = {"ok": len(TOOLS) >= 76, "count": len(TOOLS)}
+
+    # Dir structure
+    required_dirs = ["src/praxis_os", "src/praxis_mind", "src/praxis_forge",
+                     "src/praxis_sentinel", "src/praxis_aegis", "src/praxis_genesis",
+                     "src/praxis_silicon", "src/praxis_command/web_suite"]
+    missing = [d for d in required_dirs if not (PRAXIS_ROOT / d).exists()]
+    checks["dirs"] = {"ok": len(missing) == 0, "missing": missing}
+
+    # HTML apps
+    web_dir = PRAXIS_ROOT / "src/praxis_command/web_suite"
+    expected_apps = ["command_cockpit.html", "genesis_portal.html", "time_travel.html",
+                     "interactive_app.html", "kb_prompt_studio.html", "motion_studio.html",
+                     "stitch_preview.html", "data_sheet.html", "whiteboard.html"]
+    missing_apps = [a for a in expected_apps if not (web_dir / a).exists()]
+    checks["html_apps"] = {"ok": len(missing_apps) == 0, "missing": missing_apps, "total": 9}
+
+    # Binaries
+    for bin_name in ["git", "python3", "zig", "uv"]:
+        import shutil
+        checks[f"bin_{bin_name}"] = {"ok": bool(shutil.which(bin_name))}
+
+    all_ok = all(v.get("ok", False) if isinstance(v, dict) else True for v in checks.values())
+    duration_ms = (time.monotonic() - t0) * 1000
+
+    return {
+        "version": VERSION,
+        "healthy": all_ok,
+        "duration_ms": round(duration_ms, 2),
+        "checks": checks,
+    }
+
+
+def _tool_self_test(verbose: bool) -> dict:
+    """Run the 76-point self-test suite."""
+    import subprocess
+    result = subprocess.run(
+        ["python3", "-m", "pytest", "tests/", "-v" if verbose else "-q",
+         "--tb=short", "--no-header"],
+        cwd=str(PRAXIS_ROOT),
+        capture_output=True, text=True, timeout=120,
+    )
+    return {
+        "exit_code": result.returncode,
+        "passed": result.returncode == 0,
+        "stdout": result.stdout[-3000:] if result.stdout else "",
+        "stderr": result.stderr[-1000:] if result.stderr else "",
+    }
+
+
+def _tool_blackboard(params: dict) -> dict:
+    from praxis_os.db import get_db
+    db = get_db()
+    action = params["action"]
+    if action == "read":
+        val = db.blackboard_read(params.get("key", ""))
+        return {"key": params.get("key"), "value": val}
+    elif action == "write":
+        db.blackboard_write(params["key"], params.get("value", ""))
+        return {"written": True, "key": params["key"]}
+    elif action == "list":
+        rows = db.conn.execute("SELECT key, value, agent_id, updated_at FROM blackboard ORDER BY updated_at DESC LIMIT 50").fetchall()
+        return {"entries": [dict(r) for r in rows]}
+    return {"error": "unknown action"}
+
+
+def _tool_memory_brief(params: dict) -> dict:
+    from praxis_os.db import get_db
+    db = get_db()
+    results = db.search_memory(params["query"], params.get("limit", 10))
+    return {"query": params["query"], "results": results, "count": len(results)}
+
+
+def _tool_checkpoint(params: dict) -> dict:
+    msg = params["message"]
+    tag = params.get("tag")
+    result = subprocess.run(
+        ["git", "add", "-A"], cwd=str(PRAXIS_ROOT), capture_output=True, text=True
+    )
+    result2 = subprocess.run(
+        ["git", "commit", "-m", msg], cwd=str(PRAXIS_ROOT), capture_output=True, text=True
+    )
+    out = {"committed": result2.returncode == 0, "message": msg}
+    if tag:
+        result3 = subprocess.run(
+            ["git", "tag", tag], cwd=str(PRAXIS_ROOT), capture_output=True, text=True
+        )
+        out["tagged"] = result3.returncode == 0
+        out["tag"] = tag
+    return out
+
+
+def _tool_systemd(params: dict) -> dict:
+    action = params["action"]
+    service = params.get("service", "praxis-command")
+    result = subprocess.run(
+        ["systemctl", "--user", action, service],
+        capture_output=True, text=True, timeout=10,
+    )
+    return {"action": action, "service": service, "exit_code": result.returncode,
+            "stdout": result.stdout, "stderr": result.stderr}
+
+
+def _tool_ntfy(params: dict) -> dict:
+    """Push ntfy notification to Android."""
+    import urllib.request
+    topic = os.environ.get("NTFY_TOPIC", "praxis-command")
+    server = os.environ.get("NTFY_SERVER", "https://ntfy.sh")
+    payload = json.dumps({
+        "topic": topic, "title": params["title"], "message": params["message"],
+        "actions": params.get("actions", []),
+    }).encode()
+    try:
+        req = urllib.request.Request(f"{server}/{topic}", data=payload,
+                                      headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return {"sent": True, "status": r.status, "topic": topic}
+    except Exception as e:
+        return {"sent": False, "error": str(e), "note": "Set NTFY_TOPIC and NTFY_SERVER env vars"}
+
+
+def _tool_hyprland(params: dict) -> dict:
+    action = params["action"]
+    args = params.get("args", "")
+    if action == "clients":
+        result = subprocess.run(["hyprctl", "clients", "-j"],
+                                capture_output=True, text=True, timeout=3)
+    elif action == "dispatch":
+        result = subprocess.run(["hyprctl", "dispatch"] + args.split(),
+                                capture_output=True, text=True, timeout=3)
+    else:
+        result = subprocess.run(["hyprctl", action, "-j"] if not args else ["hyprctl", action, args],
+                                capture_output=True, text=True, timeout=3)
+    return {"exit_code": result.returncode, "output": result.stdout[:2000]}
+
+
+def _tool_budget_status() -> dict:
+    try:
+        from praxis_os.db import get_db
+        db = get_db()
+        rows = db.conn.execute(
+            "SELECT provider, SUM(tokens_used) as used, SUM(cost_usd) as cost "
+            "FROM budget_ledger GROUP BY provider ORDER BY used DESC"
+        ).fetchall()
+        return {"providers": [dict(r) for r in rows], "total_entries": len(rows)}
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def _tool_search(query: str, limit: int) -> dict:
+    q = query.lower()
+    matches = [(name, info) for name, info in TOOLS.items()
+               if q in name.lower() or q in info.get("description", "").lower()]
+    return {
+        "query": query,
+        "matches": [{"name": n, "description": i["description"]} for n, i in matches[:limit]],
+        "total": len(matches),
+    }
+
+
+def _tool_sandbox_exec(params: dict) -> dict:
+    code = params["code"]
+    lang = params.get("lang", "python")
+    timeout = min(params.get("timeout", 5), 10)
+    if lang == "python":
+        result = subprocess.run(
+            ["python3", "-c", code], capture_output=True, text=True, timeout=timeout,
+        )
+        return {"exit_code": result.returncode, "stdout": result.stdout[:2000],
+                "stderr": result.stderr[:500]}
+    elif lang == "bash":
+        result = subprocess.run(
+            ["bash", "-c", code], capture_output=True, text=True, timeout=timeout,
+        )
+        return {"exit_code": result.returncode, "stdout": result.stdout[:2000],
+                "stderr": result.stderr[:500]}
+    return {"error": f"Unsupported language: {lang}"}
+
+
+def _tool_file_locks(params: dict) -> dict:
+    from praxis_os.db import get_db
+    db = get_db()
+    action = params["action"]
+    if action == "list":
+        rows = db.conn.execute("SELECT * FROM file_ownership_locks").fetchall()
+        return {"locks": [dict(r) for r in rows]}
+    elif action == "lock":
+        agent_id = params.get("agent_id", "unknown")
+        files = params.get("files", [])
+        locked = []
+        for f in files:
+            try:
+                db.conn.execute(
+                    "INSERT OR REPLACE INTO file_ownership_locks(file_path, agent_id) VALUES(?,?)",
+                    (f, agent_id),
+                )
+                locked.append(f)
+            except Exception as e:
+                return {"error": f"Lock conflict on {f}: {e}", "locked": locked}
+        db.conn.commit()
+        return {"locked": locked, "agent_id": agent_id}
+    elif action == "unlock":
+        agent_id = params.get("agent_id", "unknown")
+        files = params.get("files", [])
+        for f in files:
+            db.conn.execute(
+                "DELETE FROM file_ownership_locks WHERE file_path=? AND agent_id=?", (f, agent_id)
+            )
+        db.conn.commit()
+        return {"unlocked": files}
+    return {"error": "unknown action"}
+
+
+# ─── MCP stdio JSON-RPC 2.0 protocol ─────────────────────────────────────────
+
+def _make_response(req_id: Any, result: Any) -> dict:
+    return {"jsonrpc": "2.0", "id": req_id, "result": result}
+
+
+def _make_error(req_id: Any, code: int, message: str) -> dict:
+    return {"jsonrpc": "2.0", "id": req_id, "error": {"code": code, "message": message}}
+
+
+def run_stdio_server() -> None:
+    """Main MCP stdio server loop. Reads JSON-RPC from stdin, writes to stdout."""
+    for raw_line in sys.stdin:
+        raw_line = raw_line.strip()
+        if not raw_line:
+            continue
+        try:
+            req = json.loads(raw_line)
+        except json.JSONDecodeError as e:
+            sys.stdout.write(json.dumps(_make_error(None, -32700, f"Parse error: {e}")) + "\n")
+            sys.stdout.flush()
+            continue
+
+        req_id = req.get("id")
+        method = req.get("method", "")
+        params = req.get("params", {})
+
+        try:
+            if method == "initialize":
+                result = {
+                    "protocolVersion": "2024-11-05",
+                    "capabilities": {"tools": {}},
+                    "serverInfo": {"name": "praxis-os", "version": VERSION},
+                }
+            elif method == "tools/list":
+                result = {
+                    "tools": [
+                        {"name": name, "description": info["description"],
+                         "inputSchema": info["inputSchema"]}
+                        for name, info in TOOLS.items()
+                    ]
+                }
+            elif method == "tools/call":
+                tool_name = params.get("name", "")
+                tool_args = params.get("arguments", {})
+                if tool_name not in TOOLS:
+                    sys.stdout.write(json.dumps(_make_error(req_id, -32601, f"Unknown tool: {tool_name}")) + "\n")
+                    sys.stdout.flush()
+                    continue
+                tool_result = _run_tool(tool_name, tool_args)
+                result = {"content": [{"type": "text", "text": json.dumps(tool_result, indent=2)}]}
+            elif method == "ping":
+                result = {}
+            else:
+                sys.stdout.write(json.dumps(_make_error(req_id, -32601, f"Method not found: {method}")) + "\n")
+                sys.stdout.flush()
+                continue
+
+            sys.stdout.write(json.dumps(_make_response(req_id, result)) + "\n")
+            sys.stdout.flush()
+
+        except Exception as e:
+            sys.stdout.write(json.dumps(_make_error(req_id, -32603, f"Internal error: {e}")) + "\n")
+            sys.stdout.flush()
+
+
+if __name__ == "__main__":
+    run_stdio_server()

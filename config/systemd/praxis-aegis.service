@@ -1,0 +1,15 @@
+[Unit]
+Description=PraXis Aegis — 24/7 Autonomous Civilization Daemon
+After=network.target praxis-command.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/omrshrifmo/PraXis-OS
+ExecStart=/usr/bin/python3 /home/omrshrifmo/PraXis-OS/src/praxis_aegis/daemon.py
+Restart=always
+RestartSec=10
+MemoryMax=64M
+Environment=PRAXIS_HOME=/home/omrshrifmo/PraXis-OS
+
+[Install]
+WantedBy=default.target

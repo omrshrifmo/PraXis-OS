@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PraXis Genesis — The Last Software Company</title>
+<style>
+:root{--void:#090A0F;--cyan:#00F0FF;--violet:#8B5CF6;--green:#10B981;--amber:#F59E0B;--surface:#0D1117;--border:#1a2035;--text:#E2E8F0;--muted:#8A93B2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--void);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif}
+nav{background:var(--void);border-bottom:1px solid var(--border);padding:.75rem 1.5rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;position:sticky;top:0;z-index:100}
+nav .brand{color:var(--cyan);font-weight:700;font-family:monospace}
+nav a{color:var(--muted);font-size:.85rem;text-decoration:none;transition:color .2s}
+nav a:hover,nav a.active{color:var(--cyan)}
+nav .rtl-btn{margin-left:auto;background:transparent;border:1px solid var(--border);color:var(--muted);cursor:pointer;padding:.25rem .5rem;border-radius:4px}
+/* Hero */
+.hero{min-height:90vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4rem 2rem;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(0,240,255,.06) 0%,transparent 70%)}
+.hero-eyebrow{font-size:.8rem;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan);margin-bottom:1.5rem}
+.hero h1{font-size:clamp(2.5rem,7vw,5rem);font-weight:800;line-height:1.1;letter-spacing:-.03em;max-width:800px}
+.hero h1 em{font-style:normal;color:var(--cyan)}
+.hero .sub{margin-top:1.5rem;font-size:1.15rem;color:var(--muted);max-width:500px;line-height:1.6}
+.hero .ar-sub{margin-top:.5rem;font-size:1rem;color:var(--muted);direction:rtl;font-family:'Segoe UI',sans-serif}
+.autonomy-counter{margin-top:2.5rem;padding:1rem 2rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;display:inline-flex;align-items:center;gap:1rem}
+.autonomy-counter .label{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.autonomy-counter .value{font-size:2rem;font-weight:800;font-family:monospace;color:var(--cyan)}
+.cta-row{display:flex;gap:1rem;margin-top:2rem;flex-wrap:wrap;justify-content:center}
+.btn{padding:.7rem 1.4rem;border-radius:8px;border:none;cursor:pointer;font-size:.9rem;font-weight:600;transition:all .2s;text-decoration:none;display:inline-block}
+.btn-cyan{background:var(--cyan);color:#090A0F}
+.btn-cyan:hover{box-shadow:0 0 20px rgba(0,240,255,.4)}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn-ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+/* Manifesto */
+.manifesto{padding:5rem 2rem;text-align:center;background:var(--surface)}
+.manifesto blockquote{font-size:clamp(1.2rem,3vw,1.8rem);font-style:italic;color:var(--text);max-width:720px;margin:0 auto;line-height:1.6;border-left:3px solid var(--cyan);padding-left:1.5rem;text-align:left}
+/* Module cards */
+.modules{padding:4rem 2rem}
+.modules h2{text-align:center;font-size:2rem;margin-bottom:.5rem}
+.modules .subtitle{text-align:center;color:var(--muted);margin-bottom:3rem;font-size:.95rem}
+.module-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1.25rem;max-width:1200px;margin:0 auto}
+.module-card{background:var(--void);border:1px solid var(--border);border-radius:10px;padding:1.5rem;transition:border-color .2s,transform .2s}
+.module-card:hover{border-color:var(--cyan);transform:translateY(-2px)}
+.module-card .icon{font-size:1.8rem;margin-bottom:.75rem}
+.module-card h3{font-size:1rem;margin-bottom:.4rem;color:var(--cyan)}
+.module-card p{font-size:.85rem;color:var(--muted);line-height:1.5}
+/* Pricing */
+.pricing{padding:4rem 2rem;background:var(--surface)}
+.pricing h2{text-align:center;font-size:2rem;margin-bottom:.5rem}
+.pricing .sub{text-align:center;color:var(--muted);margin-bottom:3rem}
+.price-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1.25rem;max-width:900px;margin:0 auto}
+.price-card{background:var(--void);border:1px solid var(--border);border-radius:10px;padding:1.75rem}
+.price-card.featured{border-color:var(--cyan);position:relative}
+.price-card.featured::before{content:'Popular';position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--cyan);color:#090A0F;padding:.15rem .6rem;border-radius:20px;font-size:.7rem;font-weight:700}
+.price-card .tier{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:.5rem}
+.price-card .price{font-size:2.2rem;font-weight:800;font-family:monospace;color:var(--text);margin-bottom:.25rem}
+.price-card .price span{font-size:.9rem;color:var(--muted)}
+.price-card .desc{font-size:.85rem;color:var(--muted);margin-bottom:1rem;line-height:1.5}
+.price-card .payments{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem}
+.payment-badge{font-size:.7rem;padding:.2rem .5rem;border:1px solid var(--border);border-radius:4px;color:var(--muted)}
+/* Footer */
+footer{text-align:center;padding:2rem;color:var(--muted);font-size:.8rem;border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+<nav aria-label="PraXis Navigation">
+  <span class="brand">⬡ PraXis</span>
+  <a href="command_cockpit.html">Cockpit</a>
+  <a href="genesis_portal.html" class="active">Genesis</a>
+  <a href="time_travel.html">Time Travel</a>
+  <a href="interactive_app.html">App Builder</a>
+  <a href="kb_prompt_studio.html">KB Studio</a>
+  <a href="motion_studio.html">Motion</a>
+  <a href="stitch_preview.html">Stitch</a>
+  <a href="data_sheet.html">Data</a>
+  <a href="whiteboard.html">Canvas</a>
+  <button class="rtl-btn" onclick="toggleRTL()" aria-label="Toggle language direction">🌐</button>
+</nav>
+
+<!-- Hero -->
+<section class="hero" role="banner" aria-label="PraXis Genesis hero">
+  <div class="hero-eyebrow">The Last Software Company</div>
+  <h1>Intelligence,<br><em>made real.</em></h1>
+  <p class="sub">From intent to living software — autonomous, verifiable, civilization-scale.</p>
+  <p class="ar-sub">من النية إلى البرمجيات الحية — مستقل، قابل للتحقق، على نطاق الحضارة.</p>
+
+  <div class="autonomy-counter" aria-live="polite">
+    <div>
+      <div class="label">Autonomy Index</div>
+      <div class="value" id="autonomy-val">—</div>
+    </div>
+    <div>
+      <div class="label">Agents Online</div>
+      <div class="value" id="agents-val">22</div>
+    </div>
+    <div>
+      <div class="label">Gates Passed</div>
+      <div class="value" id="gates-val">0</div>
+    </div>
+  </div>
+
+  <div class="cta-row">
+    <a href="command_cockpit.html" class="btn btn-cyan">▶ Commission Your First Mission</a>
+    <a href="#modules" class="btn btn-ghost">Explore Modules</a>
+  </div>
+</section>
+
+<!-- Manifesto -->
+<section class="manifesto" aria-label="PraXis manifesto">
+  <blockquote>
+    "We built the last software company. Not because software ends—
+    but because the act of commissioning it has. You speak. It ships."
+  </blockquote>
+  <p style="margin-top:1.5rem;color:var(--muted);font-size:.9rem;text-align:center">
+    بنينا آخر شركة برمجيات. ليس لأن البرمجيات تنتهي — بل لأن عملية تكليفها انتهت.
+  </p>
+</section>
+
+<!-- 9 Module Cards -->
+<section class="modules" id="modules" aria-label="PraXis sub-brand modules">
+  <h2>9 Living Modules</h2>
+  <p class="subtitle">Each module is autonomous, composable, and verifiable.</p>
+  <div class="module-grid" role="list">
+    <article class="module-card" role="listitem">
+      <div class="icon">⬡</div>
+      <h3>PraXis OS</h3>
+      <p>The civilization-scale autonomous operating system. Coordinates all 22 agents, WAL state, and mission lifecycle.</p>
+    </article>
+    <article class="module-card" role="listitem">
+      <div class="icon">🧠</div>
+      <h3>PraXis Mind</h3>
+      <p>Cognitive kernel: intent parsing, semantic routing, Z3 formal verification, and causal world model.</p>
+    </article>
+    <article class="module-card" role="listitem">
+      <div class="icon">🔨</div>
+      <h3>PraXis Forge</h3>
+      <p>Multi-agent code generation, AST refactoring, cross-OS APE builds, and <=64MB RAM verification.</p>
+    </article>
+    <article class="module-card" role="listitem">
+      <div class="icon">🛡</div>
+      <h3>PraXis Sentinel</h3>
+      <p>24/7 security: vulnerability scanning, red-team attacks, SAST, supply chain audit, and self-healing hooks.</p>
+    </article>
+    <article class="module-card" role="listitem">
+      <div class="icon">🌙</div>
+      <h3>PraXis Aegis</h3>
+      <p>Always-on autonomous daemon: health telemetry, nightly evolution, WAL compaction, and rollback guard.</p>
+    </article>
+    <article class="module-card" role="listitem">
+      <div class="icon">🚀</div>
+      <h3>PraXis Genesis</h3>
+      <p>Marketing, monetization, and growth: Paymob/Stripe/Fawry, conversion audit, and schema.org AEO.</p>
+    </article>
+    <article class="module-card" role="listitem">
+      <div class="icon">💎</div>
+      <h3>PraXis Silicon</h3>
+      <p>Hardware abstraction: dual-GPU VA-API, ZRAM, Broadwell i7-5500U hardening, and 64MB RAM ceiling.</p>
+    </article>
+    <article class="module-card" role="listitem">
+      <div class="icon">🎛</div>
+      <h3>PraXis Command</h3>
+      <p>Human control plane: this dashboard, 9 web apps, PWA, mobile CLI, and voice commissioning.</p>
+    </article>
+    <article class="module-card" role="listitem">
+      <div class="icon">👤</div>
+      <h3>You</h3>
+      <p>The human partner. You speak the intent. PraXis handles the rest — autonomously, verifiably, forever.</p>
+    </article>
+  </div>
+</section>
+
+<!-- Pricing -->
+<section class="pricing" aria-label="Pricing plans">
+  <h2>Pricing</h2>
+  <p class="sub">Commission missions at any scale.</p>
+  <div class="price-grid">
+    <div class="price-card">
+      <div class="tier">Starter</div>
+      <div class="price">Free</div>
+      <div class="desc">Local deployment, Zero-Cost AI routing, 5 missions/day, community support.</div>
+      <a href="command_cockpit.html" class="btn btn-ghost" style="width:100%;text-align:center">Get Started</a>
+      <div class="payments">
+        <span class="payment-badge">Free</span>
+      </div>
+    </div>
+    <div class="price-card featured">
+      <div class="tier">Pro</div>
+      <div class="price">$49<span>/mo</span></div>
+      <div class="desc">Unlimited missions, Hybrid Smart routing, priority agents, voice commissioning, mobile app.</div>
+      <a href="#" class="btn btn-cyan" style="width:100%;text-align:center">Commission Pro</a>
+      <div class="payments">
+        <span class="payment-badge">Stripe</span>
+        <span class="payment-badge">Paymob</span>
+        <span class="payment-badge">Fawry</span>
+      </div>
+    </div>
+    <div class="price-card">
+      <div class="tier">Civilization</div>
+      <div class="price">Custom</div>
+      <div class="desc">Maximum Frontier AI, dedicated silicon, SLA, custom domain, white-label Genesis.</div>
+      <a href="#" class="btn btn-ghost" style="width:100%;text-align:center">Contact</a>
+      <div class="payments">
+        <span class="payment-badge">Enterprise</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>⬡ PraXis — Intelligence, made real. / الذكاء، مُجسَّدًا حقيقةً.</p>
+  <p style="margin-top:.5rem">Built autonomously by 22 agents · 12 gates · Zero human commits</p>
+</footer>
+
+<script>
+function toggleRTL(){document.documentElement.dir=document.documentElement.dir==='rtl'?'ltr':'rtl';}
+
+async function fetchStatus(){
+  try{
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    document.getElementById('autonomy-val').textContent=Math.round((d.uptime_seconds||0)/3600*100)/100+'h';
+    document.getElementById('agents-val').textContent=d.agents||22;
+  } catch(e){
+    document.getElementById('autonomy-val').textContent='∞';
+  }
+}
+
+// Animate gates counter
+let g=0;
+setInterval(()=>{g=(g+1)%13;document.getElementById('gates-val').textContent=g;},800);
+
+fetchStatus();
+</script>
+</body>
+</html>

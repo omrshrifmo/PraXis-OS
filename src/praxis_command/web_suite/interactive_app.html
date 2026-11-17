@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PraXis — Interactive Mini-App Builder</title>
+<style>
+:root{--void:#090A0F;--cyan:#00F0FF;--violet:#8B5CF6;--green:#10B981;--amber:#F59E0B;--surface:#121521;--border:#1a2035;--text:#F0F4FF;--muted:#8A93B2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--void);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;height:100vh;display:flex;flex-direction:column}
+nav{background:var(--void);border-bottom:1px solid var(--border);padding:.75rem 1.5rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;z-index:100}
+nav .brand{color:var(--cyan);font-weight:700;font-family:monospace;font-size:1.1rem;text-decoration:none}
+nav a{color:var(--muted);font-size:.85rem;text-decoration:none;transition:color .2s}
+nav a:hover,nav a.active{color:var(--cyan)}
+nav .rtl-btn{margin-left:auto;background:transparent;border:1px solid var(--border);color:var(--muted);cursor:pointer;padding:.25rem .5rem;border-radius:4px;font-size:.85rem}
+.toolbar{padding:.5rem 1.5rem;background:#0d101d;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:1rem}
+.editor-container{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0}
+@media(max-width:800px){.editor-container{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+.pane{display:flex;flex-direction:column;height:100%;border-right:1px solid var(--border)}
+.pane-title{padding:.5rem 1rem;font-size:.8rem;color:var(--muted);background:#0a0d18;border-bottom:1px solid var(--border);font-family:monospace}
+textarea{flex:1;background:#090A0F;color:#7dd3fc;border:none;padding:1rem;font-family:'JetBrains Mono',monospace;font-size:.9rem;resize:none;outline:none;line-height:1.5}
+iframe{flex:1;border:none;background:#fff}
+.btn{padding:.35rem .75rem;border-radius:4px;border:none;cursor:pointer;font-size:.8rem;font-weight:600}
+.btn-cyan{background:var(--cyan);color:#090A0F}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+</style>
+</head>
+<body>
+<nav aria-label="PraXis Navigation">
+  <a href="command_cockpit.html" class="brand">⬡ PraXis</a>
+  <a href="command_cockpit.html">Cockpit</a>
+  <a href="genesis_portal.html">Genesis</a>
+  <a href="time_travel.html">Time Travel</a>
+  <a href="interactive_app.html" class="active">App Builder</a>
+  <a href="kb_prompt_studio.html">KB Studio</a>
+  <a href="motion_studio.html">Motion</a>
+  <a href="stitch_preview.html">Stitch</a>
+  <a href="data_sheet.html">Data</a>
+  <a href="whiteboard.html">Canvas</a>
+  <button class="rtl-btn" onclick="toggleRTL()" aria-label="Toggle language direction">🌐 RTL/LTR</button>
+</nav>
+
+<div class="toolbar">
+  <span style="font-family:monospace;color:var(--cyan);font-size:.9rem">Embedded Mini-App Sandbox</span>
+  <span style="color:var(--muted);font-size:.8rem">WCAG 2.1 AA &bull; Zero external deps &bull; &le;100KB</span>
+  <button class="btn btn-cyan" style="margin-left:auto" onclick="runCode()">▶ Run Sandbox</button>
+  <button class="btn btn-ghost" onclick="resetCode()">Reset</button>
+</div>
+
+<div class="editor-container">
+  <div class="pane">
+    <div class="pane-title">SOURCE: HTML / JS / CSS</div>
+    <textarea id="srcInput" spellcheck="false"><!DOCTYPE html>
+<html>
+<head>
+<style>
+  body { background: #090A0F; color: #F0F4FF; font-family: system-ui; padding: 2rem; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+  .card { background: #121521; border: 1px solid #1a2035; padding: 2rem; border-radius: 8px; text-align: center; max-width: 400px; box-shadow: 0 4px 20px rgba(0,240,255,0.1); }
+  h2 { color: #00F0FF; margin-bottom: 1rem; }
+  button { background: #00F0FF; color: #090A0F; border: none; padding: 0.6rem 1.2rem; border-radius: 4px; font-weight: bold; cursor: pointer; }
+  .count { font-size: 2.5rem; margin: 1rem 0; color: #8B5CF6; font-family: monospace; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h2>PraXis Reactive Mini-App</h2>
+    <p>Zero-overhead reactive state machine.</p>
+    <div class="count" id="counter">0</div>
+    <button onclick="inc()">Dispatch Increment Intent</button>
+  </div>
+  <script>
+    let n = 0;
+    function inc() {
+      n++;
+      document.getElementById('counter').innerText = n;
+    }
+  <\/script>
+</body>
+</html></textarea>
+  </div>
+  <div class="pane">
+    <div class="pane-title">LIVE PREVIEW</div>
+    <iframe id="previewFrame" sandbox="allow-scripts"></iframe>
+  </div>
+</div>
+
+<script>
+function toggleRTL(){document.documentElement.dir=document.documentElement.dir==='rtl'?'ltr':'rtl';}
+function runCode(){
+  const val = document.getElementById('srcInput').value;
+  document.getElementById('previewFrame').srcdoc = val;
+}
+function resetCode(){
+  runCode();
+}
+window.onload = runCode;
+</script>
+</body>
+</html>

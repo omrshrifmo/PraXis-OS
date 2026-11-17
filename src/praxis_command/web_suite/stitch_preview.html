@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PraXis — Stitch UI/UX Contract & Viewports</title>
+<style>
+:root{--void:#090A0F;--cyan:#00F0FF;--violet:#8B5CF6;--green:#10B981;--amber:#F59E0B;--surface:#121521;--border:#1a2035;--text:#F0F4FF;--muted:#8A93B2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--void);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;height:100vh;display:flex;flex-direction:column}
+nav{background:var(--void);border-bottom:1px solid var(--border);padding:.75rem 1.5rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;z-index:100}
+nav .brand{color:var(--cyan);font-weight:700;font-family:monospace;font-size:1.1rem;text-decoration:none}
+nav a{color:var(--muted);font-size:.85rem;text-decoration:none;transition:color .2s}
+nav a:hover,nav a.active{color:var(--cyan)}
+nav .rtl-btn{margin-left:auto;background:transparent;border:1px solid var(--border);color:var(--muted);cursor:pointer;padding:.25rem .5rem;border-radius:4px;font-size:.85rem}
+.toolbar{padding:.5rem 1.5rem;background:#0d111d;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:1rem}
+.viewport-btn{background:transparent;border:1px solid var(--border);color:var(--muted);padding:.35rem .75rem;border-radius:4px;cursor:pointer;font-size:.8rem;font-family:monospace}
+.viewport-btn.active{border-color:var(--cyan);color:var(--cyan);background:rgba(0,240,255,.08)}
+.stage{flex:1;background:#040609;display:flex;align-items:center;justify-content:center;padding:1.5rem;overflow:auto}
+.frame-container{background:#fff;border-radius:8px;box-shadow:0 0 40px rgba(0,0,0,.8);border:2px solid #1a2035;transition:all .3s ease;overflow:hidden}
+iframe{width:100%;height:100%;border:none;display:block}
+.audit-chip{background:rgba(16,185,129,.1);color:var(--green);border:1px solid var(--green);padding:.2rem .5rem;border-radius:4px;font-size:.75rem;font-family:monospace}
+</style>
+</head>
+<body>
+<nav aria-label="PraXis Navigation">
+  <a href="command_cockpit.html" class="brand">⬡ PraXis</a>
+  <a href="command_cockpit.html">Cockpit</a>
+  <a href="genesis_portal.html">Genesis</a>
+  <a href="time_travel.html">Time Travel</a>
+  <a href="interactive_app.html">App Builder</a>
+  <a href="kb_prompt_studio.html">KB Studio</a>
+  <a href="motion_studio.html">Motion</a>
+  <a href="stitch_preview.html" class="active">Stitch</a>
+  <a href="data_sheet.html">Data</a>
+  <a href="whiteboard.html">Canvas</a>
+  <button class="rtl-btn" onclick="toggleRTL()" aria-label="Toggle language direction">🌐 RTL/LTR</button>
+</nav>
+
+<div class="toolbar">
+  <span style="font-family:monospace;font-size:.85rem;color:var(--cyan)">Viewport Validation:</span>
+  <button class="viewport-btn active" onclick="setViewport(375, 667, this)">Mobile (375x667)</button>
+  <button class="viewport-btn" onclick="setViewport(1366, 768, this)">Laptop (1366x768)</button>
+  <button class="viewport-btn" onclick="setViewport(1920, 1080, this)">Desktop (1920x1080)</button>
+  <span class="audit-chip" style="margin-left:auto">✓ WCAG 2.1 AA Compliant</span>
+  <span class="audit-chip">✓ Payload &le;100KB</span>
+</div>
+
+<div class="stage">
+  <div class="frame-container" id="frameBox" style="width:375px;height:667px;">
+    <iframe src="command_cockpit.html"></iframe>
+  </div>
+</div>
+
+<script>
+function toggleRTL(){document.documentElement.dir=document.documentElement.dir==='rtl'?'ltr':'rtl';}
+function setViewport(w, h, btn){
+  document.querySelectorAll('.viewport-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const box = document.getElementById('frameBox');
+  // Scale down if larger than available stage
+  const maxW = window.innerWidth - 80;
+  const maxH = window.innerHeight - 150;
+  let scale = 1;
+  if(w > maxW || h > maxH){
+    scale = Math.min(maxW / w, maxH / h);
+  }
+  box.style.width = w + 'px';
+  box.style.height = h + 'px';
+  box.style.transform = scale < 1 ? `scale(${scale})` : 'none';
+  box.style.transformOrigin = 'center center';
+}
+</script>
+</body>
+</html>

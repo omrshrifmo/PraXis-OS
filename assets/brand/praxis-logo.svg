@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120" width="400" height="120">
+  <!-- Transparent background -->
+
+  <!-- "PraXis" wordmark -->
+  <!-- "P" -->
+  <text x="20" y="85" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="72" font-weight="700" fill="#FFFFFF" letter-spacing="-2">Pra</text>
+
+  <!-- "X" formed by two diagonal crossing lines in electric cyan -->
+  <!-- Left diagonal (top-left to bottom-right) -->
+  <line x1="192" y1="22" x2="232" y2="98" stroke="#00F0FF" stroke-width="8" stroke-linecap="round"/>
+  <!-- Right diagonal (top-right to bottom-left) -->
+  <line x1="232" y1="22" x2="192" y2="98" stroke="#00F0FF" stroke-width="8" stroke-linecap="round"/>
+  <!-- Central diamond node at intersection -->
+  <rect x="205" y="53" width="10" height="10" fill="#00F0FF" transform="rotate(45 210 58)"/>
+
+  <!-- "is" after the X -->
+  <text x="244" y="85" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="72" font-weight="700" fill="#FFFFFF" letter-spacing="-2">is</text>
+
+  <!-- Tagline -->
+  <text x="20" y="112" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="13" fill="#8A93B2" letter-spacing="3">AUTONOMOUS SOFTWARE CIVILIZATION</text>
+</svg>

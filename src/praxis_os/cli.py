@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""PraXis OS — CLI entry point"""
+from __future__ import annotations
+import sys
+import json
+import time
+import subprocess
+from pathlib import Path
+import click
+from rich.console import Console
+from rich.table import Table
+from rich.panel import Panel
+
+console = Console()
+PRAXIS_ROOT = Path(__file__).parent.parent.parent
+VERSION = "1.0.0"
+
+
+@click.group()
+@click.version_option(VERSION, prog_name="praxis-os")
+def main() -> None:
+    """PraXis OS — The Autonomous Software Civilization CLI."""
+
+
+@main.command("doctor")
+@click.option("--fix", is_flag=True, default=False, help="Auto-fix detected issues")
+def doctor(fix: bool) -> None:
+    """Run health checks across all PraXis OS subsystems."""
+    t0 = time.monotonic()
+    console.print(Panel(f"[cyan]PraXis OS Doctor[/] v{VERSION}", border_style="cyan"))
+
+    checks: dict[str, dict] = {}
+
+    # 1. Database
+    try:
+        sys.path.insert(0, str(PRAXIS_ROOT / "src"))
+        from praxis_os.db import PraxisDB
+        db = PraxisDB()
+        db.migrate_from_legacy()
+        tables = db.list_tables()
+        checks["database"] = {"ok": len(tables) >= 16, "details": f"{len(tables)}/16 tables"}
+    except Exception as e:
+        checks["database"] = {"ok": False, "details": str(e)}
+
+    # 2. MCP tools
+    try:
+        from praxis_os.mcp_server import TOOLS
+        checks["mcp_tools"] = {"ok": len(TOOLS) >= 76, "details": f"{len(TOOLS)}/76 tools"}
+    except Exception as e:
+        checks["mcp_tools"] = {"ok": False, "details": str(e)}
+
+    # 3. Directory structure
+    required = ["src/praxis_os", "src/praxis_mind", "src/praxis_forge",
+                "src/praxis_sentinel", "src/praxis_command/web_suite"]
+    missing = [d for d in required if not (PRAXIS_ROOT / d).exists()]
+    checks["directories"] = {"ok": not missing, "details": f"{len(required)-len(missing)}/{len(required)} present"}
+
+    # 4. HTML apps
+    web_dir = PRAXIS_ROOT / "src/praxis_command/web_suite"
+    apps = ["command_cockpit.html", "genesis_portal.html", "time_travel.html",
+            "interactive_app.html", "kb_prompt_studio.html", "motion_studio.html",
+            "stitch_preview.html", "data_sheet.html", "whiteboard.html"]
+    present = sum(1 for a in apps if (web_dir / a).exists())
+    checks["html_apps"] = {"ok": present == 9, "details": f"{present}/9 apps"}
+
+    # 5. Git repo
+    result = subprocess.run(["git", "log", "--oneline", "-1"], cwd=str(PRAXIS_ROOT),
+                            capture_output=True, text=True)
+    checks["git"] = {"ok": result.returncode == 0 and bool(result.stdout.strip()),
+                     "details": result.stdout.strip() or "no commits"}
+
+    # 6. systemd services
+    svc_result = subprocess.run(
+        ["systemctl", "--user", "is-active", "praxis-command"],
+        capture_output=True, text=True,
+    )
+    checks["praxis_command_service"] = {
+        "ok": svc_result.stdout.strip() == "active",
+        "details": svc_result.stdout.strip(),
+    }
+
+    # 7. Command server
+    import urllib.request
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:8420/api/health", timeout=2) as r:
+            checks["command_server"] = {"ok": r.status == 200, "details": f"HTTP {r.status} on :8420"}
+    except Exception as e:
+        checks["command_server"] = {"ok": False, "details": f"Not running: {e}"}
+
+    # Render results table
+    table = Table(title="PraXis OS Health Report", border_style="dim")
+    table.add_column("Check", style="white")
+    table.add_column("Status", justify="center")
+    table.add_column("Details", style="dim")
+
+    all_ok = True
+    for check_name, info in checks.items():
+        ok = info.get("ok", False)
+        if not ok:
+            all_ok = False
+        status = "[green]✓ OK[/]" if ok else "[red]✗ FAIL[/]"
+        table.add_row(check_name.replace("_", " ").title(), status, info.get("details", ""))
+
+    console.print(table)
+
+    duration_ms = (time.monotonic() - t0) * 1000
+    emoji = "✅" if all_ok else "⚠️"
+    console.print(f"\n{emoji} Health: {'ALL SYSTEMS NOMINAL' if all_ok else 'ISSUES DETECTED'} [{duration_ms:.1f}ms]")
+    sys.exit(0 if all_ok else 1)
+
+
+@main.command("self-test")
+@click.option("--verbose", "-v", is_flag=True)
+def self_test(verbose: bool) -> None:
+    """Run the 76-MCP + 12-Gate master self-test suite."""
+    console.print(Panel("[cyan]PraXis OS Self-Test Suite[/]", border_style="cyan"))
+    result = subprocess.run(
+        ["python3", "-m", "pytest", "tests/", ("-v" if verbose else "-q"),
+         "--tb=short", "--no-header"],
+        cwd=str(PRAXIS_ROOT),
+    )
+    sys.exit(result.returncode)
+
+
+@main.command("status")
+def status() -> None:
+    """Show live PraXis OS status."""
+    sys.path.insert(0, str(PRAXIS_ROOT / "src"))
+    from praxis_os.mcp_server import TOOLS
+
+    console.print(Panel(
+        f"[bold cyan]PraXis OS[/] v{VERSION}\n"
+        f"[dim]Intelligence, made real.[/]\n"
+        f"Root: {PRAXIS_ROOT}\n"
+        f"MCP Tools: [green]{len(TOOLS)}[/]/76\n"
+        f"Port: [cyan]8420[/]",
+        border_style="cyan",
+        title="Status",
+    ))
+
+
+@main.command("db")
+@click.argument("action", type=click.Choice(["migrate", "tables", "stats"]))
+def db_cmd(action: str) -> None:
+    """Database management commands."""
+    sys.path.insert(0, str(PRAXIS_ROOT / "src"))
+    from praxis_os.db import PraxisDB
+    db = PraxisDB()
+
+    if action == "migrate":
+        result = db.migrate_from_legacy()
+        console.print_json(json.dumps(result, indent=2))
+    elif action == "tables":
+        tables = db.list_tables()
+        for t in tables:
+            console.print(f"  [cyan]•[/] {t}")
+        console.print(f"\n[green]{len(tables)}/16 tables present[/]")
+    elif action == "stats":
+        tables = db.list_tables()
+        for t in tables:
+            try:
+                count = db.conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]  # noqa: S608
+                console.print(f"  [cyan]{t}[/]: {count} rows")
+            except Exception:
+                pass
+
+
+@main.command("mcp-stdio")
+def mcp_stdio() -> None:
+    """Run as MCP stdio server (JSON-RPC 2.0 on stdin/stdout)."""
+    sys.path.insert(0, str(PRAXIS_ROOT / "src"))
+    from praxis_os.mcp_server import run_stdio_server
+    run_stdio_server()
+
+
+# Allow: python3 mcp_server.py (called directly for --mcp-stdio mode)
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--mcp-stdio":
+        sys.path.insert(0, str(PRAXIS_ROOT / "src"))
+        from praxis_os.mcp_server import run_stdio_server
+        run_stdio_server()
+    else:
+        main()

@@ -1,0 +1,19 @@
+[Unit]
+Description=PraXis Command Server — Human Control Plane
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/omrshrifmo/PraXis-OS
+ExecStart=/usr/bin/python3 /home/omrshrifmo/PraXis-OS/src/praxis_command/server.py
+Restart=on-failure
+RestartSec=5
+Environment=PRAXIS_PORT=8420
+Environment=PRAXIS_HOST=127.0.0.1
+MemoryMax=64M
+IOSchedulingClass=best-effort
+IOSchedulingPriority=5
+
+[Install]
+WantedBy=default.target

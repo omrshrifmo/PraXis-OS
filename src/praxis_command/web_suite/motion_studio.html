@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PraXis — Motion & Animation Studio</title>
+<style>
+:root{--void:#090A0F;--cyan:#00F0FF;--violet:#8B5CF6;--green:#10B981;--amber:#F59E0B;--surface:#121521;--border:#1a2035;--text:#F0F4FF;--muted:#8A93B2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--void);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;height:100vh;display:flex;flex-direction:column}
+nav{background:var(--void);border-bottom:1px solid var(--border);padding:.75rem 1.5rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;z-index:100}
+nav .brand{color:var(--cyan);font-weight:700;font-family:monospace;font-size:1.1rem;text-decoration:none}
+nav a{color:var(--muted);font-size:.85rem;text-decoration:none;transition:color .2s}
+nav a:hover,nav a.active{color:var(--cyan)}
+nav .rtl-btn{margin-left:auto;background:transparent;border:1px solid var(--border);color:var(--muted);cursor:pointer;padding:.25rem .5rem;border-radius:4px;font-size:.85rem}
+.stage{flex:1;position:relative;background:#05070a;display:flex;align-items:center;justify-content:center;overflow:hidden}
+canvas{position:absolute;top:0;left:0;width:100%;height:100%}
+.overlay{position:relative;z-index:10;text-align:center;pointer-events:none}
+.overlay h1{font-size:2.5rem;font-family:monospace;color:var(--cyan);text-shadow:0 0 30px rgba(0,240,255,.5);letter-spacing:.1em}
+.overlay p{color:var(--muted);font-size:.9rem;margin-top:.5rem}
+.controls{padding:1rem 1.5rem;background:#0d111d;border-top:1px solid var(--border);display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.btn{padding:.4rem .8rem;border-radius:4px;border:none;cursor:pointer;font-size:.8rem;font-weight:600}
+.btn-cyan{background:var(--cyan);color:#090A0F}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+</style>
+</head>
+<body>
+<nav aria-label="PraXis Navigation">
+  <a href="command_cockpit.html" class="brand">⬡ PraXis</a>
+  <a href="command_cockpit.html">Cockpit</a>
+  <a href="genesis_portal.html">Genesis</a>
+  <a href="time_travel.html">Time Travel</a>
+  <a href="interactive_app.html">App Builder</a>
+  <a href="kb_prompt_studio.html">KB Studio</a>
+  <a href="motion_studio.html" class="active">Motion</a>
+  <a href="stitch_preview.html">Stitch</a>
+  <a href="data_sheet.html">Data</a>
+  <a href="whiteboard.html">Canvas</a>
+  <button class="rtl-btn" onclick="toggleRTL()" aria-label="Toggle language direction">🌐 RTL/LTR</button>
+</nav>
+
+<div class="stage">
+  <canvas id="motionCanvas"></canvas>
+  <div class="overlay">
+    <h1>PRAXIS MOTION</h1>
+    <p>60 FPS Programmatic Substrate Visualization &bull; Converging Intent Particle Matrix</p>
+  </div>
+</div>
+
+<div class="controls">
+  <span style="font-family:monospace;font-size:.85rem;color:var(--cyan)">60 FPS Engine</span>
+  <button class="btn btn-cyan" onclick="toggleParticles()">Toggle Convergence</button>
+  <button class="btn btn-ghost" onclick="randomizeColors()">Cycle Frequency</button>
+  <span style="margin-left:auto;font-size:.8rem;color:var(--muted)">Hardware profile: Intel i7-5500U / Mesa Crocus / 0% Dropped Frames</span>
+</div>
+
+<script>
+function toggleRTL(){document.documentElement.dir=document.documentElement.dir==='rtl'?'ltr':'rtl';}
+const canvas = document.getElementById('motionCanvas');
+const ctx = canvas.getContext('2d');
+let width, height;
+function resize(){
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight - 110;
+}
+window.onresize = resize;
+resize();
+
+const particles = [];
+for(let i=0; i<120; i++){
+  particles.push({
+    x: Math.random() * width,
+    y: Math.random() * height,
+    vx: (Math.random() - 0.5) * 1.5,
+    vy: (Math.random() - 0.5) * 1.5,
+    radius: Math.random() * 2 + 1,
+    color: i % 2 === 0 ? '#00F0FF' : '#8B5CF6'
+  });
+}
+
+let converging = false;
+function toggleParticles(){ converging = !converging; }
+function randomizeColors(){
+  particles.forEach(p => p.color = Math.random() > 0.5 ? '#10B981' : '#00F0FF');
+}
+
+function render(){
+  ctx.fillStyle = 'rgba(9, 10, 15, 0.2)';
+  ctx.fillRect(0, 0, width, height);
+
+  const cx = width / 2;
+  const cy = height / 2;
+
+  particles.forEach(p => {
+    if(converging){
+      p.x += (cx - p.x) * 0.03;
+      p.y += (cy - p.y) * 0.03;
+    } else {
+      p.x += p.vx;
+      p.y += p.vy;
+      if(p.x < 0 || p.x > width) p.vx *= -1;
+      if(p.y < 0 || p.y > height) p.vy *= -1;
+    }
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = p.color;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  });
+
+  requestAnimationFrame(render);
+}
+render();
+</script>
+</body>
+</html>

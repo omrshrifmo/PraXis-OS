@@ -1,0 +1,9 @@
+{
+  "custom/praxis": {
+    "format": "⬡ PraXis: {}",
+    "exec": "curl -s http://127.0.0.1:8420/api/status | jq -r '.status // \"offline\"'",
+    "interval": 5,
+    "on-click": "python3 /home/omrshrifmo/PraXis-OS/src/praxis_command/desktop/praxis_desktop.py",
+    "tooltip": true
+  }
+}

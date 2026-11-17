@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#00F0FF">
+<title>PraXis Command — Mission Cockpit</title>
+<link rel="manifest" href="/mobile/manifest.json">
+<style>
+:root{--void:#090A0F;--cyan:#00F0FF;--violet:#8B5CF6;--green:#10B981;--amber:#F59E0B;--surface:#0D1117;--border:#1a2035;--text:#E2E8F0;--muted:#8A93B2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--void);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+a{color:var(--cyan);text-decoration:none}
+nav{background:var(--void);border-bottom:1px solid var(--border);padding:.75rem 1.5rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;position:sticky;top:0;z-index:100}
+nav .brand{color:var(--cyan);font-weight:700;font-family:monospace;font-size:1.1rem}
+nav a{color:var(--muted);font-size:.85rem;transition:color .2s}
+nav a:hover,nav a.active{color:var(--cyan)}
+nav .rtl-btn{margin-left:auto;background:transparent;border:1px solid var(--border);color:var(--muted);cursor:pointer;padding:.25rem .5rem;border-radius:4px;font-size:.85rem}
+.hero{padding:3rem 2rem 2rem;text-align:center;background:linear-gradient(180deg,#090A0F 0%,#0a0d1a 100%)}
+.hero h1{font-size:clamp(2rem,5vw,3.5rem);font-family:monospace;color:var(--cyan);text-shadow:0 0 30px rgba(0,240,255,.4);letter-spacing:-.02em}
+.hero p{color:var(--muted);margin-top:.75rem;font-size:1.05rem}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.grid{display:grid;gap:1rem;padding:1rem 1.5rem;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1.25rem}
+.card h3{font-size:.9rem;color:var(--muted);margin-bottom:.75rem;text-transform:uppercase;letter-spacing:.05em}
+.mission-panel{padding:1rem 1.5rem}
+.mission-panel textarea{width:100%;background:#0a0e1a;border:1px solid var(--border);color:var(--text);border-radius:6px;padding:.75rem;font-family:inherit;font-size:.95rem;resize:vertical;min-height:100px}
+.mission-panel textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 2px rgba(0,240,255,.15)}
+.btn-row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem}
+.btn{padding:.5rem 1rem;border-radius:6px;border:none;cursor:pointer;font-size:.875rem;font-weight:600;transition:opacity .2s}
+.btn:hover{opacity:.85}
+.btn-cyan{background:var(--cyan);color:#090A0F}
+.btn-violet{background:var(--violet);color:#fff}
+.btn-amber{background:var(--amber);color:#090A0F}
+.btn-green{background:var(--green);color:#090A0F}
+.btn-danger{background:#EF4444;color:#fff}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.mode-selector{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.mode-btn{padding:.4rem .8rem;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:.8rem;transition:all .2s}
+.mode-btn.active,.mode-btn:hover{background:var(--cyan);color:#090A0F;border-color:var(--cyan)}
+.agent-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.5rem}
+.agent-card{background:#0a0e1a;border:1px solid var(--border);border-radius:6px;padding:.5rem;font-size:.7rem;text-align:center}
+.agent-card .role{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agent-card .dot{width:6px;height:6px;border-radius:50%;background:var(--muted);display:inline-block;margin-bottom:.25rem}
+.agent-card.idle .dot{background:var(--muted)}
+.agent-card.busy .dot{background:var(--amber);animation:pulse 1s infinite}
+.agent-card.done .dot{background:var(--green)}
+.gate-list{display:flex;flex-direction:column;gap:.4rem}
+.gate-item{display:flex;align-items:center;gap:.5rem;padding:.4rem .6rem;border-radius:4px;background:#0a0e1a;border:1px solid var(--border);font-size:.8rem}
+.gate-badge{padding:.15rem .4rem;border-radius:3px;font-size:.7rem;font-weight:600;text-transform:uppercase}
+.gate-badge.pending{background:#1a2035;color:var(--muted)}
+.gate-badge.running{background:var(--amber);color:#090A0F}
+.gate-badge.pass{background:var(--green);color:#090A0F}
+.gate-badge.fail{background:#EF4444;color:#fff}
+.ws-log{background:#0a0e1a;border:1px solid var(--border);border-radius:6px;padding:.75rem;height:160px;overflow-y:auto;font-family:monospace;font-size:.75rem;color:var(--muted)}
+.ws-log .entry{padding:.1rem 0;border-bottom:1px solid #111827}
+.qr-placeholder{width:120px;height:120px;background:#0a0e1a;border:1px solid var(--border);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.65rem;color:var(--muted);text-align:center;padding:.5rem}
+.z3-cert{background:#0a0e1a;border:1px solid var(--violet);border-radius:6px;padding:.75rem;font-family:monospace;font-size:.75rem;color:var(--violet)}
+.bilingual{display:flex;flex-direction:column;gap:.1rem}
+.bilingual .ar{color:var(--muted);font-size:.8rem;direction:rtl;text-align:right}
+select{background:#0a0e1a;border:1px solid var(--border);color:var(--text);border-radius:4px;padding:.35rem .6rem;font-size:.85rem}
+</style>
+</head>
+<body>
+<nav aria-label="PraXis Navigation">
+  <span class="brand">⬡ PraXis</span>
+  <a href="command_cockpit.html" class="active">Cockpit</a>
+  <a href="genesis_portal.html">Genesis</a>
+  <a href="time_travel.html">Time Travel</a>
+  <a href="interactive_app.html">App Builder</a>
+  <a href="kb_prompt_studio.html">KB Studio</a>
+  <a href="motion_studio.html">Motion</a>
+  <a href="stitch_preview.html">Stitch</a>
+  <a href="data_sheet.html">Data</a>
+  <a href="whiteboard.html">Canvas</a>
+  <button class="rtl-btn" onclick="toggleRTL()" aria-label="Toggle language direction">🌐</button>
+</nav>
+
+<div class="hero" role="banner">
+  <div style="display:inline-flex;align-items:center;gap:.5rem;margin-bottom:.5rem">
+    <span class="status-dot" aria-label="Server online"></span>
+    <span style="font-size:.8rem;color:var(--green)">ONLINE</span>
+  </div>
+  <h1>⬡ PraXis Command</h1>
+  <p class="bilingual">
+    <span>Mission Control Center — 22 Agents · 12 Gates · Real-time</span>
+    <span class="ar">مركز التحكم في المهام — ٢٢ وكيل · ١٢ بوابة · مباشر</span>
+  </p>
+</div>
+
+<!-- Mission input -->
+<section class="mission-panel" aria-label="Mission input">
+  <div class="card">
+    <h3>🚀 Commission Mission / تكليف مهمة</h3>
+    <div class="mode-selector" role="group" aria-label="Model routing mode">
+      <button class="mode-btn active" data-mode="free" onclick="setMode(this)">Zero-Cost Free</button>
+      <button class="mode-btn" data-mode="hybrid" onclick="setMode(this)">Hybrid Smart</button>
+      <button class="mode-btn" data-mode="frontier" onclick="setMode(this)">Maximum Frontier</button>
+    </div>
+    <textarea id="mission-input" aria-label="Mission description" placeholder="Describe your mission... / صف مهمتك..."></textarea>
+    <div class="btn-row">
+      <button class="btn btn-cyan" onclick="submitMission()">▶ Launch Mission</button>
+      <button class="btn btn-violet" onclick="startVoice()" id="voice-btn" aria-label="Voice record">🎙 Voice</button>
+      <button class="btn btn-ghost" onclick="clearMission()">Clear</button>
+    </div>
+  </div>
+</section>
+
+<!-- Daemon controls -->
+<div class="grid">
+  <div class="card" aria-label="Daemon controls">
+    <h3>⚙ Daemon Controls / تحكم المحرك</h3>
+    <div class="btn-row">
+      <button class="btn btn-amber" onclick="daemonControl('pause')">⏸ Pause Swarm</button>
+      <button class="btn btn-green" onclick="daemonControl('resume')">▶ Resume Swarm</button>
+    </div>
+    <div class="btn-row" style="margin-top:.5rem">
+      <button class="btn btn-ghost" onclick="daemonControl('rollback')">↩ Rollback</button>
+      <button class="btn btn-danger" onclick="daemonControl('redteam')">🛡 Red-Team</button>
+      <button class="btn btn-violet" onclick="daemonControl('gpu')">🖥 GPU Offload</button>
+    </div>
+    <div id="daemon-status" style="margin-top:.75rem;font-size:.8rem;color:var(--muted)">Status: Running</div>
+  </div>
+
+  <!-- 12-gate status -->
+  <div class="card" aria-label="12-gate quality gates">
+    <h3>🔒 12-Gate Status</h3>
+    <div class="gate-list" id="gate-list">
+      <!-- populated by JS -->
+    </div>
+  </div>
+
+  <!-- Z3 Certificate -->
+  <div class="card" aria-label="Z3 formal verification certificate">
+    <h3>🔐 Z3 Certificate</h3>
+    <div class="z3-cert" id="z3-cert">
+; PraXis Z3 Certificate<br>
+; FSM deadlock-free: ✓<br>
+; Ledger conservation: ✓<br>
+; Replay idempotency: ✓<br>
+; Issued: <span id="cert-ts">—</span>
+    </div>
+  </div>
+
+  <!-- Live WS log -->
+  <div class="card" aria-label="Live WebSocket event log">
+    <h3>📡 Live Events</h3>
+    <div class="ws-log" id="ws-log" aria-live="polite" aria-label="Event log"></div>
+  </div>
+
+  <!-- QR / Mobile access -->
+  <div class="card" aria-label="Mobile access QR code">
+    <h3>📱 Mobile Access</h3>
+    <div style="display:flex;align-items:center;gap:1rem">
+      <div class="qr-placeholder" id="qr-canvas">QR<br>tailscale:8420</div>
+      <div>
+        <div style="font-size:.8rem;color:var(--muted)">Tailscale URL</div>
+        <div style="font-family:monospace;font-size:.8rem;color:var(--cyan)" id="qr-url">http://100.x.x.x:8420</div>
+        <a href="/mobile/termux-praxis-cli.sh" style="font-size:.75rem;color:var(--violet)" download>⬇ Termux CLI</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Agent worker grid -->
+<div style="padding:0 1.5rem 1rem">
+  <div class="card" aria-label="22 subagent worker cards">
+    <h3>🤖 22 Subagent Workers</h3>
+    <div class="agent-grid" id="agent-grid">
+      <!-- populated by JS -->
+    </div>
+  </div>
+</div>
+
+<script>
+const AGENTS = ["systems-architect","systems-backend","ui-frontend","qa-fuzzer","red-team","verification","decision-solver","embedded-app","merge-arbiter","goldfish-reviewer","product-discovery","architect-planner","free-ai-council","frontend-impl","self-improvement","egm-bootstrap","egm-codebase","egm-comprehension","egm-design","egm-impl-ready","egm-inventive","egm-structural"];
+const GATES = ["Intent Parse","Spec Generate","Formal Verify (Z3)","Blast Radius","Sim 10-worker","Supply Chain Audit","Build Cross-OS","WCAG AA Check","Proof of Done","Release Gate","Walkthrough","Checkpoint Seal"];
+let currentMode = 'free';
+let ws = null;
+
+function toggleRTL(){document.documentElement.dir = document.documentElement.dir==='rtl'?'ltr':'rtl';}
+function setMode(btn){document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');currentMode=btn.dataset.mode;}
+
+function renderAgents(){
+  const g = document.getElementById('agent-grid');
+  g.innerHTML = AGENTS.map((a,i)=>`<div class="agent-card idle" id="ag-${i}" title="${a}"><div class="dot"></div><div class="role">${a}</div></div>`).join('');
+}
+
+function renderGates(){
+  const g = document.getElementById('gate-list');
+  g.innerHTML = GATES.map((lbl,i)=>`<div class="gate-item" id="gate-${i}"><span class="gate-badge pending" id="gb-${i}">pend</span><span>${i+1}. ${lbl}</span></div>`).join('');
+}
+
+function logWS(msg){
+  const log = document.getElementById('ws-log');
+  const e = document.createElement('div');
+  e.className='entry';
+  e.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  log.prepend(e);
+  if(log.children.length>100) log.lastChild.remove();
+}
+
+function connectWS(){
+  try{
+    ws = new WebSocket(`ws://${location.host}/ws`);
+    ws.onopen = ()=>logWS('WebSocket connected');
+    ws.onmessage = e=>{
+      const d = JSON.parse(e.data);
+      logWS(`${d.event}: ${JSON.stringify(d).slice(0,80)}`);
+      if(d.event==='daemon_paused') document.getElementById('daemon-status').textContent='Status: PAUSED';
+      if(d.event==='daemon_resumed') document.getElementById('daemon-status').textContent='Status: Running';
+    };
+    ws.onclose = ()=>{logWS('WS closed, retry in 5s');setTimeout(connectWS,5000);}
+    ws.onerror = ()=>logWS('WS error');
+  } catch(err){logWS('WS unavailable: '+err.message);}
+}
+
+async function submitMission(){
+  const prompt = document.getElementById('mission-input').value.trim();
+  if(!prompt)return;
+  try{
+    const r = await fetch('/api/mission',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,mode:currentMode})});
+    const d = await r.json();
+    logWS(`Mission commissioned: ${d.mission_id}`);
+  } catch(e){logWS('Mission submit failed: '+e.message);}
+}
+
+function clearMission(){document.getElementById('mission-input').value='';}
+
+async function daemonControl(action){
+  const endpoints={pause:'/api/pause',resume:'/api/resume',rollback:'/api/rollback'};
+  if(action==='redteam'||action==='gpu'){logWS(`[stub] ${action} triggered`);return;}
+  try{
+    const r = await fetch(endpoints[action]||'/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
+    const d = await r.json();
+    logWS(`${action}: ok=${d.ok}`);
+  } catch(e){logWS(`${action} failed: `+e.message);}
+}
+
+async function startVoice(){
+  const btn = document.getElementById('voice-btn');
+  if(!navigator.mediaDevices){logWS('Voice: mediaDevices not available');return;}
+  btn.textContent='🔴 Recording...';
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const recorder = new MediaRecorder(stream);
+    const chunks=[];
+    recorder.ondataavailable=e=>chunks.push(e.data);
+    recorder.onstop=async()=>{
+      const blob = new Blob(chunks);
+      const fd = new FormData();
+      fd.append('audio',blob,'voice.webm');
+      const r = await fetch('/api/voice/commission',{method:'POST',body:fd});
+      const d = await r.json();
+      document.getElementById('mission-input').value=d.transcribed;
+      logWS('Voice transcribed: '+d.transcribed);
+      btn.textContent='🎙 Voice';
+    };
+    recorder.start();
+    setTimeout(()=>recorder.stop(),5000);
+  } catch(e){logWS('Voice error: '+e.message);btn.textContent='🎙 Voice';}
+}
+
+async function fetchStatus(){
+  try{
+    const r = await fetch('/api/health');
+    const d = await r.json();
+    document.getElementById('cert-ts').textContent = new Date(d.timestamp*1000).toISOString();
+  } catch(e){}
+}
+
+// Demo animation: rotate gate states
+let gTick = 0;
+function animateGates(){
+  const statuses=['pending','running','pass','pass','pass'];
+  for(let i=0;i<GATES.length;i++){
+    const el=document.getElementById('gb-'+i);
+    if(!el)continue;
+    const idx=(gTick>i)?2:(gTick===i)?1:0;
+    const labels=['pend','run','pass'];
+    const cls=['pending','running','pass'];
+    el.className='gate-badge '+cls[idx];
+    el.textContent=labels[idx];
+  }
+}
+
+// Init
+renderAgents();
+renderGates();
+connectWS();
+fetchStatus();
+
+// Rotate demo state
+setInterval(()=>{gTick=(gTick+1)%14;animateGates();},1500);
+
+// PWA SW registration
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('/mobile/sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

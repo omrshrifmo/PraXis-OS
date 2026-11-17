@@ -1,0 +1,118 @@
+"""PraXis Forge — 10 Peer Coding Engine Adapters"""
+import shutil
+import subprocess
+from typing import Optional
+
+# Each engine: name, binary, check_cmd, invoke_pattern, worktree_base
+PEER_ENGINES: dict = {
+    "agy": {
+        "binary": "agy",
+        "check": "agy --version",
+        "worktree": "/cache/praxis/worktrees/agy",
+        "invoke": "agy chat --no-interactive",
+        "description": "Google Antigravity — primary AI coding agent",
+    },
+    "opencode": {
+        "binary": "opencode",
+        "check": "opencode --version",
+        "worktree": "/cache/praxis/worktrees/opencode",
+        "invoke": "opencode run",
+        "description": "OpenCode — open-source AI coding agent",
+    },
+    "openhands": {
+        "binary": "openhands",
+        "check": "openhands --version",
+        "worktree": "/cache/praxis/worktrees/openhands",
+        "invoke": "openhands run --headless",
+        "description": "OpenHands (formerly OpenDevin) — SWE agent",
+    },
+    "cline": {
+        "binary": "cline",
+        "check": "cline --version",
+        "worktree": "/cache/praxis/worktrees/cline",
+        "invoke": "cline --task",
+        "description": "Cline — autonomous coding agent for VS Code",
+    },
+    "aider": {
+        "binary": "aider",
+        "check": "aider --version",
+        "worktree": "/cache/praxis/worktrees/aider",
+        "invoke": "aider --no-git --yes",
+        "description": "Aider — AI pair programmer in the terminal",
+    },
+    "codex": {
+        "binary": "codex",
+        "check": "codex --version",
+        "worktree": "/cache/praxis/worktrees/codex",
+        "invoke": "codex --approval-mode full-auto",
+        "description": "OpenAI Codex CLI — cloud-sandboxed coding agent",
+    },
+    "claude": {
+        "binary": "claude",
+        "check": "claude --version",
+        "worktree": "/cache/praxis/worktrees/claude",
+        "invoke": "claude --print",
+        "description": "Anthropic Claude CLI — agentic coding assistant",
+    },
+    "goose": {
+        "binary": "goose",
+        "check": "goose --version",
+        "worktree": "/cache/praxis/worktrees/goose",
+        "invoke": "goose run --with-extension developer",
+        "description": "Block Goose — open-source AI agent with extensions",
+    },
+    "open-interpreter": {
+        "binary": "interpreter",
+        "check": "interpreter --version",
+        "worktree": "/cache/praxis/worktrees/open-interpreter",
+        "invoke": "interpreter --os --safe_mode off --auto_run",
+        "description": "Open Interpreter — natural language code executor",
+    },
+    "mini-swe-agent": {
+        "binary": "sweagent",
+        "check": "sweagent --version",
+        "worktree": "/cache/praxis/worktrees/mini-swe-agent",
+        "invoke": "sweagent run --agent.model.name",
+        "description": "SWE-agent — autonomous software engineering agent",
+    },
+}
+
+assert len(PEER_ENGINES) == 10, f"Expected 10 engines, got {len(PEER_ENGINES)}"
+
+
+def check_available() -> dict[str, bool]:
+    """Returns dict of engine -> bool (is available on PATH)."""
+    return {name: bool(shutil.which(e["binary"])) for name, e in PEER_ENGINES.items()}
+
+
+def get_available_engines() -> list[str]:
+    """Return list of engine names currently available."""
+    return [name for name, avail in check_available().items() if avail]
+
+
+def invoke_engine(engine_name: str, task: str, cwd: Optional[str] = None,
+                  timeout: int = 300) -> dict:
+    """
+    Invoke a peer engine with a task string.
+    Returns {"success": bool, "stdout": str, "stderr": str, "returncode": int}.
+    """
+    if engine_name not in PEER_ENGINES:
+        return {"success": False, "error": f"Unknown engine: {engine_name}"}
+    engine = PEER_ENGINES[engine_name]
+    if not shutil.which(engine["binary"]):
+        return {"success": False, "error": f"{engine['binary']} not on PATH"}
+    cmd = engine["invoke"].split() + [task]
+    try:
+        result = subprocess.run(
+            cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout
+        )
+        return {
+            "success": result.returncode == 0,
+            "stdout": result.stdout,
+            "stderr": result.stderr,
+            "returncode": result.returncode,
+        }
+    except subprocess.TimeoutExpired:
+        return {"success": False, "error": f"Timed out after {timeout}s"}
+    except Exception as exc:
+        return {"success": False, "error": str(exc)}

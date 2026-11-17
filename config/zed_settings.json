@@ -1,0 +1,45 @@
+{
+  "version": "1.0.0",
+  "language_models": {
+    "ollama": {
+      "available": true,
+      "api_url": "http://127.0.0.1:11434"
+    },
+    "openai": {
+      "available": true,
+      "api_url": "http://127.0.0.1:8420/v1"
+    }
+  },
+  "assistant": {
+    "enabled": true,
+    "version": "2"
+  },
+  "lsp": {
+    "praxis-os": {
+      "binary": {
+        "path": "python3",
+        "arguments": ["/home/omrshrifmo/PraXis-OS/src/praxis_os/mcp_server.py"]
+      }
+    }
+  },
+  "context_servers": {
+    "praxis-os": {
+      "command": {
+        "path": "python3",
+        "args": ["/home/omrshrifmo/PraXis-OS/src/praxis_os/mcp_server.py"]
+      }
+    },
+    "context7": {
+      "command": {
+        "path": "npx",
+        "args": ["-y", "@upstash/context7-mcp"]
+      }
+    },
+    "playwright": {
+      "command": {
+        "path": "npx",
+        "args": ["-y", "@playwright/mcp"]
+      }
+    }
+  }
+}

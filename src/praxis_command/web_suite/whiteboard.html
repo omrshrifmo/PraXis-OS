@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PraXis — Causal World-Model & Architecture Canvas</title>
+<style>
+:root{--void:#090A0F;--cyan:#00F0FF;--violet:#8B5CF6;--green:#10B981;--amber:#F59E0B;--surface:#121521;--border:#1a2035;--text:#F0F4FF;--muted:#8A93B2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--void);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;height:100vh;display:flex;flex-direction:column}
+nav{background:var(--void);border-bottom:1px solid var(--border);padding:.75rem 1.5rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;z-index:100}
+nav .brand{color:var(--cyan);font-weight:700;font-family:monospace;font-size:1.1rem;text-decoration:none}
+nav a{color:var(--muted);font-size:.85rem;text-decoration:none;transition:color .2s}
+nav a:hover,nav a.active{color:var(--cyan)}
+nav .rtl-btn{margin-left:auto;background:transparent;border:1px solid var(--border);color:var(--muted);cursor:pointer;padding:.25rem .5rem;border-radius:4px;font-size:.85rem}
+.stage{flex:1;position:relative;background:#05070c;overflow:hidden}
+canvas{position:absolute;top:0;left:0;width:100%;height:100%;cursor:crosshair}
+.hud{position:absolute;bottom:1.5rem;left:1.5rem;background:rgba(18,21,33,.85);backdrop-filter:blur(10px);border:1px solid var(--border);padding:1rem 1.5rem;border-radius:8px;font-size:.85rem;pointer-events:none}
+.hud h3{color:var(--cyan);font-family:monospace;margin-bottom:.4rem}
+</style>
+</head>
+<body>
+<nav aria-label="PraXis Navigation">
+  <a href="command_cockpit.html" class="brand">⬡ PraXis</a>
+  <a href="command_cockpit.html">Cockpit</a>
+  <a href="genesis_portal.html">Genesis</a>
+  <a href="time_travel.html">Time Travel</a>
+  <a href="interactive_app.html">App Builder</a>
+  <a href="kb_prompt_studio.html">KB Studio</a>
+  <a href="motion_studio.html">Motion</a>
+  <a href="stitch_preview.html">Stitch</a>
+  <a href="data_sheet.html">Data</a>
+  <a href="whiteboard.html" class="active">Canvas</a>
+  <button class="rtl-btn" onclick="toggleRTL()" aria-label="Toggle language direction">🌐 RTL/LTR</button>
+</nav>
+
+<div class="stage">
+  <canvas id="graphCanvas"></canvas>
+  <div class="hud">
+    <h3>Causal World-Model Graph</h3>
+    <p>9 Architecture Modules &bull; Live Dependency Invariants &bull; Drag nodes to simulate topology</p>
+  </div>
+</div>
+
+<script>
+function toggleRTL(){document.documentElement.dir=document.documentElement.dir==='rtl'?'ltr':'rtl';}
+const canvas = document.getElementById('graphCanvas');
+const ctx = canvas.getContext('2d');
+let w, h;
+function resize(){ w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight - 60; }
+window.onresize = resize;
+resize();
+
+const nodes = [
+  {id: 'PraXis OS', x: w*0.5, y: h*0.5, color: '#00F0FF', radius: 26},
+  {id: 'PraXis Mind', x: w*0.35, y: h*0.35, color: '#8B5CF6', radius: 20},
+  {id: 'PraXis Forge', x: w*0.65, y: h*0.35, color: '#8B5CF6', radius: 20},
+  {id: 'PraXis Sentinel', x: w*0.65, y: h*0.65, color: '#10B981', radius: 20},
+  {id: 'PraXis Aegis', x: w*0.35, y: h*0.65, color: '#F59E0B', radius: 20},
+  {id: 'PraXis Genesis', x: w*0.2, y: h*0.2, color: '#00F0FF', radius: 18},
+  {id: 'PraXis Command', x: w*0.8, y: h*0.2, color: '#00F0FF', radius: 18},
+  {id: 'PraXis Silicon', x: w*0.5, y: h*0.8, color: '#8A93B2', radius: 18},
+  {id: 'Operator Intent', x: w*0.5, y: h*0.15, color: '#F0F4FF', radius: 22}
+];
+
+const edges = [
+  [0, 1], [0, 2], [0, 3], [0, 4], [0, 7],
+  [8, 6], [6, 0], [5, 1], [2, 3], [4, 0]
+];
+
+let draggedNode = null;
+canvas.addEventListener('mousedown', e => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  nodes.forEach(n => {
+    const d = Math.hypot(n.x - mx, n.y - my);
+    if(d < n.radius + 5) draggedNode = n;
+  });
+});
+window.addEventListener('mousemove', e => {
+  if(draggedNode){
+    const rect = canvas.getBoundingClientRect();
+    draggedNode.x = e.clientX - rect.left;
+    draggedNode.y = e.clientY - rect.top;
+  }
+});
+window.addEventListener('mouseup', () => draggedNode = null);
+
+function draw(){
+  ctx.fillStyle = '#05070c';
+  ctx.fillRect(0, 0, w, h);
+
+  // Draw edges
+  ctx.strokeStyle = '#1a2035';
+  ctx.lineWidth = 1.5;
+  edges.forEach(([a, b]) => {
+    ctx.beginPath();
+    ctx.moveTo(nodes[a].x, nodes[a].y);
+    ctx.lineTo(nodes[b].x, nodes[b].y);
+    ctx.stroke();
+  });
+
+  // Draw nodes
+  nodes.forEach(n => {
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+    ctx.fillStyle = '#121521';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = n.color;
+    ctx.stroke();
+
+    ctx.fillStyle = '#F0F4FF';
+    ctx.font = '11px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(n.id, n.x, n.y + n.radius + 15);
+  });
+
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>

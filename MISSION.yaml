@@ -1,0 +1,212 @@
+mission: PraXis OS Civilization
+version: "1.0.0"
+tagline: "Intelligence, made real."
+core_promise: "From intent to living software."
+category: "The Autonomous Software Civilization"
+homepage: "https://github.com/omrshrifmo/PraXis-OS"
+license: "Proprietary"
+primary_language: "Python"
+secondary_languages: ["TypeScript", "Zig", "SQL"]
+
+# ── Sub-Brand Modules ─────────────────────────────────────────
+modules:
+  - id: praxis_os
+    name: "PraXis OS"
+    tagline: "The Autonomous Kernel"
+    description: "Core kernel: 76 MCP tools, 16-table SQLite WAL, CLI, stdio JSON-RPC 2.0 server."
+    path: src/praxis_os/
+    color: "#00F0FF"
+
+  - id: praxis_mind
+    name: "PraXis Mind"
+    tagline: "The Living Memory"
+    description: "Hybrid FTS5+ONNX memory vault, Bifrost 4-tier LLM router, semantic retrieval."
+    path: src/praxis_mind/
+    color: "#8B5CF6"
+
+  - id: praxis_forge
+    name: "PraXis Forge"
+    tagline: "The Build Engine"
+    description: "Zero-dependency build orchestration: Zig, Cosmocc APE, uv, ast-grep, sccache."
+    path: src/praxis_forge/
+    color: "#F59E0B"
+
+  - id: praxis_sentinel
+    name: "PraXis Sentinel"
+    tagline: "The Security Layer"
+    description: "Security audit engine: gitleaks, opengrep, SAST, supply chain, Z3 formal verify."
+    path: src/praxis_sentinel/
+    color: "#EF4444"
+
+  - id: praxis_aegis
+    name: "PraXis Aegis"
+    tagline: "The Shield"
+    description: "Hook shield, binary self-healing, lifecycle hooks, atomic backup/restore."
+    path: src/praxis_aegis/
+    color: "#3BA1E3"
+
+  - id: praxis_genesis
+    name: "PraXis Genesis"
+    tagline: "The Civilization Engine"
+    description: "Project bootstrapper: nocobase, app generation, schema mapping, pipeline DAGs."
+    path: src/praxis_genesis/
+    color: "#10B981"
+
+  - id: praxis_silicon
+    name: "PraXis Silicon"
+    tagline: "The Hardware Bridge"
+    description: "GPU detection (Crocus/VA-API), ZRAM tuning, cross-OS hardware hardening."
+    path: src/praxis_silicon/
+    color: "#8A93B2"
+
+  - id: praxis_command_desktop
+    name: "PraXis Command Desktop"
+    tagline: "The Desktop Cockpit"
+    description: "Omarchy/Hyprland integration, Wayland desktop operations, theme management."
+    path: src/praxis_command/desktop/
+    color: "#F0F4FF"
+
+  - id: praxis_command_mobile
+    name: "PraXis Command Mobile"
+    tagline: "The Mobile Bridge"
+    description: "Android ADB bridge, Mobile MCP, app deployment, screen recording."
+    path: src/praxis_command/mobile/android/
+    color: "#00F0FF"
+
+# ── 76 MCP Tools Index ────────────────────────────────────────
+mcp_tools:
+  - {id: 1, name: kernel_compile_mission, desc: "Compile goals into Level-4 Autonomy MISSION.yaml"}
+  - {id: 2, name: kernel_allocate_fleet, desc: "Dynamic subagent staffing with non-overlapping file locks"}
+  - {id: 3, name: kernel_blast_radius, desc: "1-hop and 2-hop causal graph blast radius & risk scoring"}
+  - {id: 4, name: kernel_spec_studio, desc: "Generate entity, WAL schema, IPC, and FSM specs"}
+  - {id: 5, name: kernel_simulate, desc: "10-worker concurrency, chaos resilience, 64MB RAM cap gate"}
+  - {id: 6, name: kernel_proof_of_done, desc: "12-gate quality audit and immutable evidence recording"}
+  - {id: 7, name: kernel_arch_health, desc: "5-dimension coupling, cycle, and complexity score"}
+  - {id: 8, name: kernel_browser_proof, desc: "WCAG 2.1 AA, <=100KB payload, RTL/LTR layout verification"}
+  - {id: 9, name: kernel_incident_learn, desc: "Failure postmortems, counterfactual invariants, memory logging"}
+  - {id: 10, name: kernel_release_gate, desc: "SQLite atomic migration rollback, cross-OS, offline safety"}
+  - {id: 11, name: kernel_walkthrough, desc: "Ambient markdown walkthrough briefings for human pair programmers"}
+  - {id: 12, name: kernel_formal_verify, desc: "Z3 SMT mathematical theorem prover"}
+  - {id: 13, name: kernel_doctor, desc: "Self-healing health check and diagnostics (<50ms budget)"}
+  - {id: 14, name: kernel_ship, desc: "Full-stack autonomous 15-stage shipping pipeline"}
+  - {id: 15, name: kernel_growth_audit, desc: "Core Web Vitals, schema.org JSON-LD, AEO/GEO conversion audit"}
+  - {id: 16, name: kernel_db_heal, desc: "Universal cross-OS SQLite schema healer"}
+  - {id: 17, name: kernel_cross_build, desc: "Multi-OS APE & Zig CC compiler with <=64MB RAM ceiling"}
+  - {id: 18, name: kernel_tournament, desc: "4-axis counterfactual architecture tournament ranking"}
+  - {id: 19, name: kernel_publish_release, desc: "Compile release bundle with 9-Gate matrix, Z3 cert, changelog"}
+  - {id: 20, name: kernel_self_test, desc: "Master 76-point ecosystem self-test in <150ms"}
+  - {id: 21, name: kernel_supply_chain_audit, desc: "Dependency scanner for zero wildcards, HTTPS, <=64MB RAM"}
+  - {id: 22, name: kernel_merge_fleet, desc: "Autonomous worktree conflict arbiter, merge certificate recorder"}
+  - {id: 23, name: kernel_evolve, desc: "Trigger nocturnal learning cycle, prune low-confidence memories"}
+  - {id: 24, name: kernel_budget_status, desc: "Report live token savings, burn rate, quota remaining runway"}
+  - {id: 25, name: kernel_app_bridge, desc: "On-demand CLI/MCP dispatcher across 24 PC applications"}
+  - {id: 26, name: kernel_peer_agent, desc: "Non-interactive subtask delegation across 7 peer coding engines"}
+  - {id: 27, name: kernel_webchat_query, desc: "Query 3-tier logged-in web AI chat platforms"}
+  - {id: 28, name: kernel_index_workspace, desc: "Autonomous codebase and venture architecture indexer"}
+  - {id: 29, name: kernel_benchmark, desc: "Sub-64MB RAM performance profiler and lowspec-verify runner"}
+  - {id: 30, name: kernel_memory_brief, desc: "Hybrid FTS5 and department genome memory retrieval engine"}
+  - {id: 31, name: kernel_blackboard, desc: "Read from or write to shared multi-agent blackboard in SQLite WAL"}
+  - {id: 32, name: kernel_checkpoint, desc: "Create atomic git ref and directory snapshot checkpoint"}
+  - {id: 33, name: kernel_rollback, desc: "Rollback workspace to git checkpoint or snapshot directory"}
+  - {id: 34, name: kernel_lock_unlock_files, desc: "Acquire or release non-overlapping file ownership locks"}
+  - {id: 35, name: kernel_backup_restore, desc: "Deterministic ecosystem SHA-256 backup or restore dry-run"}
+  - {id: 36, name: kernel_seed_domains, desc: "Seed all 50 Layer 6 domain memory packs"}
+  - {id: 37, name: kernel_tool_search, desc: "Capability search across all tools, bridges, peer agents, skills"}
+  - {id: 38, name: kernel_stitch_design, desc: "Zero-slop prompt-to-UI/sheet/whiteboard/motion generator"}
+  - {id: 39, name: kernel_computer_use, desc: "Wayland/Hyprland window state, browser a11y DOM tree inspection"}
+  - {id: 40, name: kernel_sop_engine, desc: "SOPs list|match|run for 30 core checklists and verification gates"}
+  - {id: 41, name: kernel_cowork, desc: "Duet pair-programming session state, live canvas synchronization"}
+  - {id: 42, name: kernel_data_connector, desc: "Zero-daemon DuckDB & SQLite WAL analytical query engine"}
+  - {id: 43, name: kernel_mod_router, desc: "Contextual @Tag router and prompt classifier across 30 mods"}
+  - {id: 44, name: kernel_context_graph, desc: "Unified Context7 live docs, Exa patterns, causal world model"}
+  - {id: 45, name: kernel_workspace_sync, desc: "Autonomous multi-worktree git branch synchronization"}
+  - {id: 46, name: kernel_sync_vault, desc: "Unified knowledge vault synchronizer (>=4,350 searchable rows)"}
+  - {id: 47, name: kernel_sandbox_exec, desc: "Subprocess isolated execution and AST syntax validation"}
+  - {id: 48, name: kernel_motion_studio, desc: "60fps CSS/GSAP/canvas animation timeline generator"}
+  - {id: 49, name: kernel_orchestrate_dag, desc: "Multi-stage parallel DAG workflow compilation and execution"}
+  - {id: 50, name: kernel_knowledge_base, desc: "SQLite knowledge_base_docs RAG retrieval and ingestion"}
+  - {id: 51, name: kernel_prompt_compile, desc: "Meta-prompt compiler synthesizing department agent frames"}
+  - {id: 52, name: kernel_system_hardening, desc: "Hardware, dual-GPU, ZRAM system hardening audit and fix"}
+  - {id: 53, name: kernel_kb_studio, desc: "Interactive Knowledge Base, SOP & Prompt Studio HTML generator"}
+  - {id: 54, name: kernel_git_time_machine, desc: "Versioned Git time-machine with snapshot branching and rollback"}
+  - {id: 55, name: kernel_hook_shield, desc: "Atomic hook and binary self-healing shield in <5ms"}
+  - {id: 56, name: kernel_chrome_extension_bridge, desc: "CDP :9222 Chrome remote debugging bridge"}
+  - {id: 57, name: kernel_github_gitlab_ci, desc: "Unified Git, GitHub CLI, GitLab CLI, act workflow evaluator"}
+  - {id: 58, name: kernel_embedded_app_builder, desc: "Zero-dependency single-file reactive micro-app generator"}
+  - {id: 59, name: kernel_skill_pack_exporter, desc: "Deterministic packager for SKILL.md / plugin.json bundles"}
+  - {id: 60, name: kernel_telemetry_observability, desc: "Sub-millisecond execution latency and peak RAM footprint recorder"}
+  - {id: 61, name: kernel_plugin_manifest, desc: "Official PraXis plugin manifest packaging 76 MCP tools"}
+  - {id: 62, name: kernel_time_travel_ui, desc: "Standalone HTML Git time-machine and rollback explorer"}
+  - {id: 63, name: kernel_acp_ide_bridge, desc: "Cross-IDE Agent Communication Protocol sync bridge"}
+  - {id: 64, name: kernel_grand_audit, desc: "Grand system audit certificate and SHA-256 seal"}
+  - {id: 65, name: kernel_a2a_relay, desc: "Google Agent-to-Agent (A2A) protocol relay and message routing"}
+  - {id: 66, name: kernel_world_model, desc: "Causal world model graph: nodes, edges, counterfactuals"}
+  - {id: 67, name: kernel_fleet_status, desc: "Real-time subagent fleet health dashboard"}
+  - {id: 68, name: kernel_intent_classifier, desc: "NLP intent triage with Bifrost tier suggestion (<10ms)"}
+  - {id: 69, name: kernel_ml_oracle, desc: "LightGBM/ONNX prediction on telemetry data"}
+  - {id: 70, name: kernel_dag_compiler, desc: "Compile NL task description into executable DAG"}
+  - {id: 71, name: kernel_code_review, desc: "Automated code review: security, perf, YAGNI, complexity"}
+  - {id: 72, name: kernel_deployment, desc: "Zero-downtime deployment: systemd, Docker, Fly.io, Railway"}
+  - {id: 73, name: kernel_a2a_federation, desc: "Multi-org Google A2A agent federation and task delegation"}
+  - {id: 74, name: kernel_mutation_test, desc: "Property-based mutation testing with hypothesis/proptest"}
+  - {id: 75, name: kernel_ecosystem_snapshot, desc: "Full ecosystem state snapshot: git, DBs, configs, symlinks"}
+  - {id: 76, name: kernel_self_rewrite, desc: "Controlled self-modification with Z3 safety verification"}
+
+# ── 22 Subagent Genomes ───────────────────────────────────────
+subagent_genomes:
+  - {id: 1, name: systems-architect, focus: "Ultra-low-RAM cross-OS backend design, YAGNI minimalism"}
+  - {id: 2, name: systems-backend-worker, focus: "Zig/Python/cosmocc implementation, lowspec-verify"}
+  - {id: 3, name: ui-frontend-worker, focus: "Zero-slop HTML/CSS/TS, WCAG 2.1 AA, <=100KB"}
+  - {id: 4, name: qa-fuzzer-security-worker, focus: "Hypothesis, schemathesis, gitleaks, opengrep"}
+  - {id: 5, name: red-team-adversary, focus: "Race conditions, auth bypass, memory leaks, corrupt inputs"}
+  - {id: 6, name: verification-redteam, focus: "Property fuzzing, vulnerability scan, adversarial testing"}
+  - {id: 7, name: product-discovery-strategist, focus: "ROI prioritization, user journeys, acceptance criteria"}
+  - {id: 8, name: architect-planner, focus: "YAGNI specs, serena, codebase-memory, mcp-solver"}
+  - {id: 9, name: decision-solver, focus: "SAT/SMT, OR-Tools, CPMpy, Z3 constraint satisfaction"}
+  - {id: 10, name: embedded-app-crafter, focus: "Interactive mini-apps, <=100KB, zero external deps"}
+  - {id: 11, name: free-ai-council-reviewer, focus: "Zero-credit second-opinion code review, consensus checks"}
+  - {id: 12, name: frontend-implementer, focus: "High-craft accessible web interfaces"}
+  - {id: 13, name: goldfish-reviewer, focus: "Anti-slop, YAGNI, architectural drift review"}
+  - {id: 14, name: gui-browser-operator, focus: "Computer-use, desktop automation, multi-tier browser"}
+  - {id: 15, name: merge-arbiter, focus: "Semantic conflict prediction, branch integration, arbitration"}
+  - {id: 16, name: self-improvement-learner, focus: "Causal attribution, Procedural memory, strategy evolution"}
+  - {id: 17, name: egm-synthesizer, focus: "Parallel Goldfish review compilation, deduplicated findings"}
+  - {id: 18, name: egm-design, focus: "Architecture, scalability, unmitigated risk critique"}
+  - {id: 19, name: egm-implementation-readiness, focus: "Pragmatic tech lead, actionable execution instructions"}
+  - {id: 20, name: egm-zoom-out, focus: "YAGNI skepticism, codebase reuse, minimalism enforcement"}
+  - {id: 21, name: firestore-rules-author, focus: "Cloud Firestore Security Rules specialist"}
+  - {id: 22, name: flutter-a11y-agent, focus: "Flutter WCAG accessibility audit and compliance"}
+
+# ── 12-Gate Proof-of-Done ─────────────────────────────────────
+proof_of_done_gates:
+  - {id: 1, name: "Spec Compliance", check: "All MISSION.yaml requirements met, no undocumented deviations"}
+  - {id: 2, name: "Test Coverage", check: ">=80% line coverage, all edge cases tested with property tests"}
+  - {id: 3, name: "Security Scan", check: "Zero gitleaks findings, opengrep SAST clean, no hardcoded secrets"}
+  - {id: 4, name: "Performance", check: "<=64MB peak RAM per worker, hyperfine p99 within budget"}
+  - {id: 5, name: "WCAG 2.1 AA", check: "All UI components pass axe-core accessibility audit"}
+  - {id: 6, name: "Cross-OS", check: "Verified on Linux, macOS (via CI), Windows (via distrobox)"}
+  - {id: 7, name: "Formal Verification", check: "Z3 SMT certificate for FSM deadlock freedom and ledger conservation"}
+  - {id: 8, name: "Supply Chain", check: "Zero wildcard deps, all checksums verified, SBOM generated"}
+  - {id: 9, name: "Documentation", check: "AGENTS.md updated, all public APIs documented, changelog entry"}
+  - {id: 10, name: "DB Migration", check: "SQLite WAL migration idempotent, rollback verified, no data loss"}
+  - {id: 11, name: "Chaos Resilience", check: "10-worker concurrency test passed, partial failure recovery verified"}
+  - {id: 12, name: "Human Walkthrough", check: "AGENTS.md walkthrough readable by naive human in <5 minutes"}
+
+# ── 5 Lifecycle Hooks ─────────────────────────────────────────
+lifecycle_hooks:
+  - {name: pre-task, trigger: "Before any autonomous task", actions: ["doctor", "checkpoint", "lock-files"]}
+  - {name: post-task, trigger: "After task completion", actions: ["proof-of-done", "unlock-files", "telemetry"]}
+  - {name: pre-commit, trigger: "Before git commit", actions: ["security-scan", "tests", "format"]}
+  - {name: post-deploy, trigger: "After deployment", actions: ["health-check", "smoke-test", "walkthrough"]}
+  - {name: on-failure, trigger: "Any gate failure", actions: ["incident-learn", "rollback", "notify"]}
+
+# ── Autonomous Execution Rules ────────────────────────────────
+execution_rules:
+  - "NEVER ask human to run shell commands or perform manual operations"
+  - "NEVER ask human to verify results manually — run verification commands autonomously"
+  - "Execute all setup, testing, fixes, and verifications in the same turn"
+  - "All releases gate through proof-of-done (12 gates) and Z3 formal verification"
+  - "Peak memory per worker: <=64MB RAM. Zero always-on background daemons."
+  - "File locks must be acquired before writes and released after completion"
+  - "All git operations via kernel_checkpoint/kernel_rollback for atomicity"
+  - "Budget: check kernel_budget_status before tier-3/4 LLM calls"

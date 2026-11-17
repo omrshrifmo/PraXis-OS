@@ -1,0 +1,41 @@
+{
+  "version": "1.0.0",
+  "skills_cap": 16,
+  "active_skills": [
+    "ponytail",
+    "tdd",
+    "diagnosing-bugs",
+    "codebase-design",
+    "ui-ux-pro-max",
+    "security-audit",
+    "graphify",
+    "agent-browser",
+    "browser-use",
+    "impeccable",
+    "archify",
+    "diagram-design",
+    "design-taste-frontend",
+    "nocobase-create-app",
+    "agy-customizations",
+    "generative_ui"
+  ],
+  "mcp_servers": {
+    "praxis-os": {
+      "command": "python3",
+      "args": ["/home/omrshrifmo/PraXis-OS/src/praxis_os/mcp_server.py"],
+      "env": {}
+    },
+    "autonomy-kernel": {
+      "command": "python3",
+      "args": ["/home/omrshrifmo/PraXis-OS/src/praxis_os/mcp_server.py"],
+      "env": {}
+    }
+  },
+  "hooks": {
+    "SessionStart": "/home/omrshrifmo/PraXis-OS/src/praxis_aegis/hooks/session_start.sh",
+    "UserPromptSubmit": "/home/omrshrifmo/PraXis-OS/src/praxis_aegis/hooks/prompt_submit.sh",
+    "PreToolUse": "/home/omrshrifmo/PraXis-OS/src/praxis_aegis/hooks/pre_tool.sh",
+    "PostToolUse": "/home/omrshrifmo/PraXis-OS/src/praxis_aegis/hooks/post_tool.sh",
+    "Stop": "/home/omrshrifmo/PraXis-OS/src/praxis_aegis/hooks/stop.sh"
+  }
+}

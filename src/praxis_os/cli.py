@@ -13,7 +13,7 @@ from rich.panel import Panel
 
 console = Console()
 PRAXIS_ROOT = Path(__file__).parent.parent.parent
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 
 @click.group()
@@ -165,6 +165,60 @@ def db_cmd(action: str) -> None:
                 console.print(f"  [cyan]{t}[/]: {count} rows")
             except Exception:
                 pass
+
+
+@main.command("gates")
+def gates_cmd() -> None:
+    """Run all 12 Proof-of-Done gates and display immutable scorecard."""
+    sys.path.insert(0, str(PRAXIS_ROOT / "src"))
+    from praxis_sentinel.gates import ProofOfDone
+    pod = ProofOfDone()
+    results = pod.run_all_gates(str(PRAXIS_ROOT))
+
+    table = Table(title="PraXis Sentinel — 12-Gate Proof-of-Done Scorecard")
+    table.add_column("Gate", justify="center", style="cyan")
+    table.add_column("Name", style="bold")
+    table.add_column("Score", justify="right")
+    table.add_column("Status", justify="center")
+    table.add_column("Details", style="dim")
+
+    all_passed = True
+    for r in results:
+        status_str = "[green]✓ PASS[/]" if r.passed else "[red]✗ FAIL[/]"
+        if not r.passed:
+            all_passed = False
+        table.add_row(str(r.gate_id), r.name, f"{r.score:.2f}", status_str, r.details[:50])
+
+    console.print(table)
+    if all_passed:
+        console.print("\n[bold green]✅ 12/12 GATES PASSED — PROOF-OF-DONE CERTIFIED[/]")
+    else:
+        console.print("\n[bold red]⚠️ SOME GATES FAILED[/]")
+        sys.exit(1)
+
+
+@main.command("formal-verify")
+def formal_verify_cmd() -> None:
+    """Execute mathematical formal verification across all 3 system theorems."""
+    sys.path.insert(0, str(PRAXIS_ROOT / "src"))
+    from praxis_sentinel.z3_verifier import FormalVerifier
+    v = FormalVerifier()
+    cert = v.verify_all()
+
+    table = Table(title="PraXis Sentinel — Mathematical Theorem Verification")
+    table.add_column("Theorem", style="bold cyan")
+    table.add_column("Status", justify="center")
+    table.add_column("Proof Invariant", style="dim")
+
+    for th in cert["theorems"]:
+        status_str = "[green]✓ PROVEN[/]" if th["passed"] else "[red]✗ UNPROVEN[/]"
+        table.add_row(th["name"], status_str, th.get("proof", "")[:60])
+
+    console.print(table)
+    if cert["all_theorems_verified"]:
+        console.print(f"\n[bold green]✅ ALL {cert['theorems_proven']}/3 THEOREMS MATHEMATICALLY PROVEN[/]")
+    else:
+        sys.exit(1)
 
 
 @main.command("mcp-stdio")

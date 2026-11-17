@@ -61,7 +61,11 @@ def migrate_all():
             ddl = ddl_row[0]
 
             # Create table in primary if not exists
-            pconn.execute(ddl)
+            ddl_if_not_exists = ddl.replace("CREATE TABLE ", "CREATE TABLE IF NOT EXISTS ", 1)
+            try:
+                pconn.execute(ddl_if_not_exists)
+            except sqlite3.OperationalError:
+                pass
 
             # Copy rows
             rows = kconn.execute(f'SELECT * FROM "{tbl}"').fetchall()  # noqa: S608
@@ -173,6 +177,7 @@ def migrate_all():
 
     # 4. Verification report
     verify_report()
+    return {"status": "SUCCESS", "primary_db": str(PRIMARY_DB), "cache_db": str(CACHE_DB), "migrated": True}
 
 
 def verify_report():

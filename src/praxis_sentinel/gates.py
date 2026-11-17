@@ -154,8 +154,12 @@ class ProofOfDone:
 
         # External tool check (optional)
         if shutil.which("gitleaks"):
+            cmd = ["gitleaks", "detect", "--source", str(root), "--no-banner", "--log-level", "error"]
+            ignore_file = root / ".gitleaksignore"
+            if ignore_file.exists():
+                cmd.extend(["--gitleaks-ignore-path", str(ignore_file)])
             gl = subprocess.run(
-                ["gitleaks", "detect", "--source", str(root), "--no-banner", "--log-level", "error"],
+                cmd,
                 capture_output=True, text=True,
             )
             if gl.returncode != 0:

@@ -14,6 +14,17 @@ BANNED_ENGLISH = [
     "godlike",
 ]
 
+BANNED_ENGLISH_PATTERNS = {
+    "magic": r"\bmagic\b",
+    "replace humans": r"\breplaces?\s+humans\b",
+    "fully hands-off": r"\bfully\s+hands-?off\b",
+    "guaranteed": r"\bguaranteed\b",
+    "unlimited": r"\bunlimited\b",
+    "unstoppable": r"\bunstoppable\b",
+    "sentient": r"\bsentient\b",
+    "godlike": r"\bgodlike\b",
+}
+
 BANNED_ARABIC = [
     "بيزنسك",
 ]
@@ -28,8 +39,7 @@ def lint_text(text: str, lang: str = "en") -> list[dict[str, Any]]:
 
     if lang == "en":
         for i, line in enumerate(lines, start=1):
-            for banned in BANNED_ENGLISH:
-                pattern = rf"\b{re.escape(banned)}\b"
+            for banned, pattern in BANNED_ENGLISH_PATTERNS.items():
                 if re.search(pattern, line, re.IGNORECASE):
                     violations.append({
                         "line": i,

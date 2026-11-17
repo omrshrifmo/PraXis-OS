@@ -269,6 +269,11 @@ class PraxisDB:
         )
         return [row[0] for row in cur.fetchall()]
 
+    def migrate_from_legacy(self) -> dict[str, Any]:
+        """Trigger migration from legacy autonomy_kernel.db and semantic_cache.db into praxis_os.db."""
+        from praxis_os.migrate_legacy import migrate_all
+        return migrate_all()
+
     def get_table_counts(self) -> dict[str, int]:
         counts = {}
         for t in self.list_tables():

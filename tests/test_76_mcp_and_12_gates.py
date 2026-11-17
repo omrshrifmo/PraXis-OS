@@ -36,25 +36,36 @@ class Test76NativeMCPTools:
     @pytest.fixture(autouse=True)
     def setup_params(self):
         self.default_params = {
+            "mission": "Verify autonomous software civilization",
             "objective": "Verify autonomous software civilization",
-            "action": "status",
-            "query": "python",
+            "task": "Execute autonomous verification task",
+            "target": "src/praxis_os",
+            "domain": "systems_architecture",
+            "cmd": "echo 'PraXis Simulation'",
+            "command": "echo 'PraXis Test Sandbox'",
+            "code": "print('PraXis Sandbox')",
+            "incident": "simulated_incident",
+            "topic": "System Overview",
+            "version": "1.1.0",
+            "tag": "v1.1.0",
+            "engine": "agy",
+            "action": "list",
+            "query": "SELECT count(*) FROM missions;",
+            "prompt": "verify formal invariants and architecture",
             "repo_path": str(PRAXIS_ROOT),
             "files": ["src/praxis_os/db.py"],
             "feature": "12_gates",
             "mission_id": "msn_test_suite",
-            "version": "1.1.0",
-            "tag": "v1.1.0",
             "role": "systems-architect",
             "workload": "standard",
             "subsystem": "praxis-os",
-            "command": "echo 'PraXis Test Sandbox'",
         }
 
     def _exec(self, tool_name: str) -> dict:
         assert tool_name in TOOLS, f"Tool {tool_name} not registered in TOOLS"
         res = _run_tool(tool_name, self.default_params)
         assert isinstance(res, dict), f"Tool {tool_name} must return a dict"
+        assert "error" not in res, f"Tool {tool_name} returned error: {res.get('error')}"
         return res
 
     def test_tool_01_kernel_compile_mission(self):

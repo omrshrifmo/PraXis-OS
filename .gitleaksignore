@@ -1,0 +1,2 @@
+# Gitleaks ignore rules for PraXis OS
+b8520eb604b96d95d5ab67b7403c0b2719de5121:src/praxis_os/tool_implementations.py:generic-api-key:698

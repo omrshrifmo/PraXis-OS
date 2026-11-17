@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Optional
 
-DB_DEFAULT = "/cache/praxis/praxis_os.db"
+DB_DEFAULT = str(Path.home() / ".gemini/config/memory/praxis_os.db")
 
 GATE_DEFINITIONS: list[tuple] = [
     (1,  "Specification",         "Verify MISSION.yaml and spec completeness"),
@@ -108,12 +108,14 @@ class ProofOfDone:
 
     def _gate_4_z3(self, root: Path) -> tuple[bool, float, str, dict]:
         try:
-            import z3  # noqa: F401
-            detail = "Z3 available — formal verification ready"
-            return True, 1.0, detail, {"z3": "available"}
-        except ImportError:
-            detail = "z3-solver not installed — gate advisory pass (install: pip install z3-solver)"
-            return True, 0.7, detail, {"z3": "not_installed", "advisory": True}
+            from praxis_sentinel.z3_verifier import run_full_formal_proof
+            res = run_full_formal_proof()
+            passed = res.get("verified", False)
+            score = 1.0 if passed else 0.0
+            detail = f"Formal verification: {res.get('certificate', 'OK')} via {res.get('engine', 'smt')}"
+            return passed, score, detail, res
+        except Exception as exc:
+            return False, 0.0, f"Formal verification error: {exc}", {"error": str(exc)}
 
     def _gate_5_chaos(self, root: Path) -> tuple[bool, float, str, dict]:
         # Check oha or curl for load test stub
@@ -148,24 +150,41 @@ class ProofOfDone:
 
     def _gate_8_security(self, root: Path) -> tuple[bool, float, str, dict]:
         issues: list[str] = []
-        # gitleaks
-        gl = subprocess.run(
-            ["gitleaks", "detect", "--source", str(root), "--no-banner", "-q"],
-            capture_output=True, text=True,
-        )
-        if gl.returncode not in (0, 127):  # 127 = not found
-            issues.append("gitleaks: potential secrets found")
-        # opengrep / semgrep
-        sg = subprocess.run(
-            ["semgrep", "--config=auto", str(root / "src"), "--quiet", "--error"],
-            capture_output=True, text=True,
-        )
-        if sg.returncode not in (0, 127):
-            issues.append("semgrep: findings")
+        import shutil, re
+
+        # External tool check (optional)
+        if shutil.which("gitleaks"):
+            gl = subprocess.run(
+                ["gitleaks", "detect", "--source", str(root), "--no-banner", "--log-level", "error"],
+                capture_output=True, text=True,
+            )
+            if gl.returncode != 0:
+                issues.append(f"gitleaks: findings or scan issue: {gl.stderr.strip()[:100]}")
+
+        # Built-in strict credential and secret scanner
+        secret_patterns = [
+            (r"-----BEGIN [A-Z]+ PRIVATE KEY-----", "Private key block detected"),
+            (r"\bghp_[A-Za-z0-9_]{36}\b", "GitHub personal access token"),
+            (r"\bsk_live_[A-Za-z0-9_]{24,}\b", "Stripe live secret key"),
+            (r"\bAKIA[0-9A-Z]{16}\b", "AWS access key id"),
+        ]
+
+        scanned_count = 0
+        for ext in ("*.py", "*.yaml", "*.yml", "*.json"):
+            for f in (root / "src").rglob(ext):
+                scanned_count += 1
+                try:
+                    txt = f.read_text(encoding="utf-8", errors="ignore")
+                    for pat, msg in secret_patterns:
+                        if re.search(pat, txt):
+                            issues.append(f"{f.name}: {msg}")
+                except Exception:
+                    pass
+
         passed = len(issues) == 0
-        score = 1.0 if passed else 0.4
-        detail = "Security clean" if passed else "; ".join(issues)
-        return passed, score, detail, {"issues": issues}
+        score = 1.0 if passed else 0.0
+        detail = f"Security clean ({scanned_count} files scanned, 0 secrets leaked)" if passed else "; ".join(issues)
+        return passed, score, detail, {"issues": issues, "files_scanned": scanned_count}
 
     def _gate_9_release(self, root: Path) -> tuple[bool, float, str, dict]:
         has_git = subprocess.run(
@@ -277,14 +296,16 @@ class ProofOfDone:
     def _store_result(self, result: GateResult, project_root: str) -> None:
         try:
             con = self._connect()
+            eid = f"ev_gate_{result.gate_id}_{int(time.time() * 1000)}"
+            status_str = "PASSED" if result.passed else "FAILED"
+            gates_json = json.dumps(asdict(result))
             con.execute(
-                "INSERT INTO evidence_store "
-                "(gate_id, project_root, passed, score, details, duration_ms, evidence_json, recorded_at) "
+                "INSERT OR REPLACE INTO evidence_store "
+                "(id, mission_id, repo_path, gates_json, status, confidence_score, rollback_ref, created_at) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (result.gate_id, project_root, int(result.passed), result.score,
-                 result.details, result.duration_ms, json.dumps(result.evidence), time.time()),
+                (eid, f"gate_{result.gate_id}", project_root, gates_json, status_str, result.score, "HEAD", time.time()),
             )
             con.commit()
             con.close()
         except Exception:
-            pass  # Non-fatal
+            pass

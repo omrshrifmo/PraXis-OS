@@ -1,82 +1,58 @@
 #!/usr/bin/env python3
-"""PraXis Aegis — 24/7 Autonomous Civilization Daemon"""
+"""PraXis Aegis — 24/7 Autonomous Civilization Daemon
+Manages continuous background telemetry, health monitoring, WAL compaction, and scheduled evolution.
+Backed by the dual-sync SQLite WAL spine.
+"""
+from __future__ import annotations
 import asyncio
-import json
 import os
-import sqlite3
 import sys
 import time
 from pathlib import Path
 
 PRAXIS_HOME = Path(os.environ.get("PRAXIS_HOME", "/home/omrshrifmo/PraXis-OS"))
-DB_PATH = Path("/cache/praxis/praxis_os.db")
 TELEMETRY_INTERVAL = 60       # seconds
 EVOLUTION_HOUR = 4            # 04:00 wall clock
-EVOLUTION_INTERVAL = 3600     # check every hour
 
-# ── DB helpers ─────────────────────────────────────────────────────────────────
+sys_path_src = PRAXIS_HOME / "src"
+if str(sys_path_src) not in sys.path:
+    sys.path.insert(0, str(sys_path_src))
 
-def ensure_db():
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(DB_PATH))
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS telemetry_events (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            ts INTEGER NOT NULL,
-            event TEXT NOT NULL,
-            payload TEXT
-        )
-    """)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.commit()
-    return conn
+from praxis_os.db import PraxisDB
 
-def write_event(conn, event: str, payload: dict = None):
-    try:
-        conn.execute(
-            "INSERT INTO telemetry_events (event_type, payload_json, created_at) VALUES (?, ?, ?)",
-            (event, json.dumps(payload or {}), time.time())
-        )
-        conn.commit()
-    except Exception:
-        pass
 
-def wal_size_bytes(db_path: Path) -> int:
-    wal = Path(str(db_path) + "-wal")
-    return wal.stat().st_size if wal.exists() else 0
-
-# ── Health check ───────────────────────────────────────────────────────────────
-
-def run_health_check() -> dict:
+def get_health(db: PraxisDB) -> dict:
     try:
         load = os.getloadavg()
-    except AttributeError:
-        load = [0, 0, 0]
-    wal = wal_size_bytes(DB_PATH)
+    except Exception:
+        load = (0.0, 0.0, 0.0)
+
+    wal_file = Path(str(db.primary_path) + "-wal")
+    wal_bytes = wal_file.stat().st_size if wal_file.exists() else 0
+
     return {
         "ts": int(time.time()),
         "load_1m": round(load[0], 2),
-        "wal_bytes": wal,
-        "wal_mb": round(wal / 1024 / 1024, 2),
+        "wal_bytes": wal_bytes,
+        "wal_mb": round(wal_bytes / (1024 * 1024), 2),
         "pid": os.getpid(),
     }
 
-# ── Nightly evolution stub ─────────────────────────────────────────────────────
 
-async def trigger_nightly_evolution(conn):
-    print(f"[aegis] Nightly evolution triggered at {time.strftime('%Y-%m-%dT%H:%M:%S')}")
-    write_event(conn, "nightly_evolution_started", {"wall_clock": time.strftime("%H:%M")})
-    # Stub: in production, invoke kernel_evolve, kernel_sync_vault, etc.
-    await asyncio.sleep(1)
-    write_event(conn, "nightly_evolution_complete", {"duration_s": 1})
-    print("[aegis] Nightly evolution complete (stub)")
+async def trigger_evolution(db: PraxisDB):
+    now_str = time.strftime("%Y-%m-%dT%H:%M:%S")
+    print(f"[aegis] Evolution cycle triggered at {now_str}")
+    db.log_telemetry("evolution_cycle_started", {"wall_clock": time.strftime("%H:%M")})
+    # Run dual-sync checkpoint
+    db.checkpoint_to_cache(force=True)
+    db.log_telemetry("evolution_cycle_complete", {"status": "SUCCESS", "timestamp": time.time()})
+    print("[aegis] Evolution cycle completed successfully.")
 
-# ── Main loop ──────────────────────────────────────────────────────────────────
 
 async def aegis_loop():
-    conn = ensure_db()
-    write_event(conn, "aegis_started", {"pid": os.getpid()})
-    print(f"[aegis] Started. DB={DB_PATH} PID={os.getpid()}")
+    db = PraxisDB()
+    db.log_telemetry("aegis_started", {"pid": os.getpid()})
+    print(f"[aegis] Daemon active. Primary={db.primary_path} Cache={db.cache_path} PID={os.getpid()}")
 
     last_evolution_day = -1
     tick = 0
@@ -85,28 +61,29 @@ async def aegis_loop():
         await asyncio.sleep(TELEMETRY_INTERVAL)
         tick += 1
 
-        # Health telemetry
-        health = run_health_check()
-        write_event(conn, "health_tick", health)
-        print(f"[aegis] tick={tick} load={health['load_1m']} wal={health['wal_mb']}MB")
+        health = get_health(db)
+        db.log_telemetry("health_tick", health)
 
         # WAL compaction guard
         if health["wal_bytes"] > 50 * 1024 * 1024:  # > 50MB
-            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-            write_event(conn, "wal_checkpoint", {"bytes_before": health["wal_bytes"]})
-            print("[aegis] WAL checkpoint triggered")
+            db.conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            db.log_telemetry("wal_checkpoint", {"bytes_before": health["wal_bytes"]})
+            print("[aegis] WAL checkpoint truncated.")
 
-        # Nightly evolution
+        # Dual-sync passive checkpoint
+        db.checkpoint_to_cache(force=False)
+
+        # Scheduled evolution
         now = time.localtime()
         if now.tm_hour == EVOLUTION_HOUR and now.tm_mday != last_evolution_day:
             last_evolution_day = now.tm_mday
-            await trigger_nightly_evolution(conn)
+            await trigger_evolution(db)
+
 
 async def nightly_once():
-    conn = ensure_db()
-    await trigger_nightly_evolution(conn)
+    db = PraxisDB()
+    await trigger_evolution(db)
 
-# ── Entry point ────────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
     if "--nightly" in sys.argv:
@@ -115,4 +92,4 @@ if __name__ == "__main__":
         try:
             asyncio.run(aegis_loop())
         except KeyboardInterrupt:
-            print("[aegis] Stopped by user")
+            print("[aegis] Daemon stopped.")

@@ -1,0 +1,54 @@
+package com.praxis.command;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.webkit.WebChromeClient;
+import android.widget.Toast;
+
+public class MainActivity extends Activity {
+    private WebView webView;
+    private static final String DEFAULT_URL = "http://100.104.63.40:8420/web/command_cockpit.html";
+    private static final String FALLBACK_URL = "http://127.0.0.1:8420/web/command_cockpit.html";
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        webView = new WebView(this);
+        setContentView(webView);
+
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setUserAgentString("PraXis-Command-Android/1.1.0");
+
+        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
+                if (failingUrl.equals(DEFAULT_URL)) {
+                    view.loadUrl(FALLBACK_URL);
+                } else {
+                    Toast.makeText(MainActivity.this, "Offline: " + description, Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+
+        webView.loadUrl(DEFAULT_URL);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+        } else {
+            super.onBackPressed();
+        }
+    }
+}

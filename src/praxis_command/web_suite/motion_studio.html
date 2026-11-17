@@ -341,50 +341,7 @@ function applyPreset(key){
     document.getElementById('dInput').value = 35;
     document.getElementById('mInput').value = 15;
   }
-  function initTimelineSequencer(){
-  const track = document.getElementById('timelineTrack');
-  const scrubber = document.getElementById('tlScrubber');
-  const seqTime = document.getElementById('seqTime');
-  let dragging = false;
-
-  scrubber.addEventListener('mousedown', () => dragging = true);
-  window.addEventListener('mouseup', () => dragging = false);
-  window.addEventListener('mousemove', (e) => {
-    if(!dragging) return;
-    const rect = track.getBoundingClientRect();
-    const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
-    const pct = (x / rect.width) * 100;
-    scrubber.style.left = `calc(${pct}% - 8px)`;
-    seqTime.textContent = (pct / 100).toFixed(2) + 's / 1.00s';
-
-    // Scrub animated node scale and rotation
-    const node = document.getElementById('animNode');
-    const scale = 0.6 + (pct / 100) * 0.4;
-    const rot = (pct / 100) * 360;
-    node.style.transform = `scale(${scale}) rotate(${rot}deg)`;
-  });
-}
-
-// ── Interactive cubic-bezier coordinate visualizer ───────────────────────────
-function computeCubicBezierPoints(p1x, p1y, p2x, p2y, samples = 100){
-  const pts = [];
-  for(let i=0; i<=samples; i++){
-    const t = i / samples;
-    const cx = 3 * p1x;
-    const bx = 3 * (p2x - p1x) - cx;
-    const ax = 1 - cx - bx;
-    const cy = 3 * p1y;
-    const by = 3 * (p2y - p1y) - cy;
-    const ay = 1 - cy - by;
-    const xt = ((ax * t + bx) * t + cx) * t;
-    const yt = ((ay * t + by) * t + cy) * t;
-    pts.push({x: xt, y: yt});
-  }
-  return pts;
-}
-
-initTimelineSequencer();
-updatePhysics();
+  updatePhysics();
   triggerAnimation();
 }
 
@@ -392,6 +349,39 @@ function copyCSS(){
   const css = document.getElementById('cssOutput').textContent;
   navigator.clipboard.writeText(css);
   alert('CSS Keyframes copied to clipboard!');
+}
+
+function exportSVGKeyframes(){
+  const svg = document.getElementById('svgOutput').textContent;
+  const blob = new Blob([svg], {type: 'image/svg+xml'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'praxis-motion-vector.svg';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportJSONSpec(){
+  const k = parseInt(document.getElementById('kInput').value);
+  const d = parseInt(document.getElementById('dInput').value);
+  const m = parseInt(document.getElementById('mInput').value) / 10;
+  const omega0 = Math.sqrt(k / m);
+  const zeta = d / (2 * Math.sqrt(k * m));
+  const spec = {
+    system: "PraXis Motion Engine",
+    parameters: { stiffness: k, damping: d, mass: m },
+    derived: { naturalFrequency: omega0.toFixed(3), dampingRatio: zeta.toFixed(3) },
+    curve: "cubic-bezier(0.17, 0.89, 0.32, 1.28)",
+    standard: "WCAG 2.1 AA Compliant (supports prefers-reduced-motion)"
+  };
+  const blob = new Blob([JSON.stringify(spec, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'praxis-motion-spec.json';
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 function initTimelineSequencer(){

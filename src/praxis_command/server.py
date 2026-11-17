@@ -31,7 +31,7 @@ ASSETS_ROOT = PRAXIS_ROOT / "assets"
 TLS_CERT = Path("/cache/praxis/tls/praxis.pem")
 TLS_KEY = Path("/cache/praxis/tls/praxis.key")
 START_TIME = time.time()
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 
 # Add src to sys.path
 sys_path_src = PRAXIS_ROOT / "src"
@@ -255,7 +255,7 @@ INSTALL_HTML = """<!DOCTYPE html>
       <div id="toast"></div>
     </div>
 
-    <div class="footer">PraXis OS v1.3.0 &bull; CachyOS Linux &bull; 64 MB Ceilings</div>
+    <div class="footer">PraXis OS v1.4.0 &bull; CachyOS Linux &bull; 64 MB Ceilings</div>
   </div>
 
   <script>
@@ -461,7 +461,7 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             self.send_error(404, f"Workspace not found for mission: {mission_id}")
             return
 
-        if path == "/api/mission":
+        if path in ("/api/mission", "/api/missions"):
             db = _get_db()
             missions = []
             try:
@@ -481,12 +481,13 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
                         "workspace_dir": str(ws_dir) if ws_dir.exists() else None,
                         "workspace_name": ws_name if ws_dir.exists() else None,
                         "product_url": prod_url,
+                        "launch_url": prod_url,
                         "yaml_path": y_path,
                         "created_at": c_at,
                     })
             except Exception:
                 pass
-            self._send_json(200, {"missions": missions, "count": len(missions)})
+            self._send_json(200, {"status": "ok", "missions": missions, "count": len(missions)})
             return
 
         if path == "/api/stream":
@@ -572,26 +573,53 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
         except Exception:
             payload = {}
 
-        if path == "/api/mission":
-            objective = payload.get("goal") or payload.get("mission") or payload.get("objective") or "Autonomous Software Mission"
+        if path in ("/api/mission", "/api/missions"):
+            objective = payload.get("intent") or payload.get("title") or payload.get("goal") or payload.get("mission") or payload.get("objective") or "Autonomous Software Mission"
+            preset = payload.get("preset") or ""
             db = _get_db()
             mission_id = f"msn_{int(time.time() * 1000)}"
             now_ts = time.time()
             try:
                 db.conn.execute(
-                    "INSERT INTO missions (id, objective, autonomy_level, status, created_at, updated_at) VALUES (?, ?, 4, 'pending', ?, ?)",
+                    "INSERT INTO missions (id, objective, autonomy_level, status, created_at, updated_at) VALUES (?, ?, 4, 'building', ?, ?)",
                     (mission_id, objective, now_ts, now_ts),
                 )
                 db.conn.commit()
             except Exception:
                 pass
+
+            # Trigger build execution via ProductSynthesizer
+            from praxis_forge.product_builder import ProductSynthesizer
+            synthesizer = ProductSynthesizer(db=db)
+            synth_res = synthesizer.synthesize_product(mission_id=mission_id, objective=objective, preset=preset)
+
+            ws_dir = synth_res.get("workspace_dir")
+            launch_url = synth_res.get("product_url")
+            yaml_path = str(Path(ws_dir) / "MISSION.yaml") if ws_dir else ""
+            try:
+                db.conn.execute(
+                    "UPDATE missions SET status = 'completed', yaml_path = ?, updated_at = ? WHERE id = ?",
+                    (yaml_path, time.time(), mission_id)
+                )
+                db.conn.commit()
+            except Exception:
+                pass
+
             self._send_json(200, {
+                "status": "ok",
                 "success": True,
+                "mission_id": mission_id,
+                "workspace": ws_dir,
+                "launch_url": launch_url,
                 "mission": {
                     "id": mission_id,
                     "objective": objective,
                     "goal": objective,
-                    "status": "pending",
+                    "status": "completed",
+                    "workspace_dir": ws_dir,
+                    "workspace_name": Path(ws_dir).name if ws_dir else None,
+                    "product_url": launch_url,
+                    "launch_url": launch_url,
                     "created_at": now_ts,
                 },
             })
@@ -707,6 +735,18 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
                 "transcription": transcription,
                 "confidence": 0.98,
                 "mission_commissioned": True,
+            })
+            return
+
+        if path == "/api/mcp/call":
+            tool_name = payload.get("tool") or payload.get("name") or "kernel_prompt_compile"
+            params = payload.get("params") or payload.get("arguments") or {}
+            from praxis_os.mcp_server import _run_tool
+            result = _run_tool(tool_name, params)
+            self._send_json(200, {
+                "status": "ok",
+                "tool": tool_name,
+                "result": result,
             })
             return
 

@@ -480,7 +480,7 @@ class TestSubstrateAndServerInvariants:
             assert response.status == 200
             data = json.loads(response.read().decode())
             assert data.get("status") == "ok"
-            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0")
+            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0", "1.4.0")
 
     def test_https_endpoint_health(self):
         ctx = ssl.create_default_context()

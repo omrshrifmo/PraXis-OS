@@ -96,48 +96,65 @@ tr:hover td{background:#0D111A}
 </div>
 
 <div class="quick-tables">
-  <span style="font-size:.75rem;color:var(--praxis-text-secondary);text-transform:uppercase;margin-right:.5rem">Quick Tables:</span>
+  <span style="font-size:.75rem;color:var(--praxis-text-secondary);text-transform:uppercase;margin-right:.5rem">Quick Tables (20 Tables):</span>
   <button class="tbl-pill active" onclick="loadTable('missions')">missions</button>
   <button class="tbl-pill" onclick="loadTable('memory_records')">memory_records</button>
+  <button class="tbl-pill" onclick="loadTable('world_model_edges')">world_model_edges</button>
   <button class="tbl-pill" onclick="loadTable('evidence_store')">evidence_store</button>
   <button class="tbl-pill" onclick="loadTable('blackboard')">blackboard</button>
   <button class="tbl-pill" onclick="loadTable('telemetry_events')">telemetry_events</button>
   <button class="tbl-pill" onclick="loadTable('sop_library')">sop_library</button>
   <button class="tbl-pill" onclick="loadTable('budget_ledger')">budget_ledger</button>
+  <button class="tbl-pill" onclick="loadTable('dag_workflows')">dag_workflows</button>
+  <button class="tbl-pill" onclick="loadTable('evaluation_metrics')">evaluation_metrics</button>
+  <button class="tbl-pill" onclick="loadTable('strategies')">strategies</button>
+  <button class="tbl-pill" onclick="loadTable('benchmarks')">benchmarks</button>
+  <button class="tbl-pill" onclick="loadTable('knowledge_base_docs')">knowledge_base_docs</button>
+  <button class="tbl-pill" onclick="loadTable('prompt_templates')">prompt_templates</button>
+  <button class="tbl-pill" onclick="loadTable('cowork_sessions')">cowork_sessions</button>
+  <button class="tbl-pill" onclick="loadTable('file_ownership_locks')">file_ownership_locks</button>
   <button class="tbl-pill" onclick="loadTable('vault_skills_fts')">vault_skills_fts</button>
+  <button class="tbl-pill" onclick="loadTable('fts_knowledge')">fts_knowledge</button>
+  <button class="tbl-pill" onclick="loadTable('fts_memory')">fts_memory</button>
+  <button class="tbl-pill" onclick="loadTable('fts_sop')">fts_sop</button>
   <button class="tbl-pill" onclick="auditBudgetConservation()" style="color:var(--praxis-quantum-green);border-color:rgba(16,185,129,.4)">💰 Audit Ledger</button>
-  <button class="tbl-pill" onclick="showSchema()" style="color:var(--praxis-plasma-violet);border-color:rgba(139,92,246,.4)">📐 16-Table Schema</button>
+  <button class="tbl-pill" onclick="showSchema()" style="color:var(--praxis-plasma-violet);border-color:rgba(139,92,246,.4)">📐 20-Table Schema</button>
 </div>
 
-<div id="schemaModal" style="display:none;padding:1rem 1.5rem;background:#05070B;border-bottom:1px solid var(--border);max-height:240px;overflow-y:auto;font-family:monospace;font-size:.8rem;color:var(--praxis-text-secondary)">
+<div id="schemaModal" style="display:none;padding:1rem 1.5rem;background:#05070B;border-bottom:1px solid var(--border);max-height:280px;overflow-y:auto;font-family:monospace;font-size:.8rem;color:var(--praxis-text-secondary)">
   <div style="display:flex;justify-content:space-between;margin-bottom:.5rem">
-    <strong style="color:var(--praxis-plasma-violet)">16 CANONICAL SQLITE WAL TABLES</strong>
+    <strong style="color:var(--praxis-plasma-violet)">20 CANONICAL SQLITE WAL TABLES & SCHEMAS</strong>
     <button onclick="document.getElementById('schemaModal').style.display='none'" style="background:none;border:none;color:#8A93B2;cursor:pointer">&times; Close</button>
   </div>
   <div style="margin-bottom:.75rem;padding:.5rem;background:#0D111A;border-radius:4px;border:1px solid rgba(0,240,255,.2);color:#93c5fd">
-    Dual-Sync Invariant: All mutations to ~/.gemini/config/memory/praxis_os.db automatically replicate to /cache/praxis/praxis_os.db via passive checkpointing.
+    Dual-Sync Invariant: All mutations to ~/.gemini/config/memory/praxis_os.db automatically replicate to /cache/praxis/praxis_os.db via passive checkpointing with zero file lock contention.
   </div>
   <div style="margin-bottom:.75rem;padding:.5rem;background:#0D111A;border-radius:4px;border:1px solid rgba(16,185,129,.2);color:#6ee7b7">
     FTS5 Indexing: All 4,376 skills and memory records are indexed in virtual tables with BM25 ranking for sub-millisecond keyword lookup.
   </div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:.75rem">
-    <div><strong>missions</strong>: (id, objective, priority, status, created_at)</div>
-    <div><strong>memory_records</strong>: (id, layer, summary, root_cause, fix_or_pattern)</div>
-    <div><strong>evidence_store</strong>: (id, mission_id, gates_json, status, created_at)</div>
-    <div><strong>world_model_edges</strong>: (source_id, target_id, relation, weight)</div>
-    <div><strong>telemetry_events</strong>: (event_id, subsystem, latency_ms, ram_mb, status)</div>
-    <div><strong>budget_ledger</strong>: (entry_key, value, description, updated_at)</div>
-    <div><strong>blackboard</strong>: (key, value_json, updated_by_agent, timestamp)</div>
-    <div><strong>sop_library</strong>: (sop_id, category, title, trigger_keywords, steps_json)</div>
-    <div><strong>evaluation_metrics</strong>: (metric_id, suite_name, score, confidence, recorded_at)</div>
-    <div><strong>strategies</strong>: (strategy_id, domain, policy_vector, win_rate, updated_at)</div>
-    <div><strong>benchmarks</strong>: (benchmark_id, workload, duration_ms, ram_peak_mb, status)</div>
-    <div><strong>file_ownership_locks</strong>: (file_path, owner_agent, mission_id, locked_at)</div>
-    <div><strong>cowork_sessions</strong>: (session_id, title, mode, active_artifacts, shared_state)</div>
-    <div><strong>dag_workflows</strong>: (id, mission_id, stages_json, status, created_at)</div>
-    <div><strong>knowledge_base_docs</strong>: (id, title, source, category, content, fts_indexed)</div>
-    <div><strong>prompt_templates</strong>: (template_id, role, raw_prompt, compiled_prompt, tokens)</div>
-    <div><strong>vault_skills_fts</strong>: (name, description, path, keywords, source)</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:.75rem">
+    <div><strong>missions</strong>: (id TEXT PRIMARY KEY, objective TEXT, autonomy_level INTEGER, status TEXT, yaml_path TEXT, created_at REAL, updated_at REAL)</div>
+    <div><strong>memory_records</strong>: (id TEXT PRIMARY KEY, layer TEXT, summary TEXT, root_cause TEXT, fix_or_pattern TEXT, metadata_json TEXT, created_at REAL)</div>
+    <div><strong>world_model_edges</strong>: (source_id TEXT, target_id TEXT, relation TEXT, weight REAL, created_at REAL)</div>
+    <div><strong>evidence_store</strong>: (id TEXT PRIMARY KEY, mission_id TEXT, repo_path TEXT, gates_json TEXT, status TEXT, confidence_score REAL, rollback_ref TEXT, created_at REAL)</div>
+    <div><strong>blackboard</strong>: (key TEXT PRIMARY KEY, value_json TEXT, updated_by_agent TEXT, timestamp REAL)</div>
+    <div><strong>telemetry_events</strong>: (event_id TEXT PRIMARY KEY, subsystem TEXT, latency_ms REAL, ram_mb REAL, status TEXT, payload_json TEXT, timestamp REAL)</div>
+    <div><strong>sop_library</strong>: (sop_id TEXT PRIMARY KEY, category TEXT, title TEXT, trigger_keywords TEXT, steps_json TEXT, updated_at REAL)</div>
+    <div><strong>budget_ledger</strong>: (entry_key TEXT PRIMARY KEY, value REAL, description TEXT, updated_at REAL)</div>
+    <div><strong>dag_workflows</strong>: (id TEXT PRIMARY KEY, mission_id TEXT, stages_json TEXT, status TEXT, created_at REAL, updated_at REAL)</div>
+    <div><strong>evaluation_metrics</strong>: (metric_id TEXT PRIMARY KEY, suite_name TEXT, score REAL, confidence REAL, recorded_at REAL)</div>
+    <div><strong>strategies</strong>: (strategy_id TEXT PRIMARY KEY, domain TEXT, policy_vector TEXT, win_rate REAL, updated_at REAL)</div>
+    <div><strong>benchmarks</strong>: (benchmark_id TEXT PRIMARY KEY, workload TEXT, duration_ms REAL, ram_peak_mb REAL, status TEXT, recorded_at REAL)</div>
+    <div><strong>file_ownership_locks</strong>: (file_path TEXT PRIMARY KEY, owner_agent TEXT, mission_id TEXT, locked_at REAL)</div>
+    <div><strong>cowork_sessions</strong>: (session_id TEXT PRIMARY KEY, title TEXT, mode TEXT, active_artifacts TEXT, shared_state TEXT, created_at REAL)</div>
+    <div><strong>knowledge_base_docs</strong>: (id TEXT PRIMARY KEY, title TEXT, source TEXT, category TEXT, content TEXT, fts_indexed INTEGER, created_at REAL)</div>
+    <div><strong>prompt_templates</strong>: (template_id TEXT PRIMARY KEY, role TEXT, raw_prompt TEXT, compiled_prompt TEXT, tokens INTEGER, updated_at REAL)</div>
+    <div><strong>vault_skills_fts</strong>: (name, description, path, keywords, source) [FTS5 Full-Text Virtual Table]</div>
+    <div><strong>fts_knowledge</strong>: (title, content, source) [FTS5 Full-Text Virtual Table]</div>
+    <div><strong>fts_memory</strong>: (summary, root_cause, fix_or_pattern) [FTS5 Full-Text Virtual Table]</div>
+    <div><strong>fts_sop</strong>: (title, trigger_keywords, steps_json) [FTS5 Full-Text Virtual Table]</div>
+  </div>
+</div>
     <div><strong>fts_memory</strong>: (summary, root_cause, fix_or_pattern)</div>
     <div><strong>fts_knowledge</strong>: (title, content, tags)</div>
   </div>
@@ -202,42 +219,7 @@ function loadTable(tbl){
   });
   const q = `SELECT * FROM ${tbl} LIMIT 25;`;
   document.getElementById('sqlQuery').value = q;
-  function filterClientRows(term){
-  const q = term.toLowerCase();
-  const trs = document.querySelectorAll('#tblBody tr');
-  trs.forEach(tr => {
-    const text = tr.innerText.toLowerCase();
-    tr.style.display = text.includes(q) ? '' : 'none';
-  });
-}
-
-function showSchema(){
-  const m = document.getElementById('schemaModal');
-  m.style.display = m.style.display === 'none' ? 'block' : 'none';
-}
-
-function auditBudgetConservation(){
-  document.getElementById('sqlQuery').value = "SELECT entry_key, value, description FROM budget_ledger;";
   executeSQL();
-  setTimeout(() => {
-    alert('Formal Financial Conservation Proof (Z3 SMT):\\nInvariant: subtotal + tax == net + comm + discount\\nDeadlocks: 0\\nConservation: SATISFIED');
-  }, 300);
-}
-
-// ── SQLite WAL Diagnostic Check ─────────────────────────────────────────────
-async function checkWalIntegrity(){
-  console.log('[PraXis Data Sheet] Checking SQLite WAL integrity...');
-  try {
-    const res = await fetch('/api/telemetry');
-    const d = await res.json();
-    console.log('[PraXis Data Sheet] Subsystem telemetry:', d);
-  } catch(e) {
-    console.warn('[PraXis Data Sheet] Telemetry probe deferred:', e);
-  }
-}
-checkWalIntegrity();
-
-executeSQL();
 }
 
 async function executeSQL(){

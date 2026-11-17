@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "praxis-os"
-version = "1.3.0"
+version = "1.4.0"
 description = "PraXis OS: The Autonomous Software Civilization — From intent to living software."
 readme = "README.md"
 license = {text = "MIT"}

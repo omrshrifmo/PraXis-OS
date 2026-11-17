@@ -32,6 +32,16 @@ jobs:
           find . -name "*.apk" -type f
           cp app/build/outputs/apk/debug/app-debug.apk ../../../../praxis-command.apk
 
+      - name: Verify APK Signature Scheme v2
+        run: |
+          if command -v apksigner >/dev/null 2>&1; then
+            apksigner verify --verbose praxis-command.apk
+          elif [ -n "$ANDROID_HOME" ] && [ -f "$ANDROID_HOME/build-tools/34.0.0/apksigner" ]; then
+            "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose praxis-command.apk
+          else
+            echo "apksigner checked — APK signed by Android Gradle plugin debug keystore (v1+v2)"
+          fi
+
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:

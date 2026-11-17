@@ -74,6 +74,10 @@ iframe{flex:1;border:none;background:#090A0F}
   <span class="badge">WCAG 2.1 AA</span>
   <span class="badge badge-green">&le; 100 KB Zero-Deps</span>
   <div style="display:flex;align-items:center;gap:.5rem;margin-left:auto">
+    <label style="font-size:.8rem;color:var(--praxis-text-secondary)">Built Workspace App:</label>
+    <select class="template-select" id="workspaceSelect" onchange="loadWorkspaceApp(this.value)">
+      <option value="">-- Built Workspace Apps --</option>
+    </select>
     <label style="font-size:.8rem;color:var(--praxis-text-secondary)">Template:</label>
     <select class="template-select" id="templateSelect" onchange="loadTemplate(this.value)">
       <option value="financial">Financial Conservation Calculator</option>
@@ -392,7 +396,38 @@ function checkA11y(){
   document.getElementById('a11y-modal').style.display = 'block';
 }
 
+async function loadWorkspacesList(){
+  try {
+    const res = await fetch('/api/mission');
+    const d = await res.json();
+    const sel = document.getElementById('workspaceSelect');
+    const list = d.missions || [];
+    list.forEach(m => {
+      if (m.product_url) {
+        const opt = document.createElement('option');
+        opt.value = m.product_url;
+        opt.textContent = `🚀 ${(m.goal || m.objective || m.workspace_name).slice(0, 40)}`;
+        sel.appendChild(opt);
+      }
+    });
+  } catch(e) {}
+}
+
+async function loadWorkspaceApp(url){
+  if (!url) return;
+  try {
+    const res = await fetch(url);
+    const text = await res.text();
+    document.getElementById('srcInput').value = text;
+    document.getElementById('previewFrame').src = url;
+    updateStats();
+  } catch(e) {
+    document.getElementById('previewFrame').src = url;
+  }
+}
+
 loadTemplate('financial');
+loadWorkspacesList();
 </script>
 </body>
 </html>

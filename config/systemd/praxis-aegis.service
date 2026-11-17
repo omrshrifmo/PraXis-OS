@@ -5,6 +5,7 @@ After=network.target praxis-command.service
 [Service]
 Type=simple
 WorkingDirectory=/home/omrshrifmo/PraXis-OS
+EnvironmentFile=-%h/.config/praxis/praxis.env
 ExecStart=/usr/bin/python3 /home/omrshrifmo/PraXis-OS/src/praxis_aegis/daemon.py
 Restart=always
 RestartSec=10

@@ -266,8 +266,24 @@ function copyPrompt(){
   alert('Agent prompt frame copied to clipboard!');
 }
 
-function compileAndTest(){
-  alert('Prompt frame compiled and registered in active subagent blackboard.');
+async function compileAndTest(){
+  const genome = document.getElementById('genomeSelect').value;
+  const ctx = document.getElementById('missionContext').value;
+  const prompt = document.getElementById('promptArea').value;
+  try {
+    const res = await fetch('/api/mcp/call', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        tool: 'kernel_prompt_compile',
+        params: {agent_genome: genome, mission: ctx, prompt: prompt}
+      })
+    });
+    const d = await res.json();
+    alert('Prompt frame compiled and registered via kernel_prompt_compile: ' + (d.result?.status || 'COMPILED'));
+  } catch(e) {
+    alert('Compiled locally: ' + e.message);
+  }
 }
 
 async function fetchStats(){

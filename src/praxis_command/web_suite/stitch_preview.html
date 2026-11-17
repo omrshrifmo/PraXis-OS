@@ -352,7 +352,25 @@ function runSelfAudit(){
   ];
   console.table(tests);
 }
+async function loadWorkspaceApps(){
+  try {
+    const res = await fetch('/api/mission');
+    const d = await res.json();
+    const sel = document.getElementById('appSelect');
+    const list = d.missions || [];
+    list.forEach(m => {
+      if (m.product_url) {
+        const opt = document.createElement('option');
+        opt.value = m.product_url;
+        opt.textContent = `🚀 ${(m.goal || m.objective || m.workspace_name).slice(0, 36)}`;
+        sel.appendChild(opt);
+      }
+    });
+  } catch(e) {}
+}
+
 runSelfAudit();
+loadWorkspaceApps();
 </script>
 </body>
 </html>

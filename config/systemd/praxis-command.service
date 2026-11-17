@@ -6,6 +6,7 @@ Wants=network.target
 [Service]
 Type=simple
 WorkingDirectory=/home/omrshrifmo/PraXis-OS
+EnvironmentFile=-%h/.config/praxis/praxis.env
 ExecStart=/usr/bin/python3 /home/omrshrifmo/PraXis-OS/src/praxis_command/server.py
 Restart=on-failure
 RestartSec=5

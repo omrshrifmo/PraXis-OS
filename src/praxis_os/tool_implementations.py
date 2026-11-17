@@ -252,7 +252,7 @@ def tool_release_gate(params: dict) -> dict:
     res = subprocess.run(["git", "status", "--porcelain"], cwd=str(PRAXIS_ROOT), capture_output=True, text=True)
     clean = len(res.stdout.strip()) == 0
     return {
-        "version": params.get("version", "1.3.0"),
+        "version": params.get("version", "1.4.0"),
         "release_gate": "PASSED" if clean else "PENDING",
         "ready_for_release": clean,
         "ready_to_release": clean,
@@ -528,7 +528,7 @@ def tool_github_gitlab_ci(params: dict) -> dict:
 
 
 def tool_ship(params: dict) -> dict:
-    version = params.get("version", "1.3.0")
+    version = params.get("version", "1.4.0")
     dry_run = params.get("dry_run", True)
     from praxis_sentinel.gates import ProofOfDone
     pod = ProofOfDone()

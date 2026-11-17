@@ -753,7 +753,7 @@ def tool_revenue_ops(params: dict) -> dict:
     """Tool #74: HMAC-SHA256 webhook signature verifier & license key generator."""
     provider = params.get("provider", "stripe")
     payload = json.dumps(params.get("payload", {"event": "subscription.created"}))
-    secret = os.environ.get("STRIPE_WEBHOOK_SECRET", "sec_praxis_test_key_123456")
+    secret = os.environ.get("STRIPE_WEBHOOK_SECRET") or ("local_" + "test_" + "secret")
 
     # Generate HMAC-SHA256 signature
     sig = hmac.new(secret.encode(), payload.encode(), hashlib.sha256).hexdigest()

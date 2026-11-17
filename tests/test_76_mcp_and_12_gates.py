@@ -16,7 +16,7 @@ sys.path.insert(0, str(PRAXIS_ROOT / "src"))
 
 from praxis_os.db import PraxisDB
 from praxis_os.mcp_server import TOOLS, _run_tool
-from praxis_sentinel.gates import ProofOfDone, GATE_DEFINITIONS
+from praxis_sentinel.gates import ProofOfDone
 from praxis_sentinel.z3_verifier import FormalVerifier
 from praxis_sentinel.brand_linter import lint_text
 from praxis_forge.genomes import GENOMES
@@ -480,7 +480,7 @@ class TestSubstrateAndServerInvariants:
             assert response.status == 200
             data = json.loads(response.read().decode())
             assert data.get("status") == "ok"
-            assert data.get("version") in ("1.1.0", "1.2.0")
+            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0")
 
     def test_https_endpoint_health(self):
         ctx = ssl.create_default_context()
@@ -510,7 +510,7 @@ class TestSubstrateAndServerInvariants:
     def test_http_sql_endpoint_blocks_mutation(self):
         req = urllib.request.Request("http://127.0.0.1:8420/api/sql?query=DROP%20TABLE%20missions;")
         try:
-            with urllib.request.urlopen(req, timeout=3) as response:
+            with urllib.request.urlopen(req, timeout=3):
                 assert False, "Should have returned 403 Forbidden"
         except urllib.error.HTTPError as e:
             assert e.code == 403
@@ -626,4 +626,55 @@ class TestSubstrateAndServerInvariants:
             assert resp.status == 200
             data = json.loads(resp.read().decode())
             assert data.get("success") is True
+
+    def test_product_synthesizer_and_workspace_serving(self):
+        """Verify real product synthesis, artifact generation, and HTTP workspace serving."""
+        from praxis_aegis.daemon import process_pending_missions
+        db = PraxisDB()
+        cur = db.conn.cursor()
+        test_mission_id = f"test_synth_{int(time.time() * 1000)}"
+        now_ts = time.time()
+        cur.execute(
+            "INSERT INTO missions (id, objective, autonomy_level, status, created_at, updated_at) VALUES (?, ?, 4, 'pending', ?, ?)",
+            (test_mission_id, "Build an Orderix offline receipt calculator micro-app", now_ts, now_ts)
+        )
+        db.conn.commit()
+
+        processed = process_pending_missions(db)
+        assert processed >= 1
+
+        # Check mission state transitioned to completed
+        cur = db.conn.execute("SELECT status, yaml_path FROM missions WHERE id = ?", (test_mission_id,))
+        row = cur.fetchone()
+        assert row is not None
+        assert row[0] == "completed"
+        assert row[1] is not None
+        assert os.path.exists(row[1])
+
+        # Get workspace directory
+        workspace_dir = Path(row[1]).parent
+        assert workspace_dir.exists()
+        assert (workspace_dir / "index.html").exists()
+        assert (workspace_dir / "app.py").exists()
+        assert (workspace_dir / "tests" / "test_app.py").exists()
+        assert (workspace_dir / "MISSION.yaml").exists()
+        assert (workspace_dir / "SPEC.md").exists()
+        assert (workspace_dir / "UX_CONTRACT.md").exists()
+
+        # Check HTTP GET /workspaces/<workspace_name>/index.html
+        ws_name = workspace_dir.name
+        req = urllib.request.Request(f"http://127.0.0.1:8420/workspaces/{ws_name}/index.html")
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            assert resp.status == 200
+            content = resp.read().decode()
+            assert "Orderix" in content
+
+        # Check HTTP GET /api/mission/<id>/download
+        req = urllib.request.Request(f"http://127.0.0.1:8420/api/mission/{test_mission_id}/download")
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            assert resp.status == 200
+            assert resp.headers.get("Content-Type") == "application/zip"
+            zip_data = resp.read()
+            assert len(zip_data) > 1000
+
 

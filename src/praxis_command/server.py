@@ -255,7 +255,7 @@ INSTALL_HTML = """<!DOCTYPE html>
       <div id="toast"></div>
     </div>
 
-    <div class="footer">PraXis OS v1.2.0 &bull; CachyOS Linux &bull; 64 MB Ceilings</div>
+    <div class="footer">PraXis OS v1.3.0 &bull; CachyOS Linux &bull; 64 MB Ceilings</div>
   </div>
 
   <script>

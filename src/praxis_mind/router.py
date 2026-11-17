@@ -141,3 +141,101 @@ class BifrostRouter:
             "spec": spec,
             "status": "DETERMINISTIC_SYNTHESIZED",
         }
+
+    def generate_dynamic_schema(self, intent: str, preset: str | None = None) -> dict[str, Any]:
+        """Dynamically generate domain schema, entities, invariants, and API endpoints based on intent and preset."""
+        preset_key = (preset or "").lower().strip()
+        obj = intent.lower()
+
+        if any(k in preset_key or k in obj for k in ["orderix", "cafe", "pos", "restaurant", "bill", "split"]):
+            domain = "orderix"
+            title = "Orderix Cafe POS & Split-Bill Engine"
+            entities = {
+                "orders": {"id": "INTEGER PRIMARY KEY", "table_id": "INTEGER", "subtotal": "REAL", "tax": "REAL", "discount": "REAL", "total": "REAL", "status": "TEXT"},
+                "order_items": {"id": "INTEGER PRIMARY KEY", "order_id": "INTEGER", "dish_name": "TEXT", "qty": "INTEGER", "unit_price": "REAL"},
+                "bill_splits": {"id": "INTEGER PRIMARY KEY", "order_id": "INTEGER", "guest_index": "INTEGER", "allocated_amount": "REAL", "paid": "INTEGER"}
+            }
+            invariants = ["sum(allocated_amount) == total", "subtotal + tax - discount == total", "deadlock_freedom_tables"]
+        elif any(k in preset_key or k in obj for k in ["awanon", "funnel", "roas", "cac", "ad spend", "marketing"]):
+            domain = "awanon"
+            title = "awanON Client Funnel & ROAS Calculator"
+            entities = {
+                "campaigns": {"id": "INTEGER PRIMARY KEY", "client_name": "TEXT", "ad_spend": "REAL", "impressions": "INTEGER", "clicks": "INTEGER"},
+                "conversions": {"id": "INTEGER PRIMARY KEY", "campaign_id": "INTEGER", "leads": "INTEGER", "sales_count": "INTEGER", "revenue": "REAL"},
+                "funnel_metrics": {"id": "INTEGER PRIMARY KEY", "campaign_id": "INTEGER", "cpm": "REAL", "cpc": "REAL", "cac": "REAL", "roas": "REAL"}
+            }
+            invariants = ["roas == revenue / ad_spend", "cac == ad_spend / sales_count", "non_negative_spend"]
+        elif any(k in preset_key or k in obj for k in ["flocafe", "coffee", "roast", "beans", "inventory"]):
+            domain = "flocafe"
+            title = "Flocafe Roastery & Supply Chain Engine"
+            entities = {
+                "inventory_batches": {"id": "INTEGER PRIMARY KEY", "origin": "TEXT", "roast_level": "TEXT", "initial_kg": "REAL", "current_kg": "REAL"},
+                "roast_logs": {"id": "INTEGER PRIMARY KEY", "batch_id": "INTEGER", "green_weight": "REAL", "roasted_weight": "REAL", "moisture_loss_pct": "REAL"},
+                "depletions": {"id": "INTEGER PRIMARY KEY", "batch_id": "INTEGER", "grams_used": "REAL", "beverage": "TEXT", "timestamp": "REAL"}
+            }
+            invariants = ["current_kg <= initial_kg", "roasted_weight < green_weight", "conservation_of_beans"]
+        elif any(k in preset_key or k in obj for k in ["walify", "wallet", "ledger", "debit", "credit", "double-entry"]):
+            domain = "walify"
+            title = "Walify Double-Entry Ledger & Balance Invariant"
+            entities = {
+                "accounts": {"id": "INTEGER PRIMARY KEY", "account_number": "TEXT UNIQUE", "currency": "TEXT", "balance": "REAL"},
+                "journal_entries": {"id": "INTEGER PRIMARY KEY", "reference": "TEXT", "description": "TEXT", "timestamp": "REAL"},
+                "journal_lines": {"id": "INTEGER PRIMARY KEY", "entry_id": "INTEGER", "account_id": "INTEGER", "debit": "REAL", "credit": "REAL"}
+            }
+            invariants = ["sum(debit) == sum(credit)", "account_balance == sum(debits) - sum(credits)", "zero_unbalanced_transactions"]
+        elif any(k in preset_key or k in obj for k in ["odoo", "payroll", "salary", "tax withholding", "hr", "egyptian"]):
+            domain = "odoo"
+            title = "Odoo Egyptian Payroll & Tax Engine"
+            entities = {
+                "employees": {"id": "INTEGER PRIMARY KEY", "national_id": "TEXT UNIQUE", "name": "TEXT", "base_salary": "REAL", "variable_salary": "REAL"},
+                "insurance_brackets": {"id": "INTEGER PRIMARY KEY", "employee_id": "INTEGER", "employee_share": "REAL", "company_share": "REAL"},
+                "payslips": {"id": "INTEGER PRIMARY KEY", "employee_id": "INTEGER", "gross_salary": "REAL", "income_tax": "REAL", "insurance_deduction": "REAL", "net_salary": "REAL"}
+            }
+            invariants = ["net_salary == gross_salary - income_tax - insurance_deduction", "income_tax >= 0", "egyptian_pdpl_compliant"]
+        elif any(k in preset_key or k in obj for k in ["osint", "gov", "registry", "commercial register", "tax card"]):
+            domain = "osint-gov"
+            title = "GovRegistry & Sovereign Tax Compliance Verifier"
+            entities = {
+                "tax_cards": {"id": "INTEGER PRIMARY KEY", "tax_number": "TEXT UNIQUE", "company_name": "TEXT", "file_number": "TEXT", "status": "TEXT"},
+                "commercial_records": {"id": "INTEGER PRIMARY KEY", "registration_no": "TEXT UNIQUE", "governorate": "TEXT", "authorized_signatory": "TEXT"},
+                "compliance_audits": {"id": "INTEGER PRIMARY KEY", "company_id": "INTEGER", "vat_registered": "INTEGER", "passed": "INTEGER"}
+            }
+            invariants = ["valid_tax_card_length == 9", "valid_national_id_length == 14", "zero_forged_checksums"]
+        elif any(k in preset_key or k in obj for k in ["content", "creator", "calendar", "editorial"]):
+            domain = "content-funnel"
+            title = "Content Funnel & Editorial ROAS Engine"
+            entities = {
+                "content_items": {"id": "INTEGER PRIMARY KEY", "platform": "TEXT", "title": "TEXT", "stage": "TEXT", "scheduled_date": "TEXT"},
+                "engagement_metrics": {"id": "INTEGER PRIMARY KEY", "content_id": "INTEGER", "views": "INTEGER", "shares": "INTEGER", "leads": "INTEGER"},
+                "revenue_attribution": {"id": "INTEGER PRIMARY KEY", "content_id": "INTEGER", "direct_sales": "REAL", "attributed_mrr": "REAL"}
+            }
+            invariants = ["views >= shares", "attributed_mrr >= 0", "calendar_date_validity"]
+        else:
+            domain = "data-sheet"
+            title = "Universal Data Sheet & Relational Grid"
+            entities = {
+                "entities": {"id": "INTEGER PRIMARY KEY", "name": "TEXT", "category": "TEXT", "payload_json": "TEXT"},
+                "audit_log": {"id": "INTEGER PRIMARY KEY", "entity_id": "INTEGER", "action": "TEXT", "timestamp": "REAL"}
+            }
+            invariants = ["entity_id_fk_valid", "timestamp_monotonic"]
+
+        return {
+            "intent": intent,
+            "preset": domain,
+            "title": title,
+            "entities": entities,
+            "invariants": invariants,
+            "api_contract": {
+                "endpoints": [
+                    {"method": "GET", "path": "/api/items", "description": f"List {domain} records"},
+                    {"method": "POST", "path": "/api/items", "description": f"Create {domain} record"},
+                    {"method": "POST", "path": "/api/calculate", "description": f"Run {domain} deterministic math"},
+                ]
+            },
+            "wcag_contract": {
+                "ratio": "4.5:1",
+                "level": "WCAG 2.1 AA",
+                "rtl_support": True,
+                "locale": "ar-EG and en-US"
+            }
+        }

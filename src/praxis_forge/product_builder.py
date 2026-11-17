@@ -5,6 +5,7 @@ WCAG 2.1 AA HTML apps, Python backends, and formal verification proofs.
 """
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import time
@@ -104,6 +105,15 @@ class ProductSynthesizer:
             )
         except Exception:
             pass
+
+        # Dynamic schema and entity generation via Mind router
+        try:
+            from praxis_mind.router import BifrostRouter
+            router = BifrostRouter()
+            schema_info = router.generate_dynamic_schema(intent=objective, preset=preset)
+            (ws_dir / "SCHEMA.json").write_text(json.dumps(schema_info, indent=2), encoding="utf-8")
+        except Exception:
+            schema_info = {}
 
         title = self._get_domain_title(domain, objective)
 

@@ -8,6 +8,7 @@ from typing import Any
 
 from praxis_forge.builders import build_ape, build_wasm, build_zig
 from praxis_forge.product_builder import ProductSynthesizer
+from praxis_mind.router import BifrostRouter
 from praxis_os.db import PraxisDB
 
 
@@ -22,10 +23,17 @@ def build_product(
     return synthesizer.synthesize_product(mission_id=mission_id, objective=objective, preset=preset)
 
 
+def generate_dynamic_schema(intent: str, preset: str | None = None) -> dict[str, Any]:
+    """Dynamically generate domain schema, entities, invariants, and API endpoints."""
+    router = BifrostRouter()
+    return router.generate_dynamic_schema(intent=intent, preset=preset)
+
+
 __all__ = [
     "ProductSynthesizer",
     "build_product",
     "build_zig",
     "build_wasm",
     "build_ape",
+    "generate_dynamic_schema",
 ]

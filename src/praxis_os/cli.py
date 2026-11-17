@@ -114,8 +114,10 @@ def doctor(fix: bool) -> None:
 def self_test(verbose: bool) -> None:
     """Run the 76-MCP + 12-Gate master self-test suite."""
     console.print(Panel("[cyan]PraXis OS Self-Test Suite[/]", border_style="cyan"))
+    import shutil
+    pytest_bin = shutil.which("pytest") or "pytest"
     result = subprocess.run(
-        ["python3", "-m", "pytest", "tests/", ("-v" if verbose else "-q"),
+        [pytest_bin, "tests/", ("-v" if verbose else "-q"),
          "--tb=short", "--no-header"],
         cwd=str(PRAXIS_ROOT),
     )

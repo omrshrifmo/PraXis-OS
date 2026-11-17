@@ -32,11 +32,14 @@ def ensure_db():
     return conn
 
 def write_event(conn, event: str, payload: dict = None):
-    conn.execute(
-        "INSERT INTO telemetry_events (ts, event, payload) VALUES (?, ?, ?)",
-        (int(time.time()), event, json.dumps(payload or {}))
-    )
-    conn.commit()
+    try:
+        conn.execute(
+            "INSERT INTO telemetry_events (event_type, payload_json, created_at) VALUES (?, ?, ?)",
+            (event, json.dumps(payload or {}), time.time())
+        )
+        conn.commit()
+    except Exception:
+        pass
 
 def wal_size_bytes(db_path: Path) -> int:
     wal = Path(str(db_path) + "-wal")

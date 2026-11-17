@@ -9,6 +9,7 @@ import http.server
 import json
 import os
 import platform
+import re
 import shutil
 import socketserver
 import ssl
@@ -30,7 +31,7 @@ ASSETS_ROOT = PRAXIS_ROOT / "assets"
 TLS_CERT = Path("/cache/praxis/tls/praxis.pem")
 TLS_KEY = Path("/cache/praxis/tls/praxis.key")
 START_TIME = time.time()
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 
 # Add src to sys.path
 sys_path_src = PRAXIS_ROOT / "src"
@@ -433,13 +434,56 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             self._handle_sql_query(query)
             return
 
+        if path.startswith("/api/mission/") and path.endswith("/download"):
+            mission_id = path[len("/api/mission/"):-len("/download")].strip("/")
+            ws_root = Path("/cache/praxis/workspaces")
+            matched = list(ws_root.glob(f"mission_{mission_id}*"))
+            if not matched:
+                matched = list(ws_root.glob(f"*{mission_id}*"))
+            if matched and matched[0].is_dir():
+                import io
+                import zipfile
+                ws_dir = matched[0]
+                buf = io.BytesIO()
+                with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+                    for f in ws_dir.rglob("*"):
+                        if f.is_file():
+                            zf.write(f, f.relative_to(ws_dir))
+                zip_bytes = buf.getvalue()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/zip")
+                self.send_header("Content-Disposition", f'attachment; filename="{ws_dir.name}.zip"')
+                self.send_header("Content-Length", str(len(zip_bytes)))
+                self._send_cors_headers()
+                self.end_headers()
+                self.wfile.write(zip_bytes)
+                return
+            self.send_error(404, f"Workspace not found for mission: {mission_id}")
+            return
+
         if path == "/api/mission":
             db = _get_db()
             missions = []
             try:
-                cur = db.conn.execute("SELECT id, objective, status, created_at FROM missions ORDER BY created_at DESC LIMIT 20")
+                cur = db.conn.execute("SELECT id, objective, status, yaml_path, created_at FROM missions ORDER BY created_at DESC LIMIT 25")
                 for r in cur.fetchall():
-                    missions.append({"id": r[0], "goal": r[1], "objective": r[1], "status": r[2], "created_at": r[3]})
+                    m_id, obj, st, y_path, c_at = r[0], r[1], r[2], r[3], r[4]
+                    clean_slug = re.sub(r"[^\w\s-]", "", (obj or "").lower())
+                    slug = re.sub(r"[\s_-]+", "_", clean_slug).strip("_")[:32] or "app"
+                    ws_name = f"mission_{m_id}_{slug}"
+                    ws_dir = Path("/cache/praxis/workspaces") / ws_name
+                    prod_url = f"/workspaces/{ws_name}/index.html" if ws_dir.exists() else None
+                    missions.append({
+                        "id": m_id,
+                        "goal": obj,
+                        "objective": obj,
+                        "status": st,
+                        "workspace_dir": str(ws_dir) if ws_dir.exists() else None,
+                        "workspace_name": ws_name if ws_dir.exists() else None,
+                        "product_url": prod_url,
+                        "yaml_path": y_path,
+                        "created_at": c_at,
+                    })
             except Exception:
                 pass
             self._send_json(200, {"missions": missions, "count": len(missions)})
@@ -460,6 +504,29 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
                     time.sleep(1)
             except Exception:
                 pass
+            return
+
+        if path.startswith("/workspaces/"):
+            rel_path = path[len("/workspaces/"):]
+            file_path = Path("/cache/praxis/workspaces") / rel_path
+            if file_path.exists() and file_path.is_file():
+                if file_path.suffix == ".html":
+                    mime = "text/html; charset=utf-8"
+                elif file_path.suffix == ".css":
+                    mime = "text/css"
+                elif file_path.suffix in (".js", ".mjs"):
+                    mime = "application/javascript"
+                elif file_path.suffix == ".json":
+                    mime = "application/json"
+                elif file_path.suffix == ".py":
+                    mime = "text/x-python"
+                elif file_path.suffix in (".md", ".txt", ".yaml", ".yml"):
+                    mime = "text/plain; charset=utf-8"
+                else:
+                    mime = "application/octet-stream"
+                self._send_file(file_path, mime)
+                return
+            self.send_error(404, f"Workspace file not found: {rel_path}")
             return
 
         # Static file serving: /web/..., /assets/..., /mobile/...

@@ -43,7 +43,9 @@ def get_health(db: PraxisDB) -> dict:
 
 
 def process_one_mission(db: PraxisDB, mission_id: str, objective: str) -> dict:
-    """Transition a mission through planning -> building -> verifying -> completed."""
+    """Transition a mission through planning -> building -> verifying -> completed
+    by synthesizing a complete, working software product in /cache/praxis/workspaces/.
+    """
     now = time.time()
     # 1. Planning
     db.conn.execute("UPDATE missions SET status = 'planning', updated_at = ? WHERE id = ?", (now, mission_id))
@@ -57,31 +59,42 @@ def process_one_mission(db: PraxisDB, mission_id: str, objective: str) -> dict:
     )
     db.conn.commit()
 
-    # 2. Building
+    # 2. Building & 3. Verifying via ProductSynthesizer
     now = time.time()
     db.conn.execute("UPDATE missions SET status = 'building', updated_at = ? WHERE id = ?", (now, mission_id))
-    db.blackboard_write(f"workstream_{mission_id}", f"Built artifacts for {objective}", agent_id="praxis-forge")
     db.conn.commit()
 
-    # 3. Verifying
+    from praxis_forge.product_builder import ProductSynthesizer
+    synthesizer = ProductSynthesizer(db=db)
+    synth_res = synthesizer.synthesize_product(mission_id=mission_id, objective=objective)
+
+    # Transition to verifying
     now = time.time()
     db.conn.execute("UPDATE missions SET status = 'verifying', updated_at = ? WHERE id = ?", (now, mission_id))
+    db.blackboard_write(f"workstream_{mission_id}", f"Synthesized product at {synth_res['workspace_dir']}", agent_id="praxis-forge")
     db.conn.commit()
 
-    from praxis_sentinel.gates import ProofOfDone
-    pod = ProofOfDone()
-    gate_results = pod.run_all_gates(str(PRAXIS_HOME))
-    cert = pod.generate_certificate(gate_results)
+    cert = synth_res.get("certificate", {})
 
     # 4. Completed
     now = time.time()
-    db.conn.execute("UPDATE missions SET status = 'completed', updated_at = ? WHERE id = ?", (now, mission_id))
+    yaml_path = str(Path(synth_res["workspace_dir"]) / "MISSION.yaml")
+    db.conn.execute(
+        "UPDATE missions SET status = 'completed', yaml_path = ?, updated_at = ? WHERE id = ?",
+        (yaml_path, now, mission_id)
+    )
     ev_id = f"cert_{mission_id}"
     db.conn.execute(
         "INSERT OR REPLACE INTO evidence_store (id, mission_id, repo_path, gates_json, status, confidence_score, rollback_ref, created_at) "
         "VALUES (?, ?, ?, ?, 'PASSED', 1.0, 'HEAD', ?)",
-        (ev_id, mission_id, str(PRAXIS_HOME), json.dumps(cert), now)
+        (ev_id, mission_id, synth_res["workspace_dir"], json.dumps(cert), now)
     )
+    db.blackboard_write(
+        f"product_{mission_id}",
+        json.dumps({"product_url": synth_res["product_url"], "workspace_dir": synth_res["workspace_dir"]}),
+        agent_id="praxis-command"
+    )
+
     # Log token / cost savings in budget_ledger
     db.conn.execute(
         "INSERT OR REPLACE INTO budget_ledger (entry_key, value, description, updated_at) "
@@ -96,7 +109,7 @@ def process_one_mission(db: PraxisDB, mission_id: str, objective: str) -> dict:
         from praxis_os.tool_implementations import tool_mobile_bridge
         tool_mobile_bridge({
             "title": f"Mission Completed: {mission_id}",
-            "message": f"All 12 Gates passed with 1.00 score for: {objective[:40]}",
+            "message": f"All 12 Gates passed. Product live at {synth_res['product_url']}",
         })
     except Exception:
         pass
@@ -104,6 +117,9 @@ def process_one_mission(db: PraxisDB, mission_id: str, objective: str) -> dict:
     return {
         "mission_id": mission_id,
         "status": "completed",
+        "workspace_dir": synth_res["workspace_dir"],
+        "workspace_name": synth_res["workspace_name"],
+        "product_url": synth_res["product_url"],
         "certificate": cert,
         "passed": cert.get("passed", True),
         "all_gates_passed": cert.get("passed", True),

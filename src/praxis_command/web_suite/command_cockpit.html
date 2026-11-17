@@ -218,6 +218,17 @@ footer{text-align:center;padding:2rem;color:var(--praxis-text-secondary);font-si
       <button class="btn btn-ghost" onclick="loadCheckpoints()" id="btn-commits">View Git Commits</button>
     </div>
   </section>
+
+  <!-- Built Products & Living Workspaces -->
+  <section class="card" aria-label="Built Products" style="grid-column: 1 / -1">
+    <h2>
+      <span id="title-products">📦 Living Software Workspaces & Built Products</span>
+      <button class="btn btn-ghost" style="padding:.2rem .55rem;font-size:.75rem" onclick="fetchMissions()" id="btn-refresh-products">↻ Refresh Products</button>
+    </h2>
+    <div id="products-container" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:.6rem;max-height:360px;overflow-y:auto">
+      <!-- Filled by JS -->
+    </div>
+  </section>
 </main>
 
 <!-- Live Telemetry Stream Terminal -->
@@ -612,11 +623,55 @@ function initSSE(){
   }
 }
 
+async function fetchMissions(){
+  try{
+    const res = await fetch('/api/mission');
+    const d = await res.json();
+    const c = document.getElementById('products-container');
+    if(!c) return;
+    c.innerHTML = '';
+    const missions = d.missions || [];
+    if(missions.length === 0){
+      c.innerHTML = '<div style="color:var(--praxis-text-secondary);font-size:.85rem;padding:.5rem">No commissioned products yet. Use the Commission bar above to build one!</div>';
+      return;
+    }
+    missions.slice(0, 8).forEach(m => {
+      const item = document.createElement('div');
+      item.className = 'gate-item';
+      item.style.flexDirection = 'column';
+      item.style.alignItems = 'stretch';
+      item.style.gap = '.4rem';
+      
+      const isDone = m.status === 'completed';
+      const badgeClass = isDone ? 'gate-pass' : 'gate-fail';
+      const statusLabel = isDone ? '100% PASS' : (m.status || 'PENDING').toUpperCase();
+      
+      let actions = '';
+      if(m.product_url){
+        actions += '<a href="' + m.product_url + '" target="_blank" class="btn btn-cyan" style="padding:.2rem .5rem;font-size:.75rem;text-decoration:none">🚀 Launch Built App</a>';
+        actions += '<a href="/api/mission/' + m.id + '/download" class="btn btn-ghost" style="padding:.2rem .5rem;font-size:.75rem;text-decoration:none">📦 ZIP</a>';
+      }
+      
+      item.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center">' +
+        '<strong style="color:var(--praxis-text-primary);font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px">' + (m.objective || m.goal || 'Mission') + '</strong>' +
+        '<span class="gate-tag ' + badgeClass + '">' + statusLabel + '</span>' +
+        '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;font-size:.75rem;color:var(--praxis-text-secondary)">' +
+        '<span>ID: ' + m.id.substring(0, 16) + '</span>' +
+        '<div style="display:flex;gap:.35rem">' + actions + '</div>' +
+        '</div>';
+      c.appendChild(item);
+    });
+  }catch(e){}
+}
+
 renderGates();
 renderFleet();
 fetchStatus();
+fetchMissions();
 initSSE();
 setInterval(fetchStatus, 15000);
+setInterval(fetchMissions, 10000);
 </script>
 </body>
 </html>

@@ -18,3 +18,5 @@ target/
 zig-out/
 zig-cache/
 .zig-cache/
+workspaces/
+.gradle/

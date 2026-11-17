@@ -250,12 +250,12 @@ class FormalVerifier:
     def verify_all(self) -> dict[str, Any]:
         return run_full_formal_proof()
 
-    def verify_deadlocks(self, states=None, transitions=None) -> dict[str, Any]:
-        return verify_no_deadlocks(states, transitions)
+    def verify_deadlocks(self, dag_json=None) -> dict[str, Any]:
+        return verify_no_deadlocks(dag_json or {})
 
-    def verify_conservation(self, subtotal=100.0, tax=14.0, net=99.0, comm=5.0, discount=10.0) -> dict[str, Any]:
-        return verify_ledger_conservation(subtotal, tax, net, comm, discount)
+    def verify_conservation(self, transactions=None) -> dict[str, Any]:
+        return verify_ledger_conservation(transactions)
 
-    def verify_idempotency(self, initial_state="IDLE", ops=None) -> dict[str, Any]:
-        return verify_sync_idempotency(initial_state, ops)
+    def verify_idempotency(self, operations=None) -> dict[str, Any]:
+        return verify_sync_idempotency(operations)
 

@@ -74,8 +74,8 @@ def wire_gemini() -> dict:
             "command": str(BIN_DIR / "praxis-os"),
             "args": ["--mcp-stdio"],
         }
-        data["mcp_servers"] = data.get("mcp_servers", {})
-        data["mcp_servers"]["praxis-os"] = mcp["praxis-os"]
+        # Cleanly remove duplicate snake_case mcp_servers key
+        data.pop("mcp_servers", None)
 
         # 5 Lifecycle hooks
         data["hooks"] = {
@@ -101,7 +101,8 @@ def wire_gemini() -> dict:
             "command": str(BIN_DIR / "praxis-os"),
             "args": ["--mcp-stdio"],
         }
-        mdata.setdefault("mcp_servers", {})["praxis-os"] = mdata["mcpServers"]["praxis-os"]
+        # Cleanly remove duplicate snake_case mcp_servers key
+        mdata.pop("mcp_servers", None)
         mcp_config.write_text(json.dumps(mdata, indent=2), encoding="utf-8")
         res["mcp_config"] = "WIRED"
 
@@ -132,6 +133,7 @@ set -gx PRAXIS_ROOT "/home/omrshrifmo/PraXis-OS"
 def wire_hyprland() -> dict:
     hypr_dir = HOME / ".config/hypr"
     hypr_lua = hypr_dir / "hyprland.lua"
+    hypr_conf = hypr_dir / "hyprland.conf"
     keybind_added = False
 
     if hypr_lua.exists():
@@ -142,19 +144,29 @@ def wire_hyprland() -> dict:
             hypr_lua.write_text(content + addition, encoding="utf-8")
             keybind_added = True
 
-    # Also maintain a standalone praxis.conf in hypr_dir
+    # Standalone praxis.conf
     praxis_hypr = hypr_dir / "praxis.conf"
     praxis_hypr.write_text("bind = SUPER SHIFT, P, exec, praxis-command-desktop\n", encoding="utf-8")
 
+    # Ensure hyprland.conf sources praxis.conf
+    if hypr_conf.exists():
+        conf_content = hypr_conf.read_text(encoding="utf-8", errors="ignore")
+        if "praxis.conf" not in conf_content:
+            backup_file(hypr_conf)
+            hypr_conf.write_text(conf_content.rstrip() + "\nsource = ~/.config/hypr/praxis.conf\n", encoding="utf-8")
+    else:
+        hypr_conf.write_text("source = ~/.config/hypr/praxis.conf\n", encoding="utf-8")
+
     # Reload hyprctl if instance is running
     reloaded = False
-    if shutil.which("hyprctl") and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+    if shutil.which("hyprctl"):
         res = subprocess.run(["hyprctl", "reload"], capture_output=True, text=True)
         reloaded = res.returncode == 0
 
     return {
         "keybind_added": keybind_added,
         "praxis_hypr_conf": str(praxis_hypr),
+        "hyprland_conf": str(hypr_conf),
         "hyprctl_reloaded": reloaded,
     }
 

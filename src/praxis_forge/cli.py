@@ -1,5 +1,6 @@
 """PraXis Forge CLI entry point."""
 from __future__ import annotations
+
 import click
 from rich.console import Console
 from rich.table import Table
@@ -30,7 +31,7 @@ def list_genomes() -> None:
 @main.command("engines")
 def list_engines() -> None:
     """Check availability of the 10 Peer Coding Engines."""
-    from praxis_forge.peer_engines import check_available, PEER_ENGINES
+    from praxis_forge.peer_engines import PEER_ENGINES, check_available
     avail = check_available()
     table = Table(title="PraXis Forge — 10 Peer Coding Engines")
     table.add_column("Engine", style="cyan")

@@ -1,5 +1,6 @@
 """PraXis Genesis — BMAD-METHOD Spec-Kit Generator."""
 from __future__ import annotations
+
 from typing import Any
 
 

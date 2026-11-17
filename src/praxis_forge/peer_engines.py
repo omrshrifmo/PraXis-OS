@@ -1,7 +1,6 @@
 """PraXis Forge — 10 Peer Coding Engine Adapters"""
 import shutil
 import subprocess
-from typing import Optional
 
 # Each engine: name, binary, check_cmd, invoke_pattern, worktree_base
 PEER_ENGINES: dict = {
@@ -90,7 +89,7 @@ def get_available_engines() -> list[str]:
     return [name for name, avail in check_available().items() if avail]
 
 
-def invoke_engine(engine_name: str, task: str, cwd: Optional[str] = None,
+def invoke_engine(engine_name: str, task: str, cwd: str | None = None,
                   timeout: int = 300) -> dict:
     """
     Invoke a peer engine with a task string.

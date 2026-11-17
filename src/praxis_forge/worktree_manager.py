@@ -1,11 +1,9 @@
 """Git Worktree Manager with file ownership locks (SQLite WAL)."""
-import os
 import sqlite3
 import subprocess
 import time
 import uuid
 from pathlib import Path
-from typing import Optional
 
 WORKTREE_BASE = Path("/cache/praxis/worktrees")
 DB_PATH = Path("/cache/praxis/praxis_os.db")
@@ -94,7 +92,7 @@ class WorktreeManager:
     # ── File ownership locks ─────────────────────────────────────────────────
 
     def lock_files(self, agent_id: str, file_paths: list[str],
-                   worktree: Optional[str] = None) -> list[str]:
+                   worktree: str | None = None) -> list[str]:
         """
         Acquire ownership locks on a list of file paths.
         Raises RuntimeError if any file is already locked by another agent.

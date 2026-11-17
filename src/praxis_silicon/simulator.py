@@ -1,5 +1,6 @@
 """PraXis Silicon — RISC-V & Custom Compute Substrate Simulator."""
 from __future__ import annotations
+
 from typing import Any
 
 

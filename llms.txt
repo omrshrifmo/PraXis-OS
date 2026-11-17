@@ -1,0 +1,22 @@
+# PraXis OS: The Autonomous Software Civilization
+> From intent to living software.
+
+PraXis OS is a local-first, zero-bloat autonomous engineering civilization running on Linux, macOS, and Windows.
+
+## Core Modules
+- PraXis OS (praxis-os): 16-table SQLite WAL spine, 76 native MCP tools, cross-OS runtime.
+- PraXis Mind (praxis-mind): Bifrost 4-Tier router, 12-WebChat council, local ML Oracle, <1ms FTS5 skills vault.
+- PraXis Forge (praxis-forge): 22 subagent genomes, 10 peer coding engines, worktree coordination.
+- PraXis Sentinel (praxis-sentinel): 12-Gate Proof-of-Done assurance, Z3 SMT formal verification, chaos load simulation.
+- PraXis Aegis (praxis-aegis): 24/7 autonomous background daemon, 5 lifecycle hooks, 64MB cgroups.
+- PraXis Genesis (praxis-genesis): BMAD product discovery, market validator, multi-gateway billing engine.
+- PraXis Command (praxis-command): Native desktop cockpit, mobile PWA/Android WebView, HTTP/HTTPS API on :8420 / :8443.
+- PraXis Silicon (praxis-silicon): Hardware profiler and substrate optimization.
+
+## API Endpoints
+- `GET /api/health`: System health and status.
+- `GET /api/status`: Swarm metrics, RAM usage, and active missions.
+- `GET /api/gates`: Proof-of-Done 12-gate status.
+- `POST /api/gate/run`: Interactive gate runner.
+- `POST /api/mission`: Natural language mission commissioning.
+- `GET /install`: One-tap mobile & desktop onboarding portal.

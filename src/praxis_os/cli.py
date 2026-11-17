@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """PraXis OS — CLI entry point"""
 from __future__ import annotations
-import sys
+
 import json
-import time
 import subprocess
+import sys
+import time
 from pathlib import Path
+
 import click
 from rich.console import Console
-from rich.table import Table
 from rich.panel import Panel
+from rich.table import Table
 
 console = Console()
 PRAXIS_ROOT = Path(__file__).parent.parent.parent
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 
 @click.group()

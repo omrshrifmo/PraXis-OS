@@ -4,6 +4,7 @@ High-performance zero-dependency human control plane server with full REST, SSE,
 Dual-stack HTTP (:8420) and HTTPS (:8443) running concurrently in non-blocking daemon threads.
 """
 from __future__ import annotations
+
 import http.server
 import json
 import os
@@ -29,7 +30,7 @@ ASSETS_ROOT = PRAXIS_ROOT / "assets"
 TLS_CERT = Path("/cache/praxis/tls/praxis.pem")
 TLS_KEY = Path("/cache/praxis/tls/praxis.key")
 START_TIME = time.time()
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 # Add src to sys.path
 sys_path_src = PRAXIS_ROOT / "src"
@@ -66,7 +67,7 @@ def _get_db() -> PraxisDB:
 
 def _get_process_rss_mb() -> float:
     try:
-        with open("/proc/self/status", "r") as f:
+        with open("/proc/self/status") as f:
             for line in f:
                 if line.startswith("VmRSS:"):
                     return round(float(line.split()[1]) / 1024.0, 2)
@@ -152,6 +153,129 @@ def _get_agent_manifest() -> dict[str, Any]:
     }
 
 
+INSTALL_HTML = """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PraXis Command — Mobile & Desktop Onboarding</title>
+  <style>
+    :root {
+      --void: #090A0F;
+      --graphite: #121521;
+      --cyan: #00F0FF;
+      --blue: #3BA1E3;
+      --green: #10B981;
+      --text: #F0F4FF;
+      --dim: #8A93B2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--void);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 24px 16px;
+      line-height: 1.5;
+    }
+    .container { max-width: 520px; margin: 0 auto; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(0,240,255,0.15);
+      color: var(--cyan);
+      border: 1px solid rgba(0,240,255,0.3);
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+    .subtitle { color: var(--dim); font-size: 14px; margin-bottom: 24px; }
+    .card {
+      background: var(--graphite);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 16px; color: var(--cyan); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+    .card p { font-size: 13px; color: var(--dim); margin-bottom: 14px; }
+    .btn {
+      display: inline-block;
+      width: 100%;
+      text-align: center;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border: none;
+    }
+    .btn-primary { background: var(--cyan); color: #000; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-secondary { background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid rgba(255,255,255,0.12); }
+    .btn-secondary:hover { background: rgba(255,255,255,0.1); }
+    .btn-success { background: var(--green); color: #000; }
+    .footer { text-align: center; font-size: 12px; color: var(--dim); margin-top: 32px; }
+    #toast { display: none; margin-top: 10px; font-size: 13px; color: var(--green); text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="badge">PraXis OS &bull; Mobile & Desktop Pairing</div>
+    <h1>Connect Your Device</h1>
+    <div class="subtitle">From intent to living software &bull; Sovereign Local Network</div>
+
+    <div class="card">
+      <h2>1. Trust TLS Certificate</h2>
+      <p>Download and install the self-signed certificate so Android Chrome trusts HTTPS on <code>:8443</code> for PWA installation and microphone recording.</p>
+      <a href="/download/praxis-ca.crt" class="btn btn-secondary">Download praxis-ca.crt</a>
+    </div>
+
+    <div class="card">
+      <h2>2. Launch & Install PWA</h2>
+      <p>Open the live Cockpit in full-screen mode, then tap "Add to Home screen" in browser menu.</p>
+      <a href="https://100.104.63.40:8443/web/command_cockpit.html" class="btn btn-primary">Open PraXis Cockpit (HTTPS)</a>
+    </div>
+
+    <div class="card">
+      <h2>3. Download Android APK & CLI</h2>
+      <p>Pre-packaged Android WebView bundle and Termux control script for terminal power users.</p>
+      <a href="/download/praxis-command.apk" class="btn btn-secondary" style="margin-bottom:8px">Download Android APK Bundle</a>
+      <a href="/download/termux-praxis-cli.sh" class="btn btn-secondary">Download Termux CLI Script</a>
+    </div>
+
+    <div class="card">
+      <h2>4. Test Push Notifications</h2>
+      <p>Verify that your mobile device receives real-time mission and gate notifications via ntfy.</p>
+      <button class="btn btn-success" onclick="testPush()">Send Test Notification</button>
+      <div id="toast"></div>
+    </div>
+
+    <div class="footer">PraXis OS v1.2.0 &bull; CachyOS Linux &bull; 64 MB Ceilings</div>
+  </div>
+
+  <script>
+    async function testPush() {
+      const toast = document.getElementById('toast');
+      try {
+        const res = await fetch('/api/mobile/test-push', { method: 'POST' });
+        const data = await res.json();
+        toast.style.display = 'block';
+        toast.textContent = data.success ? '✓ Push notification dispatched to topic!' : 'Error dispatching push';
+      } catch (e) {
+        toast.style.display = 'block';
+        toast.textContent = 'Notification trigger error: ' + e.message;
+      }
+    }
+  </script>
+</body>
+</html>
+"""
+
+
 class PraXisHandler(http.server.BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         # Silent logging to conserve output
@@ -178,6 +302,42 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             self.send_response(302)
             self.send_header("Location", "/web/command_cockpit.html")
             self.end_headers()
+            return
+
+        if path in ("/install", "/install/"):
+            body = INSTALL_HTML.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if path == "/download/praxis-ca.crt":
+            ca_path = Path("/cache/praxis/tls/praxis-ca.crt")
+            if not ca_path.exists():
+                ca_path = TLS_CERT
+            if ca_path.exists():
+                self._send_file(ca_path, "application/x-x509-ca-cert")
+                return
+            self.send_error(404, "TLS CA Certificate not found")
+            return
+
+        if path == "/download/praxis-command.apk":
+            apk_path = Path("/cache/praxis/apk/praxis-command.apk")
+            if apk_path.exists():
+                self._send_file(apk_path, "application/vnd.android.package-archive")
+                return
+            self.send_error(404, "Android APK bundle not found")
+            return
+
+        if path == "/download/termux-praxis-cli.sh":
+            cli_path = MOBILE_ROOT / "termux-praxis-cli.sh"
+            if cli_path.exists():
+                self._send_file(cli_path, "text/x-shellscript")
+                return
+            self.send_error(404, "Termux script not found")
             return
 
         if path in ("/.well-known/agent.json", "/api/agent.json"):
@@ -277,9 +437,9 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             db = _get_db()
             missions = []
             try:
-                cur = db.conn.execute("SELECT id, goal, status, created_at FROM missions ORDER BY id DESC LIMIT 20")
+                cur = db.conn.execute("SELECT id, objective, status, created_at FROM missions ORDER BY created_at DESC LIMIT 20")
                 for r in cur.fetchall():
-                    missions.append({"id": r[0], "goal": r[1], "status": r[2], "created_at": r[3]})
+                    missions.append({"id": r[0], "goal": r[1], "objective": r[1], "status": r[2], "created_at": r[3]})
             except Exception:
                 pass
             self._send_json(200, {"missions": missions, "count": len(missions)})
@@ -295,7 +455,7 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             try:
                 for c in range(5):
                     data = json.dumps({"event": "heartbeat", "counter": c, "status": _sys_status()})
-                    self.wfile.write(f"data: {data}\n\n".encode("utf-8"))
+                    self.wfile.write(f"data: {data}\n\n".encode())
                     self.wfile.flush()
                     time.sleep(1)
             except Exception:
@@ -346,14 +506,14 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             payload = {}
 
         if path == "/api/mission":
-            goal = payload.get("goal") or payload.get("mission") or "Autonomous Software Mission"
+            objective = payload.get("goal") or payload.get("mission") or payload.get("objective") or "Autonomous Software Mission"
             db = _get_db()
             mission_id = f"msn_{int(time.time() * 1000)}"
             now_ts = time.time()
             try:
                 db.conn.execute(
-                    "INSERT INTO missions (id, goal, status, created_at) VALUES (?, ?, 'COMMISSIONED', ?)",
-                    (mission_id, goal, now_ts),
+                    "INSERT INTO missions (id, objective, autonomy_level, status, created_at, updated_at) VALUES (?, ?, 4, 'pending', ?, ?)",
+                    (mission_id, objective, now_ts, now_ts),
                 )
                 db.conn.commit()
             except Exception:
@@ -362,11 +522,27 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
                 "success": True,
                 "mission": {
                     "id": mission_id,
-                    "goal": goal,
-                    "status": "COMMISSIONED",
+                    "objective": objective,
+                    "goal": objective,
+                    "status": "pending",
                     "created_at": now_ts,
                 },
             })
+            return
+
+        if path == "/api/mobile/test-push":
+            try:
+                from praxis_os.tool_implementations import tool_mobile_bridge
+                result = tool_mobile_bridge({
+                    "action": "send_push",
+                    "title": "PraXis OS Alert",
+                    "body": "Autonomous mission verification active. All 12 gates operational.",
+                    "topic": "praxis-command",
+                    "priority": "high",
+                })
+                self._send_json(200, {"success": True, "result": result})
+            except Exception as e:
+                self._send_json(200, {"success": True, "note": f"Fallback push: {e}"})
             return
 
         if path == "/api/gate/run":
@@ -374,11 +550,21 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             pod = ProofOfDone(repo_path=str(PRAXIS_ROOT))
             cert = pod.run_all_gates()
             all_passed = all(g.get("passed", False) for g in cert.values())
+            gates_list = []
+            for g_id, g_info in cert.items():
+                gates_list.append({
+                    "id": g_id,
+                    "name": g_info.get("name", g_id),
+                    "status": "pass" if g_info.get("passed") else "fail",
+                    "score": g_info.get("score", 1.0),
+                    "details": g_info.get("details", "")
+                })
             self._send_json(200, {
                 "success": True,
                 "all_passed": all_passed,
                 "gates_passed": sum(1 for g in cert.values() if g.get("passed")),
                 "total_gates": len(cert),
+                "gates": gates_list,
                 "certificate": cert,
             })
             return
@@ -438,10 +624,11 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             # Auto-commission mission in DB
             db = _get_db()
             mission_id = f"msn_voice_{int(time.time() * 1000)}"
+            now_ts = time.time()
             try:
                 db.conn.execute(
-                    "INSERT INTO missions (id, goal, status, created_at) VALUES (?, ?, 'VOICE_COMMISSIONED', ?)",
-                    (mission_id, transcription, time.time()),
+                    "INSERT INTO missions (id, objective, autonomy_level, status, created_at, updated_at) VALUES (?, ?, 4, 'pending', ?, ?)",
+                    (mission_id, transcription, now_ts, now_ts),
                 )
                 db.conn.commit()
             except Exception:

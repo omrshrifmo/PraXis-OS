@@ -1,13 +1,11 @@
 """PraXis Sentinel — 12-Gate Proof-of-Done Engine."""
 import hashlib
 import json
-import os
 import sqlite3
 import subprocess
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Optional
 
 DB_DEFAULT = str(Path.home() / ".gemini/config/memory/praxis_os.db")
 
@@ -99,12 +97,11 @@ class ProofOfDone:
             ["ruff", "check", str(root / "src"), "--select", "E9,F4,F8,F9", "--quiet"],
             capture_output=True, text=True,
         )
-        passed = ruff.returncode == 0 or not subprocess.run(["which", "ruff"], capture_output=True).returncode
-        # count Python files
         py_files = list((root / "src").rglob("*.py")) if (root / "src").exists() else []
         detail = f"{len(py_files)} Python files; ruff: {'clean' if ruff.returncode == 0 else ruff.stdout[:200]}"
         score = 1.0 if ruff.returncode == 0 else 0.6
-        return score >= 0.6, score, detail, {"py_files": len(py_files), "ruff_rc": ruff.returncode}
+        passed = (ruff.returncode == 0 and score >= 0.95)
+        return passed, score, detail, {"py_files": len(py_files), "ruff_rc": ruff.returncode}
 
     def _gate_4_z3(self, root: Path) -> tuple[bool, float, str, dict]:
         try:
@@ -150,14 +147,12 @@ class ProofOfDone:
 
     def _gate_8_security(self, root: Path) -> tuple[bool, float, str, dict]:
         issues: list[str] = []
-        import shutil, re
+        import re
+        import shutil
 
         # External tool check (optional)
         if shutil.which("gitleaks"):
-            cmd = ["gitleaks", "detect", "--source", str(root), "--no-banner", "--log-level", "error"]
-            ignore_file = root / ".gitleaksignore"
-            if ignore_file.exists():
-                cmd.extend(["--gitleaks-ignore-path", str(ignore_file)])
+            cmd = ["gitleaks", "detect", "--no-git", "--source", str(root), "--no-banner", "--log-level", "error"]
             gl = subprocess.run(
                 cmd,
                 capture_output=True, text=True,
@@ -271,8 +266,9 @@ class ProofOfDone:
         except Exception as exc:
             passed, score, details, evidence = False, 0.0, f"Exception: {exc}", {}
         duration_ms = (time.perf_counter() - t0) * 1000
+        strictly_passed = bool(passed and (score >= 0.95))
         result = GateResult(
-            gate_id=gate_id, name=name, passed=passed, score=score,
+            gate_id=gate_id, name=name, passed=strictly_passed, score=score,
             details=details, duration_ms=round(duration_ms, 1), evidence=evidence,
         )
         self._store_result(result, project_root)

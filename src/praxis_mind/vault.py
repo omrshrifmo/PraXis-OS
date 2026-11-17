@@ -1,5 +1,6 @@
 """PraXis Mind — Vault & Knowledge Retrieval Layer."""
 from __future__ import annotations
+
 import os
 import sqlite3
 import time

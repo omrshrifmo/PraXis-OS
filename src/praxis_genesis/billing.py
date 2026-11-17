@@ -1,5 +1,6 @@
 """PraXis Genesis — Multi-Provider Monetization & Entitlement Layer."""
 from __future__ import annotations
+
 import os
 from typing import Any
 

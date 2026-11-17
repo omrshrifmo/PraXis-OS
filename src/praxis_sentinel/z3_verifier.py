@@ -5,7 +5,7 @@ Provides formal mathematical verification for:
   (c) Offline sync idempotency (f(f(x)) == f(x), applied_count == 1)
 """
 from __future__ import annotations
-import math
+
 from typing import Any
 
 try:

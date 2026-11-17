@@ -1,5 +1,6 @@
 """PraXis Genesis CLI entry point."""
 from __future__ import annotations
+
 import click
 from rich.console import Console
 from rich.panel import Panel
@@ -16,8 +17,9 @@ def main() -> None:
 @click.argument("mission")
 def spec_cmd(mission: str) -> None:
     """Generate a BMAD-METHOD product specification."""
-    from praxis_genesis.spec_kit import SpecKit
     import json
+
+    from praxis_genesis.spec_kit import SpecKit
     spec = SpecKit.generate_spec(mission)
     console.print(Panel(json.dumps(spec, indent=2), title=f"BMAD Spec: {mission[:40]}", border_style="cyan"))
 

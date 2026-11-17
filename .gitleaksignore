@@ -1,3 +1,1 @@
-# Gitleaks ignore rules for PraXis OS
-b8520eb604b96d95d5ab67b7403c0b2719de5121:src/praxis_os/tool_implementations.py:generic-api-key:698
-6bc0a72f5adbc9fad4d09a7e8b381e11ec32cae4:src/praxis_os/tool_implementations.py:generic-api-key:756
+# PraXis OS — True Zero-Leak Repository (Empty Ignore Policy)

@@ -1,6 +1,5 @@
 """PraXis Genesis — SEO, AEO, GEO & llms.txt Generation Engine."""
 from __future__ import annotations
-from pathlib import Path
 
 
 class SEOEngine:

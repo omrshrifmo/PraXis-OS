@@ -1,0 +1,173 @@
+"""PraXis OS — Non-Destructive Host Integration Engine.
+Safely integrates PraXis OS into Zed, Gemini, Fish shell, and Hyprland
+with automatic backups (*.bak) and zero disruption to existing user configurations.
+"""
+from __future__ import annotations
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+HOME = Path.home()
+PRAXIS_ROOT = Path("/home/omrshrifmo/PraXis-OS")
+BIN_DIR = HOME / ".local/bin"
+
+
+def backup_file(p: Path) -> Path | None:
+    if p.exists():
+        bak = p.with_suffix(p.suffix + ".bak")
+        shutil.copy2(p, bak)
+        return bak
+    return None
+
+
+def wire_zed() -> dict:
+    zed_settings = HOME / ".config/zed/settings.json"
+    if not zed_settings.exists():
+        return {"status": "SKIPPED", "reason": "Zed settings not found"}
+
+    backup_file(zed_settings)
+    try:
+        data = json.loads(zed_settings.read_text(encoding="utf-8"))
+    except Exception:
+        data = {}
+
+    # Context servers
+    cs = data.setdefault("context_servers", {})
+    cs["praxis-os"] = {
+        "command": str(BIN_DIR / "praxis-os"),
+        "args": ["--mcp-stdio"],
+    }
+
+    # Agent servers
+    asv = data.setdefault("agent_servers", {})
+    asv["Antigravity-Architect"] = {
+        "command": "agy",
+        "args": ["architect"],
+    }
+    asv["OpenCode-BYOK"] = {
+        "command": "opencode",
+        "args": ["agent"],
+    }
+
+    zed_settings.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    return {"status": "WIRED", "path": str(zed_settings)}
+
+
+def wire_gemini() -> dict:
+    res = {}
+    hooks_dir = PRAXIS_ROOT / "src/praxis_aegis/hooks"
+
+    # 1. ~/.gemini/settings.json
+    gemini_settings = HOME / ".gemini/settings.json"
+    if gemini_settings.exists():
+        backup_file(gemini_settings)
+        try:
+            data = json.loads(gemini_settings.read_text(encoding="utf-8"))
+        except Exception:
+            data = {}
+
+        data["activeStartupSkillsCap"] = 16
+        mcp = data.setdefault("mcpServers", {})
+        mcp["praxis-os"] = {
+            "command": str(BIN_DIR / "praxis-os"),
+            "args": ["--mcp-stdio"],
+        }
+        data["mcp_servers"] = data.get("mcp_servers", {})
+        data["mcp_servers"]["praxis-os"] = mcp["praxis-os"]
+
+        # 5 Lifecycle hooks
+        data["hooks"] = {
+            "SessionStart": str(hooks_dir / "session_start.sh"),
+            "UserPromptSubmit": str(hooks_dir / "prompt_submit.sh"),
+            "PreToolUse": str(hooks_dir / "pre_tool.sh"),
+            "PostToolUse": str(hooks_dir / "post_tool.sh"),
+            "Stop": str(hooks_dir / "stop.sh"),
+        }
+        gemini_settings.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        res["gemini_settings"] = "WIRED"
+
+    # 2. ~/.gemini/config/mcp_config.json
+    mcp_config = HOME / ".gemini/config/mcp_config.json"
+    if mcp_config.exists():
+        backup_file(mcp_config)
+        try:
+            mdata = json.loads(mcp_config.read_text(encoding="utf-8"))
+        except Exception:
+            mdata = {}
+
+        mdata.setdefault("mcpServers", {})["praxis-os"] = {
+            "command": str(BIN_DIR / "praxis-os"),
+            "args": ["--mcp-stdio"],
+        }
+        mdata.setdefault("mcp_servers", {})["praxis-os"] = mdata["mcpServers"]["praxis-os"]
+        mcp_config.write_text(json.dumps(mdata, indent=2), encoding="utf-8")
+        res["mcp_config"] = "WIRED"
+
+    return res
+
+
+def wire_shell_and_binaries() -> dict:
+    # Verify binaries
+    bins = ["praxis", "praxis-os", "autonomy-kernel", "praxis-command-desktop"]
+    for b in bins:
+        bp = BIN_DIR / b
+        if bp.exists():
+            os.chmod(bp, 0o755)
+
+    # Configure Fish
+    fish_conf = HOME / ".config/fish/conf.d/praxis.fish"
+    fish_conf.parent.mkdir(parents=True, exist_ok=True)
+    fish_script = """# PraXis OS Environment Configuration
+if not contains "$HOME/.local/bin" $PATH
+    set -gx PATH "$HOME/.local/bin" $PATH
+end
+set -gx PRAXIS_ROOT "/home/omrshrifmo/PraXis-OS"
+"""
+    fish_conf.write_text(fish_script, encoding="utf-8")
+    return {"binaries_checked": bins, "fish_config": str(fish_conf)}
+
+
+def wire_hyprland() -> dict:
+    hypr_dir = HOME / ".config/hypr"
+    hypr_lua = hypr_dir / "hyprland.lua"
+    keybind_added = False
+
+    if hypr_lua.exists():
+        content = hypr_lua.read_text(encoding="utf-8", errors="ignore")
+        if "praxis-command-desktop" not in content:
+            backup_file(hypr_lua)
+            addition = '\n-- PraXis Command Desktop Keybind\no.bind(mainMod .. " + SHIFT + P", "PraXis Command", "praxis-command-desktop")\n'
+            hypr_lua.write_text(content + addition, encoding="utf-8")
+            keybind_added = True
+
+    # Also maintain a standalone praxis.conf in hypr_dir
+    praxis_hypr = hypr_dir / "praxis.conf"
+    praxis_hypr.write_text("bind = SUPER SHIFT, P, exec, praxis-command-desktop\n", encoding="utf-8")
+
+    # Reload hyprctl if instance is running
+    reloaded = False
+    if shutil.which("hyprctl") and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        res = subprocess.run(["hyprctl", "reload"], capture_output=True, text=True)
+        reloaded = res.returncode == 0
+
+    return {
+        "keybind_added": keybind_added,
+        "praxis_hypr_conf": str(praxis_hypr),
+        "hyprctl_reloaded": reloaded,
+    }
+
+
+def wire_all() -> dict:
+    return {
+        "zed": wire_zed(),
+        "gemini": wire_gemini(),
+        "shell": wire_shell_and_binaries(),
+        "hyprland": wire_hyprland(),
+    }
+
+
+if __name__ == "__main__":
+    result = wire_all()
+    print(json.dumps(result, indent=2))

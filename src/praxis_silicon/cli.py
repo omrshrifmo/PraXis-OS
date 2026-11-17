@@ -1,5 +1,6 @@
 """PraXis Silicon CLI entry point."""
 from __future__ import annotations
+
 import click
 from rich.console import Console
 from rich.panel import Panel
@@ -15,8 +16,9 @@ def main() -> None:
 @main.command("profile")
 def profile_cmd() -> None:
     """Inspect local hardware substrate telemetry."""
-    from praxis_silicon.profiler import HardwareProfiler
     import json
+
+    from praxis_silicon.profiler import HardwareProfiler
     prof = HardwareProfiler.get_profile()
     rss = HardwareProfiler.measure_process_rss()
     console.print(Panel(json.dumps(prof, indent=2), title="Hardware Substrate Profile", border_style="cyan"))

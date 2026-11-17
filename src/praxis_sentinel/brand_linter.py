@@ -1,5 +1,6 @@
 """PraXis Sentinel — Brand Voice Linter (Gate #6 Enforcement)."""
 from __future__ import annotations
+
 import re
 from typing import Any
 

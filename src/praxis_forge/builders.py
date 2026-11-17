@@ -27,10 +27,10 @@ def build_zig(src_file: str, output: str, target: str = "native",
     env = os.environ.copy()
     env["ZIG_GLOBAL_CACHE_DIR"] = ZIG_CACHE_DIR
     cmd = [zig, "build-exe", src_file,
-           f"-O{optimize}", f"--name", Path(output).stem,
+           f"-O{optimize}", "--name", Path(output).stem,
            "--cache-dir", ZIG_CACHE_DIR]
     if target != "native":
-        cmd += [f"-target", target]
+        cmd += ["-target", target]
     result = subprocess.run(
         cmd, cwd=str(Path(src_file).parent),
         capture_output=True, text=True, env=env,

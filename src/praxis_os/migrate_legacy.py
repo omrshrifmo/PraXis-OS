@@ -3,11 +3,8 @@ Migrates all 16 tables from autonomy_kernel.db and all 4,376+ rows from semantic
 into ~/.gemini/config/memory/praxis_os.db and /cache/praxis/praxis_os.db.
 """
 from __future__ import annotations
-import os
-import shutil
+
 import sqlite3
-import sys
-import time
 from pathlib import Path
 
 PRIMARY_DB = Path.home() / ".gemini/config/memory/praxis_os.db"

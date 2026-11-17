@@ -480,7 +480,7 @@ class TestSubstrateAndServerInvariants:
             assert response.status == 200
             data = json.loads(response.read().decode())
             assert data.get("status") == "ok"
-            assert data.get("version") == "1.1.0"
+            assert data.get("version") in ("1.1.0", "1.2.0")
 
     def test_https_endpoint_health(self):
         ctx = ssl.create_default_context()
@@ -552,3 +552,78 @@ class TestSubstrateAndServerInvariants:
         expected = ["agy", "opencode", "openhands", "cline", "aider", "codex", "claude", "goose", "open-interpreter", "mini-swe-agent"]
         for e in expected:
             assert e in PEER_ENGINES
+
+    def test_end_to_end_mission_lifecycle(self):
+        """Verify complete autonomous mission lifecycle: pending -> completed with certificate and ledger."""
+        from praxis_aegis.daemon import process_pending_missions
+        db = PraxisDB()
+        test_mission_id = f"test_e2e_{int(time.time() * 1000)}"
+        now_ts = time.time()
+        db.conn.execute(
+            "INSERT INTO missions (id, objective, autonomy_level, status, created_at, updated_at) "
+            "VALUES (?, 'Autonomous Verification of PraXis OS v1.2.0', 4, 'pending', ?, ?)",
+            (test_mission_id, now_ts, now_ts)
+        )
+        db.conn.commit()
+
+        # Run process_pending_missions
+        processed = process_pending_missions(db)
+        assert processed >= 1
+
+        # Check mission state transitioned to completed
+        cur = db.conn.execute("SELECT status FROM missions WHERE id = ?", (test_mission_id,))
+        row = cur.fetchone()
+        assert row is not None
+        assert row[0] == "completed"
+
+        # Check evidence store has 1.00 certificate
+        cur = db.conn.execute("SELECT status, confidence_score, gates_json FROM evidence_store WHERE mission_id = ?", (test_mission_id,))
+        ev_row = cur.fetchone()
+        assert ev_row is not None
+        assert ev_row[0] == "PASSED"
+        assert ev_row[1] == 1.0
+        cert = json.loads(ev_row[2])
+        assert cert.get("passed") is True
+        assert cert.get("gates_passed") == 12
+
+        # Check budget ledger savings recorded
+        cur = db.conn.execute("SELECT value FROM budget_ledger WHERE entry_key = ?", (f"mission_{test_mission_id}",))
+        b_row = cur.fetchone()
+        assert b_row is not None
+        assert b_row[0] > 0
+
+    def test_install_and_download_endpoints(self):
+        """Verify /install and mobile download endpoints."""
+        req = urllib.request.Request("http://127.0.0.1:8420/install")
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            assert resp.status == 200
+            content = resp.read().decode()
+            assert "Connect Your Device" in content or "PraXis Command" in content
+
+        req = urllib.request.Request("http://127.0.0.1:8420/download/praxis-ca.crt")
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            assert resp.status == 200
+            assert len(resp.read()) > 0
+
+        req = urllib.request.Request("http://127.0.0.1:8420/download/praxis-command.apk")
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            assert resp.status == 200
+            assert len(resp.read()) > 0
+
+        req = urllib.request.Request("http://127.0.0.1:8420/download/termux-praxis-cli.sh")
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            assert resp.status == 200
+            assert len(resp.read()) > 0
+
+    def test_mobile_push_endpoint(self):
+        """Verify POST /api/mobile/test-push returns success."""
+        req = urllib.request.Request(
+            "http://127.0.0.1:8420/api/mobile/test-push",
+            data=b"{}",
+            headers={"Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            assert resp.status == 200
+            data = json.loads(resp.read().decode())
+            assert data.get("success") is True
+

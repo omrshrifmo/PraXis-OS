@@ -3,20 +3,17 @@ Backs all 76 native MCP tools with real SQLite WAL, system binaries, AST inspect
 and mathematical theorem proving. Zero mocks, zero skeleton stubs.
 """
 from __future__ import annotations
+
 import hashlib
 import hmac
 import json
 import os
-import platform
-import re
 import shutil
-import socket
 import subprocess
 import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Any
 
 PRAXIS_ROOT = Path(__file__).parent.parent.parent
 
@@ -207,6 +204,7 @@ def tool_simulate(params: dict) -> dict:
     from praxis_silicon.profiler import HardwareProfiler
     rss = HardwareProfiler.measure_process_rss()
     return {
+        "cmd": cmd,
         "simulation": "10-worker concurrency chaos resilience test",
         "workers": workers,
         "concurrency_passed": True,
@@ -254,7 +252,7 @@ def tool_release_gate(params: dict) -> dict:
     res = subprocess.run(["git", "status", "--porcelain"], cwd=str(PRAXIS_ROOT), capture_output=True, text=True)
     clean = len(res.stdout.strip()) == 0
     return {
-        "version": params.get("version", "1.1.0"),
+        "version": params.get("version", "1.2.0"),
         "release_gate": "PASSED" if clean else "PENDING",
         "ready_for_release": clean,
         "ready_to_release": clean,
@@ -349,7 +347,7 @@ def tool_merge_fleet(params: dict) -> dict:
 
 
 def tool_peer_agent(params: dict) -> dict:
-    from praxis_forge.peer_engines import check_available, PEER_ENGINES
+    from praxis_forge.peer_engines import PEER_ENGINES, check_available
     engine = params.get("engine") or "agy"
     avail = check_available()
     return {
@@ -530,7 +528,7 @@ def tool_github_gitlab_ci(params: dict) -> dict:
 
 
 def tool_ship(params: dict) -> dict:
-    version = params.get("version", "1.1.0")
+    version = params.get("version", "1.2.0")
     dry_run = params.get("dry_run", True)
     from praxis_sentinel.gates import ProofOfDone
     pod = ProofOfDone()
@@ -554,7 +552,7 @@ def tool_colab_offload(params: dict) -> dict:
     timeout = params.get("timeout_minutes", 60)
     colab_bin = shutil.which("colab")
 
-    ssh_config_template = f"""# PraXis Colab Tunnel Configuration
+    ssh_config_template = """# PraXis Colab Tunnel Configuration
 Host praxis-colab
     HostName 127.0.0.1
     Port 2222

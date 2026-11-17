@@ -3,8 +3,8 @@ Maintains primary persistence in ~/.gemini/config/memory/praxis_os.db with
 automatic dual-sync checkpointing to /cache/praxis/praxis_os.db.
 """
 from __future__ import annotations
+
 import json
-import os
 import shutil
 import sqlite3
 import time

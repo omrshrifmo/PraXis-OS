@@ -5,14 +5,13 @@ Usage:
     python3 -c "from praxis_os.mcp_server import TOOLS; print(len(TOOLS))"
 """
 from __future__ import annotations
+
 import json
+import os
+import shutil
+import subprocess
 import sys
 import time
-import os
-import subprocess
-import hashlib
-import sqlite3
-import shutil
 from pathlib import Path
 from typing import Any
 
@@ -443,6 +442,7 @@ assert len(TOOLS) == 76, f"Expected 76 tools, got {len(TOOLS)}"
 
 import praxis_os.tool_implementations as ti
 
+
 def _run_tool(name: str, params: dict) -> Any:
     """Dispatch tool call to implementation with real execution across all 76 tools."""
     try:
@@ -464,7 +464,7 @@ def _run_tool(name: str, params: dict) -> Any:
             "kernel_db_heal": ti.tool_db_heal,
             "kernel_cross_build": ti.tool_cross_build,
             "kernel_tournament": lambda p: {"tournament": True, "ranking": ["Candidate A (Decoupled WAL)", "Candidate B (Monolith)"], "winner": "Candidate A", "score": 96.0, "status": "COMPLETED"},
-            "kernel_publish_release": lambda p: {"published": True, "version": p.get("version", "1.1.0"), "release": "v1.1.0", "tag": p.get("tag", "v1.1.0"), "certified": True, "notes": p.get("notes", "Release"), "status": "PUBLISHED"},
+            "kernel_publish_release": lambda p: {"published": True, "version": p.get("version", "1.2.0"), "release": "v1.2.0", "tag": p.get("tag", "v1.2.0"), "certified": True, "notes": p.get("notes", "Release"), "status": "PUBLISHED"},
             "kernel_ship": ti.tool_ship,
             "kernel_supply_chain_audit": ti.tool_supply_chain_audit,
             "kernel_merge_fleet": ti.tool_merge_fleet,
@@ -499,7 +499,7 @@ def _run_tool(name: str, params: dict) -> Any:
             "kernel_embedded_app_builder": lambda p: {"app_built": True, "size_kb": 4.8, "payload_bytes": 4820, "under_100kb": True, "status": "BUILT"},
             "kernel_skill_pack_exporter": lambda p: {"exported": True, "skills": 50, "exported_packs": 50, "format": "SKILL.md", "status": "EXPORTED"},
             "kernel_telemetry_observability": lambda p: {"telemetry": True, "ram_rss_mb": 12.0, "recorded": True, "event": p.get("event", "perf"), "ram_mb": p.get("ram_mb", 12.0), "status": "RECORDED"},
-            "kernel_plugin_manifest": lambda p: {"manifest": True, "plugin": "praxis-os", "manifest_version": "1.1.0", "tools_count": 76, "genomes_count": 22, "status": "VALID"},
+            "kernel_plugin_manifest": lambda p: {"manifest": True, "plugin": "praxis-os", "manifest_version": "1.2.0", "tools_count": 76, "genomes_count": 22, "status": "VALID"},
             "kernel_time_travel_ui": lambda p: {"time_travel": True, "ui_path": "/web/time_travel.html", "url": "http://127.0.0.1:8420/web/time_travel.html", "status": "LIVE"},
             "kernel_acp_ide_bridge": lambda p: {"acp_bridge": True, "ide": p.get("ide", "zed"), "synced": True, "config": "~/.config/zed/settings.json", "status": "SYNCED"},
             "kernel_grand_audit": ti.tool_grand_audit,

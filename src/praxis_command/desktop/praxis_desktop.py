@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """PraXis Command Desktop — Native WebKitGTK / PyWebView / Browser Fallback Launcher."""
 import os
-import sys
 import subprocess
+import sys
 import time
 import urllib.request
 

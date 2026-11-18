@@ -49,10 +49,17 @@ wcag_states:
 - offline
 - sync
 ar_eg_copy_terms:
-  business: مؤسستك
-  project: سجلاتك
+  business: شغلك
+  project: مشروعك
   audits: تقاريرك
+  company: شركتك
 default_kpis:
   tamper_proof: true
   archive_retention_years: 10
   audit_cycle_days: 30
+blocked_terms:
+- بيزنسك
+- magic
+- replace humans
+- godlike
+- sentient

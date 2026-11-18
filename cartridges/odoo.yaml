@@ -49,10 +49,17 @@ wcag_states:
 - offline
 - sync
 ar_eg_copy_terms:
-  business: شركتك
-  project: مرتباتك
+  business: شغلك
+  project: مشروعك
   staff: فريقك
+  company: شركتك
 default_kpis:
   personal_exemption_annual_egp: 20000.0
   social_ins_employee_rate: 0.11
   social_ins_company_rate: 0.1875
+blocked_terms:
+- بيزنسك
+- magic
+- replace humans
+- godlike
+- sentient

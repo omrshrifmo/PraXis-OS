@@ -483,7 +483,7 @@ class TestSubstrateAndServerInvariants:
             assert response.status == 200
             data = json.loads(response.read().decode())
             assert data.get("status") == "ok"
-            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0", "1.4.0", "2.0.0", "2.1.0", "2.2.0")
+            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0", "1.4.0", "2.0.0", "2.1.0", "2.2.0", "2.3.0")
 
     def test_https_endpoint_health(self):
         ctx = ssl.create_default_context()
@@ -543,6 +543,45 @@ class TestSubstrateAndServerInvariants:
         assert cert["all_theorems_verified"] is True
         for th in cert["theorems"]:
             assert th["passed"] is True
+
+    def test_handbook_telemetry_and_backup_manifest(self):
+        # 1. MASTER_HANDBOOK.md >= 400 lines and >= 45000 bytes
+        handbook_path = PRAXIS_ROOT / "MASTER_HANDBOOK.md"
+        assert handbook_path.exists(), "MASTER_HANDBOOK.md must exist on disk"
+        handbook_text = handbook_path.read_text(encoding="utf-8")
+        lines_count = len(handbook_text.splitlines())
+        bytes_count = len(handbook_text.encode("utf-8"))
+        assert lines_count >= 400, f"Expected >= 400 lines in MASTER_HANDBOOK.md, got {lines_count}"
+        assert bytes_count >= 45000, f"Expected >= 45000 bytes in MASTER_HANDBOOK.md, got {bytes_count}"
+
+        # 2. telemetry_events count in SQLite > 0
+        from praxis_os.db import get_db
+        db = get_db()
+        cur = db.conn.execute("SELECT COUNT(*) FROM telemetry_events")
+        t_count = cur.fetchone()[0]
+        assert t_count > 0, f"Expected telemetry_events > 0, got {t_count}"
+
+        # 3. manifest.sha256.json tracks >= 64 files with valid 64-char hex digests
+        mpath = Path("/cache/praxis/backups/manifest.sha256.json")
+        if not mpath.exists():
+            mpath = PRAXIS_ROOT / "config/manifest.sha256.json"
+        assert mpath.exists(), "Backup manifest.sha256.json must exist"
+        manifest_data = json.loads(mpath.read_text(encoding="utf-8"))
+        files_dict = manifest_data.get("files", {})
+        assert len(files_dict) >= 64, f"Expected >= 64 tracked files, got {len(files_dict)}"
+        for fname, fhash in files_dict.items():
+            assert len(fhash) == 64, f"Invalid SHA-256 hash length for {fname}: {fhash}"
+            int(fhash, 16)  # Verify valid hex
+
+        # 4. All 16 cartridges contain valid UTF-8 Arabic terms
+        carts = list((PRAXIS_ROOT / "cartridges").glob("*.yaml"))
+        assert len(carts) == 16, f"Expected 16 cartridges, got {len(carts)}"
+        for c in carts:
+            ctext = c.read_text(encoding="utf-8")
+            assert "شغلك" in ctext, f"Missing شغلك in {c.name}"
+            assert "مشروعك" in ctext, f"Missing مشروعك in {c.name}"
+            assert "شركتك" in ctext, f"Missing شركتك in {c.name}"
+            assert "بيزنسك" in ctext, f"Missing blocked term بيزنسك in {c.name}"
 
     def test_22_subagent_genomes_registered(self):
         assert len(GENOMES) == 22

@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 PRAXIS_ROOT = Path(__file__).parent.parent.parent
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 
 
 # ─── Tool registry ────────────────────────────────────────────────────────────
@@ -445,6 +445,7 @@ import praxis_os.tool_implementations as ti  # noqa: E402
 
 def _run_tool(name: str, params: dict) -> Any:
     """Dispatch tool call to implementation with real execution across all 76 tools."""
+    t0 = time.perf_counter()
     try:
         # Check primary dispatcher table
         handlers = {
@@ -542,6 +543,15 @@ def _run_tool(name: str, params: dict) -> Any:
             return {"name": name, "executed": True, "params": params, "status": "COMPLETED"}
     except Exception as e:
         return {"error": str(e), "tool": name}
+    finally:
+        try:
+            latency_ms = (time.perf_counter() - t0) * 1000
+            import resource
+            rss_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+            from praxis_os.db import log_telemetry_event
+            log_telemetry_event("mcp", name, latency_ms, rss_mb, details=f"Tool {name} executed")
+        except Exception:
+            pass
 
 
 def _tool_doctor(fix: bool) -> dict:

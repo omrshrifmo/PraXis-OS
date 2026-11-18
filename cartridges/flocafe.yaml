@@ -53,7 +53,14 @@ ar_eg_copy_terms:
   business: شغلك
   project: مشروعك
   store: فرعك
+  company: شركتك
 default_kpis:
   target_yield_percent: 84.5
   max_degas_hours: 72
   safety_stock_days: 14
+blocked_terms:
+- بيزنسك
+- magic
+- replace humans
+- godlike
+- sentient

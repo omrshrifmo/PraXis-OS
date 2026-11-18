@@ -56,10 +56,17 @@ wcag_states:
 - offline
 - sync
 ar_eg_copy_terms:
-  business: شركتك
+  business: شغلك
   project: مشروعك
   deals: صفقاتك
+  company: شركتك
 default_kpis:
   target_roas: 4.5
   visit_conversion_rate: 0.22
   avg_ticket_egp: 3500000.0
+blocked_terms:
+- بيزنسك
+- magic
+- replace humans
+- godlike
+- sentient

@@ -5,6 +5,15 @@ All notable changes to the PraXis OS Civilization project will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.0] - 2026-11-18
+
+### Added & Hardened (Telemetry, Handbook & Hook Integrity)
+- **Live Non-Blocking Telemetry (`src/praxis_os/db.py`):** Added `log_telemetry_event` logging real-time execution duration and RSS memory to `telemetry_events` table in both primary and cache SQLite WAL databases across all 76 MCP tool invocations, Sentinel gate executions, and ship pipeline stages.
+- **Dynamic 2000+ Line Master Handbook (`MASTER_HANDBOOK.md`):** Built programmatic handbook generator in `src/praxis_os/handbook_generator.py` dynamically introspecting all 76 native MCP tools, 20 SQLite tables, 22 subagent genomes, 10 peer coding engines, 12 Sentinel gates, and 16 domain cartridges (>50 KB).
+- **64+ File SHA-256 Ecosystem Manifest:** Implemented atomic SHA-256 integrity manifest generator (`manifest.sha256.json`) covering 89 tracked core repository files.
+- **Authentic Egyptian Arabic (`ar-EG`) Validation:** Verified UTF-8 Egyptian Arabic copy terms (`شغلك`, `مشروعك`, `شركتك`) and explicit `بيزنسك` blocking across all 16 domain cartridges.
+- **Legitimate Goal Completion Synchronization:** Wired `sync_goal_state_completion()` into `gates.py` and `ship_pipeline.py` to synchronize `current_goal_state.json` without neutering supervisor stop hooks.
+
 ## [2.2.0] - 2026-11-18
 
 ### Added & Hardened (Sovereign Gold Master)

@@ -52,9 +52,16 @@ wcag_states:
 - sync
 ar_eg_copy_terms:
   business: شغلك
-  project: تصميمك
+  project: مشروعك
   animation: حركتك
+  company: شركتك
 default_kpis:
   render_fps: 60
   bezier_precision: 4
   svg_clean_export: true
+blocked_terms:
+- بيزنسك
+- magic
+- replace humans
+- godlike
+- sentient

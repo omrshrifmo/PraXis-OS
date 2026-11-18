@@ -49,10 +49,17 @@ wcag_states:
 - offline
 - sync
 ar_eg_copy_terms:
-  business: محفظتك
-  project: حسابك
+  business: شغلك
+  project: مشروعك
   money: فلوسك
+  company: شركتك
 default_kpis:
   max_transfer_egp: 50000.0
   settlement_window_sec: 3.0
   fx_spread_bps: 25
+blocked_terms:
+- بيزنسك
+- magic
+- replace humans
+- godlike
+- sentient

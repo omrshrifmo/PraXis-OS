@@ -51,10 +51,17 @@ wcag_states:
 - offline
 - sync
 ar_eg_copy_terms:
-  business: شركتك
-  project: مهامك
+  business: شغلك
+  project: مشروعك
   tasks: خطواتك
+  company: شركتك
 default_kpis:
   deadlock_proof_required: true
   topological_sort_ms: 2.5
   zero_cycle_guarantee: true
+blocked_terms:
+- بيزنسك
+- magic
+- replace humans
+- godlike
+- sentient

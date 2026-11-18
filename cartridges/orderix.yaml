@@ -55,10 +55,17 @@ wcag_states:
 - offline
 - sync
 ar_eg_copy_terms:
-  business: مطعمك
-  project: فرعك
+  business: شغلك
+  project: مشروعك
   order: طلبك
+  company: شركتك
 default_kpis:
   vat_rate: 0.14
   service_charge: 0.12
   turnover_target_mins: 45
+blocked_terms:
+- بيزنسك
+- magic
+- replace humans
+- godlike
+- sentient

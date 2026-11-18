@@ -51,10 +51,17 @@ wcag_states:
 - offline
 - sync
 ar_eg_copy_terms:
-  business: شركتك
-  project: معرفتك
+  business: شغلك
+  project: مشروعك
   docs: ملفاتك
+  company: شركتك
 default_kpis:
   fts5_bm25_weight: 0.4
   vector_cosine_weight: 0.6
   sub_3ms_target: true
+blocked_terms:
+- بيزنسك
+- magic
+- replace humans
+- godlike
+- sentient

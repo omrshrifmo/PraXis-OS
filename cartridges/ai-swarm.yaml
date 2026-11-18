@@ -54,10 +54,17 @@ wcag_states:
 - offline
 - sync
 ar_eg_copy_terms:
-  business: مشروعك
-  project: خلية وكلائك
+  business: شغلك
+  project: مشروعك
   agents: وكلاؤك
+  company: شركتك
 default_kpis:
   target_decoupling: 95.0
   quorum_ratio: 0.67
   consensus_timeout_sec: 10.0
+blocked_terms:
+- بيزنسك
+- magic
+- replace humans
+- godlike
+- sentient

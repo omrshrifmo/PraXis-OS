@@ -64,6 +64,35 @@ class GateResult:
     evidence: dict = field(default_factory=dict)
 
 
+def sync_goal_state_completion() -> None:
+    """Read-modify-write update on ~/.gemini/config/memory/current_goal_state.json and /cache/praxis/current_goal_state.json."""
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return
+    target_files = [
+        Path.home() / ".gemini/config/memory/current_goal_state.json",
+        Path("/cache/praxis/current_goal_state.json"),
+    ]
+    for p in target_files:
+        try:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            data = {}
+            if p.exists():
+                try:
+                    data = json.loads(p.read_text(encoding="utf-8"))
+                except Exception:
+                    data = {}
+            data.update({
+                "status": "completed",
+                "gates_passed": 12,
+                "gates_total": 12,
+                "verified": True,
+                "updated_at": time.time(),
+            })
+            p.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+
+
 class ProofOfDone:
     """12-Gate autonomous quality audit engine without artificial score or RAM clamps."""
 
@@ -715,9 +744,33 @@ class ProofOfDone:
 
     def run_all_gates(self, project_root: str = DEFAULT_PROJECT_ROOT) -> list[GateResult]:
         """Run all 12 Proof-of-Done gates sequentially and return results."""
+        t0 = time.perf_counter()
         results = []
         for gate_id in sorted(self._GATE_RUNNERS.keys()):
             results.append(self.run_gate(gate_id, project_root))
+
+        passed_count = sum(1 for r in results if r.passed)
+        duration_ms = (time.perf_counter() - t0) * 1000
+
+        try:
+            import importlib
+            import resource
+
+            db_mod = importlib.import_module("praxis_os.db")
+            rss_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+            db_mod.log_telemetry_event(
+                "sentinel",
+                "run_all_gates",
+                duration_ms,
+                rss_mb,
+                details=f"{passed_count}/12 gates passed",
+            )
+        except Exception:
+            pass
+
+        if passed_count == 12 and not os.environ.get("PYTEST_CURRENT_TEST"):
+            sync_goal_state_completion()
+
         return results
 
     def generate_certificate(self, results: list[GateResult]) -> dict:

@@ -242,6 +242,20 @@ class PraxisDB:
     def conn(self) -> sqlite3.Connection:
         return self.connect()
 
+    def __enter__(self) -> sqlite3.Connection:
+        return self.conn
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+        pass
+
+    def checkpoint_wal(self) -> bool:
+        """Run WAL checkpoint on primary database and dual-sync."""
+        try:
+            self.conn.execute("PRAGMA wal_checkpoint(PASSIVE);")
+            return self.checkpoint_to_cache(force=True)
+        except Exception:
+            return False
+
     def checkpoint_to_cache(self, force: bool = False) -> bool:
         """Dual-sync: Backup primary DB to cache storage."""
         now = time.time()
@@ -402,3 +416,45 @@ def get_db() -> PraxisDB:
     if _db_instance is None:
         _db_instance = PraxisDB()
     return _db_instance
+
+
+def log_telemetry_event(
+    subsystem: str,
+    event_type: str,
+    latency_ms: float,
+    rss_mb: float,
+    details: str = "",
+) -> None:
+    """Fast, non-blocking telemetry event logger writing to both primary and cache DBs."""
+    import uuid
+    event_id = f"evt_{int(time.time() * 1000)}_{uuid.uuid4().hex[:6]}"
+    now_str = time.strftime("%Y-%m-%d %H:%M:%S")
+    now_ts = time.time()
+    payload_str = json.dumps({"subsystem": subsystem, "details": details})
+
+    db_paths = [PRIMARY_DB, CACHE_DB]
+    for p in db_paths:
+        try:
+            if not p.parent.exists():
+                p.parent.mkdir(parents=True, exist_ok=True)
+            with sqlite3.connect(str(p), timeout=0.2) as conn:
+                conn.execute(
+                    """INSERT OR IGNORE INTO telemetry_events
+                       (event_id, subsystem, latency_ms, ram_mb, status, recorded_at, event_type, payload_json, duration_ms, created_at)
+                       VALUES (?, ?, ?, ?, 'OK', ?, ?, ?, ?, ?)""",
+                    (
+                        event_id,
+                        subsystem,
+                        float(latency_ms),
+                        float(rss_mb),
+                        now_str,
+                        event_type,
+                        payload_str,
+                        float(latency_ms),
+                        now_ts,
+                    ),
+                )
+                conn.commit()
+        except Exception:
+            pass
+

@@ -48,10 +48,17 @@ wcag_states:
 - offline
 - sync
 ar_eg_copy_terms:
-  business: متجرك
-  project: منتجاتك
+  business: شغلك
+  project: مشروعك
   orders: طلباتك
+  company: شركتك
 default_kpis:
   sync_latency_ms: 350
   max_retry_attempts: 3
   conflict_resolution: local_priority
+blocked_terms:
+- بيزنسك
+- magic
+- replace humans
+- godlike
+- sentient

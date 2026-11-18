@@ -55,10 +55,17 @@ wcag_states:
 - offline
 - sync
 ar_eg_copy_terms:
-  business: مشروعك
-  project: لوحتك
+  business: شغلك
+  project: مشروعك
   peers: زملائك
+  company: شركتك
 default_kpis:
   crdt_convergence_ms: 45
   max_peers_per_room: 32
   canvas_fps: 60
+blocked_terms:
+- بيزنسك
+- magic
+- replace humans
+- godlike
+- sentient

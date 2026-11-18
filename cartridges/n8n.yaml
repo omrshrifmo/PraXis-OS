@@ -54,9 +54,16 @@ wcag_states:
 - sync
 ar_eg_copy_terms:
   business: شغلك
-  project: سير عملك
+  project: مشروعك
   nodes: عقدك
+  company: شركتك
 default_kpis:
   max_parallel_runs: 8
   timeout_seconds: 60
   retry_on_failure: true
+blocked_terms:
+- بيزنسك
+- magic
+- replace humans
+- godlike
+- sentient

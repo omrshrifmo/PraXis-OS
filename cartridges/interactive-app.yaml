@@ -47,10 +47,17 @@ wcag_states:
 - offline
 - sync
 ar_eg_copy_terms:
-  business: مشروعك
-  project: تطبيقك
+  business: شغلك
+  project: مشروعك
   app: نظامك
+  company: شركتك
 default_kpis:
   max_payload_bytes: 102400
   min_contrast_ratio: 4.5
   keyboard_navigable: true
+blocked_terms:
+- بيزنسك
+- magic
+- replace humans
+- godlike
+- sentient

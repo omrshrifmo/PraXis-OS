@@ -615,7 +615,7 @@ def tool_github_gitlab_ci(params: dict) -> dict:
 
 
 def tool_ship(params: dict) -> dict:
-    version = params.get("version", "2.2.0")
+    version = params.get("version", "2.3.0")
     dry_run = params.get("dry_run", False)
     preset = params.get("preset", "all")
     from praxis_os.ship_pipeline import run_ship_pipeline

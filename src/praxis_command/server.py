@@ -37,7 +37,7 @@ ASSETS_ROOT = PRAXIS_ROOT / "assets"
 TLS_CERT = Path("/cache/praxis/tls/praxis.pem")
 TLS_KEY = Path("/cache/praxis/tls/praxis.key")
 START_TIME = time.time()
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 
 # Add src to sys.path
 sys_path_src = PRAXIS_ROOT / "src"

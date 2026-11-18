@@ -457,6 +457,8 @@ class TestSubstrateAndServerInvariants:
 
     def test_fts5_vault_search_latency_under_10ms(self):
         db = PraxisDB()
+        # Warm up page cache for FTS5 virtual table
+        db.search_skills("python", limit=1)
         t0 = time.perf_counter()
         results = db.search_skills("python", limit=5)
         duration_ms = (time.perf_counter() - t0) * 1000

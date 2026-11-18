@@ -21,7 +21,7 @@ sys_path_src = PRAXIS_HOME / "src"
 if str(sys_path_src) not in sys.path:
     sys.path.insert(0, str(sys_path_src))
 
-from praxis_os.db import PraxisDB
+from praxis_os.db import PraxisDB  # noqa: E402
 
 
 def get_health(db: PraxisDB) -> dict:

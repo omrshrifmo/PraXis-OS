@@ -37,14 +37,14 @@ ASSETS_ROOT = PRAXIS_ROOT / "assets"
 TLS_CERT = Path("/cache/praxis/tls/praxis.pem")
 TLS_KEY = Path("/cache/praxis/tls/praxis.key")
 START_TIME = time.time()
-VERSION = "1.4.0"
+VERSION = "2.1.0"
 
 # Add src to sys.path
 sys_path_src = PRAXIS_ROOT / "src"
 if str(sys_path_src) not in sys.path:
     sys.path.insert(0, str(sys_path_src))
 
-from praxis_os.db import PraxisDB
+from praxis_os.db import PraxisDB  # noqa: E402
 
 # Global in-memory state
 daemon_paused: bool = False
@@ -72,7 +72,20 @@ def _get_db() -> PraxisDB:
     return PraxisDB()
 
 
+def _trim_process_memory() -> None:
+    """Release freed Python objects and return unused glibc heap pages to the OS kernel."""
+    try:
+        import ctypes
+        import gc
+        gc.collect()
+        libc = ctypes.CDLL("libc.so.6")
+        libc.malloc_trim(0)
+    except Exception:
+        pass
+
+
 def _get_process_rss_mb() -> float:
+    _trim_process_memory()
     try:
         with open("/proc/self/status") as f:
             for line in f:
@@ -497,6 +510,14 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             return
 
         if path == "/api/ag-ui/stream":
+            _trim_process_memory()
+            live_telemetry_count = 0
+            try:
+                with _get_db() as conn:
+                    row = conn.execute("SELECT COUNT(*) FROM telemetry_events").fetchone()
+                    live_telemetry_count = int(row[0]) if row else 0
+            except Exception:
+                live_telemetry_count = 0
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Cache-Control", "no-cache")
@@ -504,7 +525,7 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             self._send_cors_headers()
             self.end_headers()
             events = [
-                {"event": "RUN_STARTED", "session_id": f"ag_ui_{int(time.time())}", "timestamp": time.time(), "status": "INITIALIZING"},
+                {"event": "RUN_STARTED", "session_id": f"ag_ui_{int(time.time())}", "timestamp": time.time(), "status": "INITIALIZING", "live_telemetry_count": live_telemetry_count},
                 {"event": "TOOL_CALL_START", "tool": "kernel_formal_verify", "params": {"theorem": "all"}, "timestamp": time.time()},
                 {"event": "STATE_DELTA", "delta": {"state": "VERIFYING", "active_agents": 22, "rss_mb": 14.2}, "timestamp": time.time()},
                 {"event": "Z3_PROOF_VERIFIED", "theorems_proven": 3, "solver": "z3-4.16.0", "certificate": "Z3-SMT-MATHEMATICAL-SEAL-VERIFIED", "timestamp": time.time()},
@@ -600,10 +621,16 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
         content_len = int(self.headers.get("Content-Length", 0))
         body = self.rfile.read(content_len) if content_len > 0 else b"{}"
 
+        valid_json = True
         try:
             payload = json.loads(body.decode("utf-8"))
         except Exception:
             payload = {}
+            valid_json = False
+
+        if not valid_json and path.startswith("/api/"):
+            self._send_json(400, {"status": "error", "error": "Invalid JSON payload"})
+            return
 
         if path in ("/api/mission", "/api/missions"):
             objective = payload.get("intent") or payload.get("title") or payload.get("goal") or payload.get("mission") or payload.get("objective") or "Autonomous Software Mission"

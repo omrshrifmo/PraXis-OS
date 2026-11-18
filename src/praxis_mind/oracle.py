@@ -11,9 +11,41 @@ import ast
 import math
 from typing import Any
 
+_SCIPY_AVAILABLE = False
+_ORTOOLS_AVAILABLE = False
+_LIGHTGBM_AVAILABLE = False
+
+try:
+    import scipy  # type: ignore # noqa: F401
+    _SCIPY_AVAILABLE = True
+except Exception:
+    pass
+
+try:
+    import ortools  # type: ignore # noqa: F401
+    _ORTOOLS_AVAILABLE = True
+except Exception:
+    pass
+
+try:
+    import lightgbm  # type: ignore # noqa: F401
+    _LIGHTGBM_AVAILABLE = True
+except Exception:
+    pass
+
 
 class MLOracle:
     """Zero-token local machine learning and constraint solving engine."""
+
+    @classmethod
+    def get_capabilities(cls) -> dict[str, bool]:
+        """Return availability of optional scientific/solver backends."""
+        return {
+            "scipy": _SCIPY_AVAILABLE,
+            "ortools": _ORTOOLS_AVAILABLE,
+            "lightgbm": _LIGHTGBM_AVAILABLE,
+            "pure_python_fallback": True,
+        }
 
     # ── (a) Constraint-Satisfaction Fleet Allocation Solver ───────────────────
 

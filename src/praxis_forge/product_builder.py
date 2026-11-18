@@ -287,7 +287,7 @@ Endpoints: index.html, app.py
 
     def _get_domain_spec_scenarios(self, domain: str, title: str) -> str:
         if domain == "orderix":
-            return f"""### Scenario 1: Table Bill Splitting
+            return """### Scenario 1: Table Bill Splitting
 - **Given** an open order with items, 14% VAT, and 12% service charge
 - **When** bill is split across N guests
 - **Then** per-guest amounts sum exactly to grand total without rounding drift.
@@ -297,7 +297,7 @@ Endpoints: index.html, app.py
 - **When** tax calculation executes
 - **Then** tax is calculated on net amount after discount."""
         if domain == "awanon":
-            return f"""### Scenario 1: ROAS & CAC Computation
+            return """### Scenario 1: ROAS & CAC Computation
 - **Given** advertising spend, impression volume, and deal revenue
 - **When** ROAS is computed
 - **Then** ROAS equals Total Revenue divided by Ad Spend.
@@ -307,7 +307,7 @@ Endpoints: index.html, app.py
 - **When** conversion percentages are evaluated
 - **Then** stage drop-off rates are computed monotonically."""
         if domain == "flocafe":
-            return f"""### Scenario 1: Depletion Projection
+            return """### Scenario 1: Depletion Projection
 - **Given** bean inventory batches and daily consumption in kg
 - **When** forecast runs
 - **Then** remaining days until stockout are calculated deterministically.
@@ -317,7 +317,7 @@ Endpoints: index.html, app.py
 - **When** inventory check evaluates
 - **Then** reorder alert flag is asserted."""
         if domain == "walify":
-            return f"""### Scenario 1: Double-Entry Conservation
+            return """### Scenario 1: Double-Entry Conservation
 - **Given** account transfer from debit account to credit account
 - **When** transaction posts
 - **Then** sum of debits equals sum of credits with zero ledger drift.
@@ -327,7 +327,7 @@ Endpoints: index.html, app.py
 - **When** validation executes
 - **Then** transfer is rejected safely."""
         if domain == "odoo":
-            return f"""### Scenario 1: Egyptian Income Tax Brackets
+            return """### Scenario 1: Egyptian Income Tax Brackets
 - **Given** employee gross salary under Egyptian Tax Law 30/2023
 - **When** payroll calculation runs
 - **Then** personal exemption and tiered bracket taxes are computed.

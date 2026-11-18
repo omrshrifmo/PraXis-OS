@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 PRAXIS_ROOT = Path(__file__).parent.parent.parent
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 
 
 # ─── Tool registry ────────────────────────────────────────────────────────────
@@ -440,7 +440,7 @@ assert len(TOOLS) == 76, f"Expected 76 tools, got {len(TOOLS)}"
 
 # ─── Tool implementations ─────────────────────────────────────────────────────
 
-import praxis_os.tool_implementations as ti
+import praxis_os.tool_implementations as ti  # noqa: E402
 
 
 def _run_tool(name: str, params: dict) -> Any:

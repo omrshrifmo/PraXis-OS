@@ -1,7 +1,4 @@
-"""PraXis Mind — Hybrid FTS5 + Dense Vector Semantic Memory Vault.
-Combines SQLite FTS5 BM25 textual ranking with deterministic character n-gram
-TF-IDF dense vector embeddings in pure Python/NumPy for <3ms offline hybrid retrieval.
-"""
+"""PraXis Mind – Hybrid FTS5 + ONNX FastEmbed / N-Gram Vector Knowledge Vault."""
 from __future__ import annotations
 
 import math
@@ -10,116 +7,145 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-DB_PATH = Path(os.environ.get("PRAXIS_DB", "/cache/praxis/praxis_os.db"))
+DB_PATH = Path(os.environ.get("PRAXIS_DB", str(Path.home() / ".gemini/config/memory/praxis_os.db")))
 EMBED_DIM = 128
+
+_ONNX_EMBEDDER: Any = None
+_ONNX_CHECKED = False
+
+
+def _get_onnx_embedder() -> Any:
+    """Lazy-load ONNX TextEmbedding (BAAI/bge-small-en-v1.5) if fastembed is installed."""
+    global _ONNX_EMBEDDER, _ONNX_CHECKED
+    if _ONNX_CHECKED:
+        return _ONNX_EMBEDDER
+    _ONNX_CHECKED = True
+    try:
+        from fastembed import TextEmbedding  # type: ignore
+
+        _ONNX_EMBEDDER = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
+    except Exception:
+        _ONNX_EMBEDDER = None
+    return _ONNX_EMBEDDER
 
 
 def _hash_ngram_vector(text: str, dim: int = EMBED_DIM) -> list[float]:
-    """Compute normalized dense vector embedding via deterministic character n-grams."""
-    vec = [0.0] * dim
+    """Compute L2-normalized character 3/4-gram dense vector when ONNX is offline."""
     clean = text.lower().strip()
+    vec = [0.0] * dim
     if not clean:
         return vec
-
-    # Extract 3-grams and 4-grams
-    ngrams = [clean[i:i + 3] for i in range(len(clean) - 2)] + [clean[i:i + 4] for i in range(len(clean) - 3)]
-    if not ngrams:
-        ngrams = [clean]
-
-    for ng in ngrams:
-        h = hash(ng) % dim
-        vec[h] += 1.0
-
-    # L2 normalize
-    norm = math.sqrt(sum(x * x for x in vec))
-    if norm > 1e-9:
-        vec = [x / norm for x in vec]
-    return vec
+    grams = [clean[i : i + 3] for i in range(max(1, len(clean) - 2))] + [
+        clean[i : i + 4] for i in range(max(1, len(clean) - 3))
+    ]
+    for g in grams:
+        idx = hash(g) % dim
+        vec[idx] += 1.0
+    norm = math.sqrt(sum(x * x for x in vec)) or 1.0
+    return [x / norm for x in vec]
 
 
-def _cosine_similarity(v1: list[float], v2: list[float]) -> float:
-    """Compute cosine similarity between two normalized vectors."""
-    if not v1 or not v2 or len(v1) != len(v2):
-        return 0.0
-    return sum(a * b for a, b in zip(v1, v2))
+def _embed_text(text: str, dim: int = EMBED_DIM) -> list[float]:
+    """Embed text using ONNX fastembed if available, else deterministic n-gram hashing."""
+    embedder = _get_onnx_embedder()
+    if embedder is not None:
+        try:
+            emb = next(iter(embedder.embed([text])))
+            vals = [float(x) for x in emb]
+            return vals
+        except Exception:
+            pass
+    return _hash_ngram_vector(text, dim=dim)
+
+
+def _cosine_similarity(a: list[float], b: list[float]) -> float:
+    """Compute cosine similarity between two equal-length vectors."""
+    if len(a) != len(b):
+        m = min(len(a), len(b))
+        a, b = a[:m], b[:m]
+    return sum(x * y for x, y in zip(a, b))
 
 
 class KnowledgeVault:
-    """Hybrid FTS5 and semantic retrieval engine."""
+    """Hybrid BM25 FTS5 + ONNX/Vector reranking vault for <3ms skill & KB retrieval."""
 
-    def __init__(self, db_path: Path | str | None = None):
-        self.db_path = Path(db_path or DB_PATH)
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+    def __init__(self, db_path: Path | None = None) -> None:
+        """Initialize the KnowledgeVault with primary or fallback SQLite WAL database."""
+        self.db_path = Path(db_path) if db_path else DB_PATH
 
     def _get_connection(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(str(self.db_path))
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(str(self.db_path), timeout=5.0)
         conn.row_factory = sqlite3.Row
         return conn
 
     def search_skills(self, query: str, limit: int = 10) -> list[dict[str, Any]]:
-        """Hybrid search combining SQLite FTS5 BM25 with local vector cosine similarity."""
-        results: list[dict[str, Any]] = []
-        conn = self._get_connection()
-        query_vec = _hash_ngram_vector(query)
+        """Perform hybrid FTS5 BM25 + vector cosine reranking over skills and KB docs."""
+        candidates: list[dict[str, Any]] = []
+        clean_q = query.strip()
+        if not clean_q:
+            return []
 
-        # 1. Query FTS5 table
         try:
-            cur = conn.execute(
-                """SELECT name, category, description, tags, 1.0 AS bm25_rank
-                   FROM vault_skills_fts
-                   WHERE vault_skills_fts MATCH ?
-                   LIMIT 50""",
-                (query,),
-            )
-            for row in cur.fetchall():
-                results.append({
-                    "title": row["name"],
-                    "category": row["category"],
-                    "description": row["description"] or "",
-                    "tags": row["tags"] or "",
-                    "source": "vault_skills_fts",
-                    "bm25_score": 1.0,
-                })
+            conn = self._get_connection()
+            try:
+                rows = conn.execute(
+                    "SELECT name, category, description, tags FROM vault_skills_fts WHERE vault_skills_fts MATCH ? LIMIT 50",
+                    (clean_q,),
+                ).fetchall()
+                for r in rows:
+                    candidates.append(
+                        {
+                            "title": r["name"],
+                            "category": r["category"],
+                            "description": r["description"],
+                            "tags": r["tags"],
+                            "source": "vault_skills_fts",
+                            "bm25_score": 1.0,
+                        }
+                    )
+            except Exception:
+                pass
+
+            if len(candidates) < limit:
+                try:
+                    like_q = f"%{clean_q}%"
+                    rows = conn.execute(
+                        "SELECT title, category, content, tags FROM knowledge_base_docs WHERE title LIKE ? OR content LIKE ? LIMIT 50",
+                        (like_q, like_q),
+                    ).fetchall()
+                    for r in rows:
+                        candidates.append(
+                            {
+                                "title": r["title"],
+                                "category": r["category"] or "knowledge_base",
+                                "description": str(r["content"] or "")[:300],
+                                "tags": r["tags"] or "",
+                                "source": "knowledge_base_docs",
+                                "bm25_score": 0.8,
+                            }
+                        )
+                except Exception:
+                    pass
+            conn.close()
         except Exception:
             pass
 
-        # 2. Query knowledge_base_docs table
-        try:
-            cur = conn.execute(
-                """SELECT title, content, tags FROM knowledge_base_docs
-                   WHERE title LIKE ? OR content LIKE ?
-                   LIMIT 50""",
-                (f"%{query}%", f"%{query}%"),
+        q_vec = _embed_text(clean_q)
+        scored: list[dict[str, Any]] = []
+        for item in candidates:
+            doc_text = f"{item['title']} {item['description']} {item['tags']}"
+            doc_vec = _embed_text(doc_text)
+            sim = max(0.0, _cosine_similarity(q_vec, doc_vec))
+            hybrid = round(0.4 * float(item["bm25_score"]) + 0.6 * sim, 4)
+            scored.append(
+                {
+                    **item,
+                    "vector_similarity": round(sim, 4),
+                    "hybrid_score": hybrid,
+                    "score": hybrid,
+                }
             )
-            for row in cur.fetchall():
-                results.append({
-                    "title": row["title"],
-                    "category": "knowledge_base",
-                    "description": (row["content"] or "")[:300],
-                    "tags": row["tags"] or "",
-                    "source": "knowledge_base_docs",
-                    "bm25_score": 0.8,
-                })
-        except Exception:
-            pass
 
-        conn.close()
-
-        # 3. Vector cosine reranking
-        scored = []
-        for r in results:
-            text_to_embed = f"{r.get('title', '')} {r.get('description', '')} {r.get('tags', '')}"
-            doc_vec = _hash_ngram_vector(text_to_embed)
-            sim = _cosine_similarity(query_vec, doc_vec)
-            hybrid_score = round(0.4 * r.get("bm25_score", 0.5) + 0.6 * sim, 4)
-            scored.append({
-                **r,
-                "vector_similarity": round(sim, 4),
-                "hybrid_score": hybrid_score,
-                "score": hybrid_score,
-            })
-
-        # Sort by hybrid score descending
         scored.sort(key=lambda x: x["hybrid_score"], reverse=True)
-        final_results = scored[:limit]
-        return final_results
+        return scored[:limit]

@@ -3,6 +3,7 @@ Safely integrates PraXis OS into Zed, Gemini, Fish shell, and Hyprland
 with automatic backups (*.bak) and zero disruption to existing user configurations.
 """
 from __future__ import annotations
+
 import json
 import os
 import shutil

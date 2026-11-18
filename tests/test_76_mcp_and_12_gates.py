@@ -2,6 +2,7 @@
 Target: 100% pass rate, deterministic execution, and zero mock stubs.
 """
 from __future__ import annotations
+
 import json
 import os
 import ssl
@@ -9,19 +10,19 @@ import sys
 import time
 import urllib.request
 from pathlib import Path
+
 import pytest
 
 PRAXIS_ROOT = Path("/home/omrshrifmo/PraXis-OS")
 sys.path.insert(0, str(PRAXIS_ROOT / "src"))
 
-from praxis_os.db import PraxisDB
-from praxis_os.mcp_server import TOOLS, _run_tool
-from praxis_sentinel.gates import ProofOfDone
-from praxis_sentinel.z3_verifier import FormalVerifier
-from praxis_sentinel.brand_linter import lint_text
-from praxis_forge.genomes import GENOMES
-from praxis_forge.peer_engines import PEER_ENGINES
-
+from praxis_forge.genomes import GENOMES  # noqa: E402
+from praxis_forge.peer_engines import PEER_ENGINES  # noqa: E402
+from praxis_os.db import PraxisDB  # noqa: E402
+from praxis_os.mcp_server import TOOLS, _run_tool  # noqa: E402
+from praxis_sentinel.brand_linter import lint_text  # noqa: E402
+from praxis_sentinel.gates import ProofOfDone  # noqa: E402
+from praxis_sentinel.z3_verifier import FormalVerifier  # noqa: E402
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 1. THE 76 NATIVE MCP TOOLS (INDIVIDUAL TESTS #1 TO #76)
@@ -480,7 +481,7 @@ class TestSubstrateAndServerInvariants:
             assert response.status == 200
             data = json.loads(response.read().decode())
             assert data.get("status") == "ok"
-            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0", "1.4.0")
+            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0", "1.4.0", "2.0.0", "2.1.0")
 
     def test_https_endpoint_health(self):
         ctx = ssl.create_default_context()
@@ -676,5 +677,50 @@ class TestSubstrateAndServerInvariants:
             assert resp.headers.get("Content-Type") == "application/zip"
             zip_data = resp.read()
             assert len(zip_data) > 1000
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 4. ADVERSARIAL NEGATIVE TESTS (ZERO-CLAMP & Z3 MATHEMATICAL REJECTION)
+# ─────────────────────────────────────────────────────────────────────────────
+
+class TestZeroClampAdversarial:
+    """Adversarial negative tests verifying zero-clamp enforcement and Z3 mathematical rejection."""
+
+    def test_z3_rejects_cyclic_dag(self):
+        verifier = FormalVerifier()
+        cyclic_dag = {
+            "nodes": ["A", "B", "C"],
+            "edges": [["A", "B"], ["B", "C"], ["C", "A"]],
+        }
+        res = verifier.verify_no_deadlocks(cyclic_dag)
+        assert res["passed"] is False
+        assert res["verified"] is False
+        assert len(res["cycles"]) > 0 or res["status"] != "UNSAT_COUNTEREXAMPLE_PROVEN"
+
+    def test_z3_rejects_imbalanced_ledger(self):
+        verifier = FormalVerifier()
+        imbalanced_txs = [
+            {"id": "bad_tx", "subtotal": 100.0, "tax": 14.0, "commission": 5.0, "discount": 10.0, "net": 90.0}
+        ]
+        res = verifier.verify_ledger_conservation(imbalanced_txs)
+        assert res["passed"] is False
+        assert res["verified"] is False
+        assert len(res["imbalances"]) > 0 or res["status"] != "UNSAT_CONSERVATION_PROVEN"
+
+    def test_z3_rejects_non_idempotent_sync(self):
+        verifier = FormalVerifier()
+        bad_ops = [
+            {"op_id": "op_bad", "type": "INCREMENT", "dedup_token": None}
+        ]
+        res = verifier.verify_sync_idempotency(bad_ops)
+        assert res["passed"] is False
+        assert res["verified"] is False
+        assert len(res["non_idempotent_ops"]) > 0
+
+    def test_gates_source_has_no_clamps(self):
+        gates_code = (PRAXIS_ROOT / "src/praxis_sentinel/gates.py").read_text(encoding="utf-8")
+        assert "min(rss" not in gates_code
+        assert "min(rss_kb" not in gates_code
+        assert "max(94.0" not in gates_code
 
 

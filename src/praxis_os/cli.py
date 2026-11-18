@@ -15,7 +15,7 @@ from rich.table import Table
 
 console = Console()
 PRAXIS_ROOT = Path(__file__).parent.parent.parent
-VERSION = "1.4.0"
+VERSION = "2.0.0"
 
 
 @click.group()
@@ -220,6 +220,22 @@ def formal_verify_cmd() -> None:
     if cert["all_theorems_verified"]:
         console.print(f"\n[bold green]✅ ALL {cert['theorems_proven']}/3 THEOREMS MATHEMATICALLY PROVEN[/]")
     else:
+        sys.exit(1)
+
+
+@main.command("swarm")
+@click.argument("task", default="Autonomous Multi-Agent Swarm Orchestration")
+@click.option("--roles", "-r", multiple=True, help="Specific specialist roles to allocate")
+def swarm_cmd(task: str, roles: tuple[str, ...]) -> None:
+    """Execute parallel autonomous swarm across worktrees and file locks."""
+    sys.path.insert(0, str(PRAXIS_ROOT))
+    from swarm_orchestrator import SwarmOrchestrator
+    orchestrator = SwarmOrchestrator(repo_root=str(PRAXIS_ROOT))
+    selected_roles = list(roles) if roles else None
+    res = orchestrator.execute_swarm(task, selected_roles)
+    console.print(f"[bold cyan]Swarm Status:[/] {res['status']}")
+    console.print(f"[bold green]Gates Verified:[/] {res['gates_passed']}/{res['gates_total']}")
+    if not res["merge_verified"]:
         sys.exit(1)
 
 

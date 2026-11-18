@@ -9,14 +9,13 @@ from typing import Any
 from praxis_forge.builders import build_ape, build_wasm, build_zig
 from praxis_forge.product_builder import ProductSynthesizer
 from praxis_mind.router import BifrostRouter
-from praxis_os.db import PraxisDB
 
 
 def build_product(
     mission_id: str,
     objective: str,
     preset: str | None = None,
-    db: PraxisDB | None = None,
+    db: Any = None,
 ) -> dict[str, Any]:
     """Autonomous product synthesis entry point."""
     synthesizer = ProductSynthesizer(db=db)

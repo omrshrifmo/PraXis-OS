@@ -12,6 +12,7 @@ Restart=on-failure
 RestartSec=5
 Environment=PRAXIS_PORT=8420
 Environment=PRAXIS_HOST=127.0.0.1
+Environment=MALLOC_ARENA_MAX=2
 MemoryMax=64M
 IOSchedulingClass=best-effort
 IOSchedulingPriority=5

@@ -305,7 +305,7 @@ const SOPS = [
   {id: "SOP-06", title: "HMAC Webhook Monetization Verification", gate: "Gate 10", steps: ["Extract timestamp and signature header", "Compute SHA256 HMAC over raw body", "Validate constant-time comparison", "Provision cryptographic license key"]},
   {id: "SOP-07", title: "Supply Chain & Secret Hygiene", gate: "Gate 8", steps: ["Run gitleaks across entire git tree", "Scan AST for unpinned dependencies", "Audit transitive license compliance", "Verify zero plaintext keys"]},
   {id: "SOP-08", title: "Btrfs Subvolume Snapshot Seal", gate: "Gate 9", steps: ["Create read-only btrfs subvolume in /cache/praxis", "Generate SHA256 evidence tree hash", "Log snapshot metadata to evidence_store", "Verify atomic rollback capability"]},
-  {id: "SOP-09", title: "Brand Voice & Egyptian Dialect Linter", gate: "Gate 3", steps: ["Scan all documentation for banned hype words", "Verify Egyptian Arabic dialect vocabulary (شغلك، مشروعك، شركتك)", "Block forbidden terms (بيزنسك)", "Enforce WCAG 2.1 AA token hierarchy"]},
+  {id: "SOP-09", title: "Brand Voice & Egyptian Dialect Linter", gate: "Gate 3", steps: ["Scan all documentation for banned hype words", "Verify Egyptian Arabic dialect vocabulary (شغلك، مشروعك، شركتك)", "Block unapproved terms", "Enforce WCAG 2.1 AA token hierarchy"]},
   {id: "SOP-10", title: "60-Second Buyer Value Onboarding", gate: "Gate 12", steps: ["Launch localhost control cockpit", "Execute instant 1-click status validation", "Verify zero-friction setup without login", "Display machine-verifiable proof certificate"]}
 ];
 

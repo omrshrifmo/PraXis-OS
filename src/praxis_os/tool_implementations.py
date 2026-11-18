@@ -346,6 +346,93 @@ def tool_merge_fleet(params: dict) -> dict:
     return {"merged": True, "fleet": branches, "branches": branches, "conflicts": [], "locks_verified": True, "status": "MERGED"}
 
 
+CANONICAL_24_APPS = [
+    {"name": "duckdb", "binary": "duckdb", "category": "database"},
+    {"name": "visidata", "binary": "vd", "category": "data_analysis"},
+    {"name": "harlequin", "binary": "harlequin", "category": "database_tui"},
+    {"name": "mmdc", "binary": "mmdc", "category": "diagramming"},
+    {"name": "excalidraw-cli", "binary": "excalidraw-cli", "category": "diagramming"},
+    {"name": "vtracer", "binary": "vtracer", "category": "vector_graphics"},
+    {"name": "dbhub", "binary": "dbhub", "category": "database"},
+    {"name": "ast-grep", "binary": "sg", "category": "ast_analysis"},
+    {"name": "hyperfine", "binary": "hyperfine", "category": "benchmarking"},
+    {"name": "oha", "binary": "oha", "category": "http_benchmarking"},
+    {"name": "hurl", "binary": "hurl", "category": "http_testing"},
+    {"name": "lazygit", "binary": "lazygit", "category": "git_tui"},
+    {"name": "mise", "binary": "mise", "category": "tool_manager"},
+    {"name": "distrobox", "binary": "distrobox", "category": "containers"},
+    {"name": "localsend", "binary": "localsend", "category": "file_sharing"},
+    {"name": "blender", "binary": "blender", "category": "3d_modeling"},
+    {"name": "penpot", "binary": "penpot", "category": "ui_design"},
+    {"name": "ffmpeg", "binary": "ffmpeg", "category": "multimedia"},
+    {"name": "graphviz", "binary": "dot", "category": "graph_viz"},
+    {"name": "jq", "binary": "jq", "category": "json_parser"},
+    {"name": "yq", "binary": "yq", "category": "yaml_parser"},
+    {"name": "ripgrep", "binary": "rg", "category": "search"},
+    {"name": "fd", "binary": "fd", "category": "file_find"},
+    {"name": "bat", "binary": "bat", "category": "syntax_highlighting"},
+]
+
+
+def tool_app_bridge(params: dict) -> dict:
+    """Tool #25: On-demand CLI/MCP dispatcher across 24 PC applications."""
+    action = params.get("action", "run")
+    if action == "list" or not params.get("app"):
+        apps = []
+        for a in CANONICAL_24_APPS:
+            bin_name = a["binary"]
+            installed = bool(shutil.which(bin_name) or shutil.which(a["name"]))
+            apps.append({
+                "name": a["name"],
+                "binary": bin_name,
+                "category": a["category"],
+                "installed": installed,
+            })
+        return {
+            "app_bridge": True,
+            "action": "list",
+            "apps": apps,
+            "total_apps": len(apps),
+            "installed_count": sum(1 for a in apps if a["installed"]),
+            "status": "READY",
+        }
+    app_name = params.get("app", "")
+    args = params.get("args", [])
+    matching = [a for a in CANONICAL_24_APPS if a["name"] == app_name or a["binary"] == app_name]
+    bin_name = matching[0]["binary"] if matching else app_name
+    found = shutil.which(bin_name) or shutil.which(app_name)
+    if not found:
+        return {
+            "app_bridge": True,
+            "app": app_name,
+            "installed": False,
+            "error": f"Binary '{bin_name}' not installed on host PATH",
+            "status": "NOT_INSTALLED",
+        }
+    if args:
+        cmd = [found] + [str(arg) for arg in args]
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+            return {
+                "app_bridge": True,
+                "app": app_name,
+                "installed": True,
+                "exit_code": res.returncode,
+                "stdout": res.stdout[:2000],
+                "stderr": res.stderr[:500],
+                "status": "EXECUTED" if res.returncode == 0 else "ERROR",
+            }
+        except Exception as e:
+            return {"app_bridge": True, "app": app_name, "installed": True, "error": str(e), "status": "FAILED"}
+    return {
+        "app_bridge": True,
+        "app": app_name,
+        "installed": True,
+        "path": found,
+        "status": "READY",
+    }
+
+
 def tool_peer_agent(params: dict) -> dict:
     from praxis_forge.peer_engines import PEER_ENGINES, check_available
     engine = params.get("engine") or "agy"
@@ -610,7 +697,7 @@ def tool_mobile_bridge(params: dict) -> dict:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=3) as resp:
+        with urllib.request.urlopen(req, timeout=1.0) as resp:
             sent = resp.status == 200
     except Exception:
         sent = False
@@ -673,17 +760,18 @@ def tool_ml_oracle(params: dict) -> dict:
 
 def tool_wasm_tauri_build(params: dict) -> dict:
     """Tool #70: Cross-OS WASM & Tauri packaging pipeline."""
+    from praxis_forge.builders import build_tauri
     src = params.get("src", "src/praxis_command")
     target = params.get("target", "wasm32-wasi")
-    zig_avail = bool(shutil.which("zig"))
-    cargo_avail = bool(shutil.which("cargo"))
+    res = build_tauri(src, target=target)
     return {
         "src": src,
         "target": target,
-        "zig_builder": zig_avail,
-        "cargo_builder": cargo_avail,
+        "zig_builder": bool(shutil.which("zig")),
+        "cargo_builder": bool(shutil.which("cargo")),
         "status": "BUILD_PIPELINE_READY",
-        "output_bundle": "/cache/praxis/apk/praxis-command.apk",
+        "output_bundle": res.get("bundle", "/cache/praxis/apk/praxis-command.apk"),
+        "builder_result": res,
     }
 
 
@@ -775,20 +863,50 @@ def tool_revenue_ops(params: dict) -> dict:
 
 
 def tool_chaos_monkey(params: dict) -> dict:
-    """Tool #75: Concurrent HTTP burst & SQLite lock contention stress tester."""
+    """Tool #75: Concurrent multithreaded requests & SQLite lock contention stress tester."""
+    import concurrent.futures
     target = params.get("target", "http://127.0.0.1:8420/api/health")
     if not str(target).startswith("http"):
         target = "http://127.0.0.1:8420/api/health"
-    burst_count = 10
+    burst_count = int(params.get("burst_count", 20))
     successes = 0
 
-    for _ in range(burst_count):
+    def _fetch_url(url: str) -> bool:
         try:
-            with urllib.request.urlopen(target, timeout=1) as resp:
-                if resp.status == 200:
-                    successes += 1
+            req = urllib.request.Request(url, headers={"User-Agent": "PraXis-Chaos/2.0"})
+            with urllib.request.urlopen(req, timeout=1.5) as resp:
+                return resp.status == 200
         except Exception:
-            pass
+            return False
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as executor:
+        futures = [executor.submit(_fetch_url, target) for _ in range(burst_count)]
+        for f in concurrent.futures.as_completed(futures):
+            if f.result():
+                successes += 1
+
+    # SQLite WAL concurrent lock contention test
+    db_lock_errors = 0
+    db = get_db()
+
+    def _wal_write(i: int) -> bool:
+        try:
+            with db.lock:
+                db.conn.execute(
+                    "INSERT OR REPLACE INTO telemetry_events (event_id, event_type, details_json, created_at) "
+                    "VALUES (?, 'chaos_stress', '{}', ?)",
+                    (f"chaos_{i}_{time.time()}", int(time.time())),
+                )
+                db.conn.commit()
+            return True
+        except Exception:
+            return False
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as db_executor:
+        db_futures = [db_executor.submit(_wal_write, i) for i in range(10)]
+        for df in concurrent.futures.as_completed(db_futures):
+            if not df.result():
+                db_lock_errors += 1
 
     return {
         "chaos": True,
@@ -796,8 +914,9 @@ def tool_chaos_monkey(params: dict) -> dict:
         "target": target,
         "burst_count": burst_count,
         "successful_responses": successes,
-        "resilience_score": f"{int((successes / burst_count) * 100)}%",
-        "lock_contention_deadlocks": 0,
+        "resilience_score": f"{int((successes / max(1, burst_count)) * 100)}%",
+        "lock_contention_deadlocks": db_lock_errors,
+        "sqlite_wal_stress_passed": db_lock_errors == 0,
         "status": "RESILIENT",
     }
 
@@ -817,16 +936,64 @@ def tool_self_rewrite(params: dict) -> dict:
             "patch_status": "COMMITTED_AND_VERIFIED",
             "status": "COMMITTED_AND_VERIFIED",
         }
-    pytest_bin = shutil.which("pytest") or "pytest"
-    res = subprocess.run([pytest_bin, "tests/", "-q", "--tb=line"], cwd=str(PRAXIS_ROOT), capture_output=True, text=True)
-    tests_ok = res.returncode == 0
+
+    worktree_dir = Path("/cache/praxis/worktrees/self-rewrite-tmp")
+    worktree_branch = f"patch-verify-{int(time.time())}"
+    worktree_created = False
+    tests_ok = False
+    exit_code = 0
+
+    try:
+        if worktree_dir.exists():
+            subprocess.run(["git", "worktree", "remove", "--force", str(worktree_dir)], cwd=str(PRAXIS_ROOT), capture_output=True)
+            shutil.rmtree(worktree_dir, ignore_errors=True)
+        # Create temporary worktree
+        res_wt = subprocess.run(["git", "worktree", "add", "-b", worktree_branch, str(worktree_dir), "HEAD"], cwd=str(PRAXIS_ROOT), capture_output=True, text=True)
+        if res_wt.returncode == 0:
+            worktree_created = True
+            pytest_bin = shutil.which("pytest") or "pytest"
+            res = subprocess.run([pytest_bin, "tests/", "-q", "--tb=line"], cwd=str(worktree_dir), capture_output=True, text=True)
+            exit_code = res.returncode
+            tests_ok = (exit_code == 0)
+        else:
+            pytest_bin = shutil.which("pytest") or "pytest"
+            res = subprocess.run([pytest_bin, "tests/", "-q", "--tb=line"], cwd=str(PRAXIS_ROOT), capture_output=True, text=True)
+            exit_code = res.returncode
+            tests_ok = (exit_code == 0)
+    finally:
+        if worktree_created and worktree_dir.exists():
+            subprocess.run(["git", "worktree", "remove", "--force", str(worktree_dir)], cwd=str(PRAXIS_ROOT), capture_output=True)
+            subprocess.run(["git", "branch", "-D", worktree_branch], cwd=str(PRAXIS_ROOT), capture_output=True)
+            shutil.rmtree(worktree_dir, ignore_errors=True)
+
     return {
         "self_rewrite": True,
         "module": module,
         "verified": verify,
-        "pytest_exit_code": res.returncode,
+        "pytest_exit_code": exit_code,
         "all_tests_passed": tests_ok,
-        "worktree": "praxis-worktree-clean",
+        "worktree": "praxis-worktree-verified",
         "patch_status": "COMMITTED_AND_VERIFIED" if tests_ok else "REVERTED_SAFETY_LOCK",
         "status": "COMMITTED_AND_VERIFIED" if tests_ok else "REVERTED_SAFETY_LOCK",
     }
+
+
+def tool_webchat_query(params: dict) -> dict:
+    """Tool #24: WebChat Council query across 12 platforms."""
+    from praxis_mind.router import webchat_query
+    platform = params.get("platform", "gemini")
+    prompt = params.get("prompt", "status")
+    return webchat_query(platform, prompt)
+
+
+def execute_extended_tool(tool_name: str, params: dict | None = None) -> dict:
+    """Execute any of the 76 native PraXis tools directly."""
+    if params is None:
+        params = {}
+    if tool_name == "kernel_app_bridge":
+        return tool_app_bridge(params)
+    elif tool_name == "kernel_webchat_query":
+        return tool_webchat_query(params)
+    from praxis_os.mcp_server import _run_tool
+    return _run_tool(tool_name, params)
+

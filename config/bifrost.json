@@ -1,208 +1,111 @@
 {
-  "version": "1.0.0",
-  "description": "Bifrost Router — 4-tier LLM provider configuration for PraXis OS",
+  "version": "2.0.0",
+  "description": "Bifrost Router — 10 Free Cloud API Tiers & 12 WebChat Platforms for PraXis OS",
   "default_tier": 0,
-  "tiers": [
-    {
-      "id": 0,
-      "name": "local-free",
-      "description": "Free local/open-access models. Zero cost, no network required.",
-      "providers": [
-        {
-          "name": "ollama",
-          "base_url": "http://localhost:11434/api",
-          "models": ["qwen2.5-coder:1.5b", "phi3:mini", "llama3.2:1b"],
-          "default_model": "qwen2.5-coder:1.5b",
-          "max_tokens": 4096,
-          "quota_per_day": -1,
-          "cost_per_1k_tokens": 0.0,
-          "timeout_s": 30
-        }
-      ]
-    },
+  "free_api_tiers": [
     {
       "id": 1,
-      "name": "free-cloud",
-      "description": "Free-tier cloud APIs. Rate-limited but zero cost.",
-      "providers": [
-        {
-          "name": "groq",
-          "base_url": "https://api.groq.com/openai/v1",
-          "env_key": "GROQ_API_KEY",
-          "models": ["llama-3.1-8b-instant", "mixtral-8x7b-32768", "gemma2-9b-it"],
-          "default_model": "llama-3.1-8b-instant",
-          "max_tokens": 8192,
-          "quota_per_day": 500,
-          "cost_per_1k_tokens": 0.0,
-          "timeout_s": 20
-        },
-        {
-          "name": "together-free",
-          "base_url": "https://api.together.xyz/v1",
-          "env_key": "TOGETHER_API_KEY",
-          "models": ["meta-llama/Llama-3-8b-chat-hf"],
-          "default_model": "meta-llama/Llama-3-8b-chat-hf",
-          "max_tokens": 4096,
-          "quota_per_day": 60,
-          "cost_per_1k_tokens": 0.0,
-          "timeout_s": 25
-        },
-        {
-          "name": "huggingface-free",
-          "base_url": "https://api-inference.huggingface.co/models",
-          "env_key": "HF_TOKEN",
-          "models": ["mistralai/Mistral-7B-Instruct-v0.3"],
-          "default_model": "mistralai/Mistral-7B-Instruct-v0.3",
-          "max_tokens": 2048,
-          "quota_per_day": 300,
-          "cost_per_1k_tokens": 0.0,
-          "timeout_s": 60
-        }
-      ]
+      "name": "Google AI Studio",
+      "provider": "google-ai-studio",
+      "model": "gemini-2.5-flash",
+      "env_key": "GEMINI_API_KEY",
+      "context_window": 1048576,
+      "cost_usd": 0.0
     },
     {
       "id": 2,
-      "name": "paid-efficient",
-      "description": "Cost-effective paid APIs for high-throughput tasks.",
-      "providers": [
-        {
-          "name": "openai",
-          "base_url": "https://api.openai.com/v1",
-          "env_key": "OPENAI_API_KEY",
-          "models": ["gpt-4o-mini", "gpt-4.1-mini", "gpt-3.5-turbo"],
-          "default_model": "gpt-4o-mini",
-          "max_tokens": 16384,
-          "quota_per_day": 1000,
-          "cost_per_1k_tokens": 0.00015,
-          "timeout_s": 30
-        },
-        {
-          "name": "anthropic",
-          "base_url": "https://api.anthropic.com/v1",
-          "env_key": "ANTHROPIC_API_KEY",
-          "models": ["claude-3-haiku-20240307", "claude-3-5-haiku-20241022"],
-          "default_model": "claude-3-haiku-20240307",
-          "max_tokens": 8192,
-          "quota_per_day": 500,
-          "cost_per_1k_tokens": 0.00025,
-          "timeout_s": 30
-        },
-        {
-          "name": "gemini",
-          "base_url": "https://generativelanguage.googleapis.com/v1beta",
-          "env_key": "GEMINI_API_KEY",
-          "models": ["gemini-2.0-flash", "gemini-1.5-flash-8b", "gemini-1.5-flash"],
-          "default_model": "gemini-2.0-flash",
-          "max_tokens": 32768,
-          "quota_per_day": 1500,
-          "cost_per_1k_tokens": 0.000075,
-          "timeout_s": 30
-        }
-      ]
+      "name": "Mistral Studio",
+      "provider": "mistral-studio",
+      "model": "mistral-small-latest",
+      "env_key": "MISTRAL_API_KEY",
+      "context_window": 32768,
+      "cost_usd": 0.0
     },
     {
       "id": 3,
-      "name": "paid-premium",
-      "description": "Frontier models for critical reasoning tasks.",
-      "providers": [
-        {
-          "name": "openai-premium",
-          "base_url": "https://api.openai.com/v1",
-          "env_key": "OPENAI_API_KEY",
-          "models": ["gpt-4o", "gpt-4.1", "o3-mini", "o4-mini"],
-          "default_model": "gpt-4o",
-          "max_tokens": 32768,
-          "quota_per_day": 100,
-          "cost_per_1k_tokens": 0.005,
-          "timeout_s": 60
-        },
-        {
-          "name": "anthropic-premium",
-          "base_url": "https://api.anthropic.com/v1",
-          "env_key": "ANTHROPIC_API_KEY",
-          "models": ["claude-opus-4-5", "claude-sonnet-4-5", "claude-3-7-sonnet-20250219"],
-          "default_model": "claude-sonnet-4-5",
-          "max_tokens": 64000,
-          "quota_per_day": 100,
-          "cost_per_1k_tokens": 0.003,
-          "timeout_s": 60
-        },
-        {
-          "name": "gemini-premium",
-          "base_url": "https://generativelanguage.googleapis.com/v1beta",
-          "env_key": "GEMINI_API_KEY",
-          "models": ["gemini-2.5-pro", "gemini-2.0-pro"],
-          "default_model": "gemini-2.5-pro",
-          "max_tokens": 65536,
-          "quota_per_day": 50,
-          "cost_per_1k_tokens": 0.00125,
-          "timeout_s": 120
-        }
-      ]
+      "name": "GroqCloud",
+      "provider": "groq",
+      "model": "llama-3.3-70b-versatile",
+      "env_key": "GROQ_API_KEY",
+      "context_window": 131072,
+      "cost_usd": 0.0
     },
     {
       "id": 4,
-      "name": "specialized",
-      "description": "Task-specialized AI: code, vision, embeddings, TTS.",
-      "providers": [
-        {
-          "name": "openai-embeddings",
-          "base_url": "https://api.openai.com/v1",
-          "env_key": "OPENAI_API_KEY",
-          "models": ["text-embedding-3-small", "text-embedding-3-large"],
-          "default_model": "text-embedding-3-small",
-          "type": "embedding",
-          "cost_per_1k_tokens": 0.00002,
-          "timeout_s": 15
-        },
-        {
-          "name": "replicate",
-          "base_url": "https://api.replicate.com/v1",
-          "env_key": "REPLICATE_API_TOKEN",
-          "models": ["meta/llama-3.1-405b-instruct", "black-forest-labs/flux-schnell"],
-          "type": "multimodal",
-          "timeout_s": 120
-        }
-      ]
+      "name": "Cerebras Inference",
+      "provider": "cerebras",
+      "model": "llama3.1-70b",
+      "env_key": "CEREBRAS_API_KEY",
+      "context_window": 8192,
+      "cost_usd": 0.0
+    },
+    {
+      "id": 5,
+      "name": "Cloudflare Workers AI",
+      "provider": "cloudflare",
+      "model": "@cf/meta/llama-3.1-8b-instruct",
+      "env_key": "CLOUDFLARE_API_KEY",
+      "context_window": 8192,
+      "cost_usd": 0.0
+    },
+    {
+      "id": 6,
+      "name": "OpenRouter Free Pool",
+      "provider": "openrouter",
+      "model": "meta-llama/llama-3.1-8b-instruct:free",
+      "env_key": "OPENROUTER_API_KEY",
+      "context_window": 32768,
+      "cost_usd": 0.0
+    },
+    {
+      "id": 7,
+      "name": "GitHub Models",
+      "provider": "github-models",
+      "model": "gpt-4o-mini",
+      "env_key": "GITHUB_TOKEN",
+      "context_window": 128000,
+      "cost_usd": 0.0
+    },
+    {
+      "id": 8,
+      "name": "NVIDIA NIM",
+      "provider": "nvidia-nim",
+      "model": "meta/llama-3.1-8b-instruct",
+      "env_key": "NVIDIA_API_KEY",
+      "context_window": 8192,
+      "cost_usd": 0.0
+    },
+    {
+      "id": 9,
+      "name": "SambaNova Cloud",
+      "provider": "sambanova",
+      "model": "Meta-Llama-3.1-70B-Instruct",
+      "env_key": "SAMBANOVA_API_KEY",
+      "context_window": 65536,
+      "cost_usd": 0.0
+    },
+    {
+      "id": 10,
+      "name": "Cohere Trial",
+      "provider": "cohere",
+      "model": "command-r-plus",
+      "env_key": "COHERE_API_KEY",
+      "context_window": 128000,
+      "cost_usd": 0.0
     }
   ],
-  "routing_rules": [
-    {
-      "task_type": "triage",
-      "preferred_tier": 0,
-      "fallback_tier": 1,
-      "max_tokens": 512,
-      "description": "Quick intent classification — always use cheapest model"
-    },
-    {
-      "task_type": "code_generation",
-      "preferred_tier": 1,
-      "fallback_tier": 2,
-      "max_tokens": 8192
-    },
-    {
-      "task_type": "reasoning",
-      "preferred_tier": 2,
-      "fallback_tier": 3,
-      "max_tokens": 16384
-    },
-    {
-      "task_type": "frontier_research",
-      "preferred_tier": 3,
-      "fallback_tier": 2,
-      "max_tokens": 32768
-    },
-    {
-      "task_type": "embedding",
-      "preferred_tier": 4,
-      "fallback_tier": 1,
-      "max_tokens": 8192
-    }
-  ],
-  "budget_controls": {
-    "daily_usd_cap": 5.0,
-    "alert_threshold_usd": 3.0,
-    "enforce_cap": true,
-    "fallback_to_free_on_cap": true
-  }
+  "webchat_platforms": [
+    {"id": "gemini-argon", "name": "Gemini Argon", "url": "https://gemini.google.com", "cdp_target": "gemini"},
+    {"id": "qwen", "name": "Qwen", "url": "https://chat.qwenlm.ai", "cdp_target": "qwen"},
+    {"id": "deepseek", "name": "DeepSeek", "url": "https://chat.deepseek.com", "cdp_target": "deepseek"},
+    {"id": "glm", "name": "GLM", "url": "https://chatglm.cn", "cdp_target": "glm"},
+    {"id": "kimi", "name": "Kimi", "url": "https://kimi.moonshot.cn", "cdp_target": "kimi"},
+    {"id": "mistral-le-chat", "name": "Mistral Le Chat", "url": "https://chat.mistral.ai", "cdp_target": "mistral"},
+    {"id": "chatgpt", "name": "ChatGPT", "url": "https://chatgpt.com", "cdp_target": "chatgpt"},
+    {"id": "claude", "name": "Claude", "url": "https://claude.ai", "cdp_target": "claude"},
+    {"id": "perplexity", "name": "Perplexity", "url": "https://www.perplexity.ai", "cdp_target": "perplexity"},
+    {"id": "poe", "name": "Poe", "url": "https://poe.com", "cdp_target": "poe"},
+    {"id": "huggingchat", "name": "HuggingChat", "url": "https://huggingface.co/chat", "cdp_target": "huggingchat"},
+    {"id": "aistudio-web", "name": "Google AI Studio Web", "url": "https://aistudio.google.com", "cdp_target": "aistudio"}
+  ]
 }

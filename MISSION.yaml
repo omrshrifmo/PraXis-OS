@@ -93,7 +93,7 @@ mcp_tools:
   - {id: 16, name: kernel_db_heal, desc: "Universal cross-OS SQLite schema healer"}
   - {id: 17, name: kernel_cross_build, desc: "Multi-OS APE & Zig CC compiler with <=64MB RAM ceiling"}
   - {id: 18, name: kernel_tournament, desc: "4-axis counterfactual architecture tournament ranking"}
-  - {id: 19, name: kernel_publish_release, desc: "Compile release bundle with 9-Gate matrix, Z3 cert, changelog"}
+  - {id: 19, name: kernel_publish_release, desc: "Compile release bundle with 12-Gate Proof-of-Done matrix, Z3 cert, changelog"}
   - {id: 20, name: kernel_self_test, desc: "Master 76-point ecosystem self-test in <150ms"}
   - {id: 21, name: kernel_supply_chain_audit, desc: "Dependency scanner for zero wildcards, HTTPS, <=64MB RAM"}
   - {id: 22, name: kernel_merge_fleet, desc: "Autonomous worktree conflict arbiter, merge certificate recorder"}
@@ -179,26 +179,26 @@ subagent_genomes:
 
 # ── 12-Gate Proof-of-Done ─────────────────────────────────────
 proof_of_done_gates:
-  - {id: 1, name: "Spec Compliance", check: "All MISSION.yaml requirements met, no undocumented deviations"}
-  - {id: 2, name: "Test Coverage", check: ">=80% line coverage, all edge cases tested with property tests"}
-  - {id: 3, name: "Security Scan", check: "Zero gitleaks findings, opengrep SAST clean, no hardcoded secrets"}
-  - {id: 4, name: "Performance", check: "<=64MB peak RAM per worker, hyperfine p99 within budget"}
-  - {id: 5, name: "WCAG 2.1 AA", check: "All UI components pass axe-core accessibility audit"}
-  - {id: 6, name: "Cross-OS", check: "Verified on Linux, macOS (via CI), Windows (via distrobox)"}
-  - {id: 7, name: "Formal Verification", check: "Z3 SMT certificate for FSM deadlock freedom and ledger conservation"}
-  - {id: 8, name: "Supply Chain", check: "Zero wildcard deps, all checksums verified, SBOM generated"}
-  - {id: 9, name: "Documentation", check: "AGENTS.md updated, all public APIs documented, changelog entry"}
-  - {id: 10, name: "DB Migration", check: "SQLite WAL migration idempotent, rollback verified, no data loss"}
-  - {id: 11, name: "Chaos Resilience", check: "10-worker concurrency test passed, partial failure recovery verified"}
-  - {id: 12, name: "Human Walkthrough", check: "AGENTS.md walkthrough readable by naive human in <5 minutes"}
+  - {id: 1, name: "Specification", check: "All MISSION.yaml, SPEC.md, UX_CONTRACT.md, and memory-bank requirements met"}
+  - {id: 2, name: "Architecture", check: "Decoupling score >= 94/100, zero circular dependencies across packages"}
+  - {id: 3, name: "Code Quality", check: "Ruff clean, strict type annotations, docstring coverage"}
+  - {id: 4, name: "Z3 Formal Verification", check: "Z3 SMT solver proving deadlock freedom, ledger conservation, and sync idempotency"}
+  - {id: 5, name: "Chaos Simulation", check: "10-worker concurrent load burst, malformed input resilience, peak RAM <= 64MB"}
+  - {id: 6, name: "Browser/UI Verification", check: "9 HTML apps WCAG 2.1 AA, <=100KB payload bound, RTL/LTR layout, BrandLinter clean"}
+  - {id: 7, name: "Performance", check: "Cold import and CLI startup latency <= 100ms, VmRSS <= 64MB"}
+  - {id: 8, name: "Security/Supply-Chain", check: "Zero gitleaks findings, zero wildcard dependencies, pinned manifests"}
+  - {id: 9, name: "Release/Production", check: "Clean git tags, CHANGELOG.md, llms.txt, valid Android APK"}
+  - {id: 10, name: "Monetization Integrity", check: "HMAC webhook verification for Stripe, LemonSqueezy, Paymob, and Fawry"}
+  - {id: 11, name: "Legal/Compliance", check: "Apache-2.0 SPDX headers, GDPR and Egyptian PDPL Law 151/2020 privacy policy"}
+  - {id: 12, name: "60s Buyer Onboarding", check: "Full product synthesis and onboarding demo in < 60 seconds"}
 
 # ── 5 Lifecycle Hooks ─────────────────────────────────────────
 lifecycle_hooks:
-  - {name: pre-task, trigger: "Before any autonomous task", actions: ["doctor", "checkpoint", "lock-files"]}
-  - {name: post-task, trigger: "After task completion", actions: ["proof-of-done", "unlock-files", "telemetry"]}
-  - {name: pre-commit, trigger: "Before git commit", actions: ["security-scan", "tests", "format"]}
-  - {name: post-deploy, trigger: "After deployment", actions: ["health-check", "smoke-test", "walkthrough"]}
-  - {name: on-failure, trigger: "Any gate failure", actions: ["incident-learn", "rollback", "notify"]}
+  - {name: SessionStart, trigger: "Health check, database sync, service readiness verify, binfmt_misc APE check"}
+  - {name: UserPromptSubmit, trigger: "Intent classification, mod routing, 7-worker precompute pipeline, token allocation"}
+  - {name: PreToolUse, trigger: "RTK 60-90% CLI compression, systemd-run 64MB cgroups scope, git checkpointing"}
+  - {name: PostToolUse, trigger: "AST check, BrandLinter verification, SQLite healing, episodic memory compaction"}
+  - {name: Stop, trigger: "Sentinel 12-gate verification gatekeeper before final handoff"}
 
 # ── Autonomous Execution Rules ────────────────────────────────
 execution_rules:
@@ -206,7 +206,7 @@ execution_rules:
   - "NEVER ask human to verify results manually — run verification commands autonomously"
   - "Execute all setup, testing, fixes, and verifications in the same turn"
   - "All releases gate through proof-of-done (12 gates) and Z3 formal verification"
-  - "Peak memory per worker: <=64MB RAM. Zero always-on background daemons."
+  - "Zero idle MCP tool processes (0 MB stdio JSON-RPC on-demand tools) paired with ultra-low-RAM (<= 35 MB) 24/7 systemd supervision (praxis-aegis.service & praxis-command.service)"
   - "File locks must be acquired before writes and released after completion"
   - "All git operations via kernel_checkpoint/kernel_rollback for atomicity"
   - "Budget: check kernel_budget_status before tier-3/4 LLM calls"

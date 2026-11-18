@@ -24,31 +24,60 @@ def backup_file(p: Path) -> Path | None:
 
 def wire_zed() -> dict:
     zed_settings = HOME / ".config/zed/settings.json"
-    if not zed_settings.exists():
-        return {"status": "SKIPPED", "reason": "Zed settings not found"}
-
+    zed_settings.parent.mkdir(parents=True, exist_ok=True)
     backup_file(zed_settings)
     try:
         data = json.loads(zed_settings.read_text(encoding="utf-8"))
     except Exception:
         data = {}
 
-    # Context servers
-    cs = data.setdefault("context_servers", {})
-    cs["praxis-os"] = {
-        "command": str(BIN_DIR / "praxis-os"),
-        "args": ["--mcp-stdio"],
+    data["agent_servers"] = {
+        "Antigravity-Orchestrator": {
+            "type": "custom",
+            "command": "agy",
+            "args": ["acp", "--model", "gemini-4-carbon"],
+        },
+        "Antigravity-FastWorker": {
+            "type": "custom",
+            "command": "agy",
+            "args": ["acp", "--model", "gemini-4-hydrogen"],
+        },
+        "OpenCode-MultiModel": {
+            "type": "custom",
+            "command": "opencode",
+            "args": ["acp"],
+        },
     }
 
-    # Agent servers
-    asv = data.setdefault("agent_servers", {})
-    asv["Antigravity-Architect"] = {
-        "command": "agy",
-        "args": ["architect"],
-    }
-    asv["OpenCode-BYOK"] = {
-        "command": "opencode",
-        "args": ["agent"],
+    data["context_servers"] = {
+        "praxis-os": {
+            "command": "/home/omrshrifmo/.local/bin/praxis-os",
+            "args": ["--mcp-stdio"],
+        },
+        "serena-lsp": {
+            "command": "uvx",
+            "args": ["--from", "git+https://github.com/oraios/serena", "serena-mcp-server", "--context", "ide-assistant"],
+        },
+        "playwright": {
+            "command": "npx",
+            "args": ["-y", "@playwright/mcp@latest", "--headless"],
+        },
+        "context7": {
+            "command": "npx",
+            "args": ["-y", "@upstash/context7-mcp@latest"],
+        },
+        "exa": {
+            "command": "npx",
+            "args": ["-y", "exa-mcp-server"],
+        },
+        "colab-mcp": {
+            "command": "uvx",
+            "args": ["git+https://github.com/googlecolab/colab-mcp"],
+        },
+        "github": {
+            "command": "npx",
+            "args": ["-y", "@modelcontextprotocol/server-github"],
+        },
     }
 
     zed_settings.write_text(json.dumps(data, indent=2), encoding="utf-8")
@@ -171,12 +200,59 @@ def wire_hyprland() -> dict:
     }
 
 
+def wire_agent_instructions() -> dict:
+    agents_master = PRAXIS_ROOT / "AGENTS.md"
+    if not agents_master.exists():
+        return {"status": "ERROR", "reason": "AGENTS.md master not found"}
+
+    targets = [
+        HOME / "AGENTS.md",
+        HOME / ".claude/CLAUDE.md",
+        HOME / ".cursorrules",
+        HOME / ".gemini/GEMINI.md",
+    ]
+    wired = []
+    for t in targets:
+        t.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            if t.is_symlink() or t.exists():
+                t.unlink()
+            t.symlink_to(agents_master)
+            wired.append(str(t))
+        except Exception:
+            shutil.copy2(agents_master, t)
+            wired.append(str(t))
+
+    return {"status": "SYNCED", "targets": wired}
+
+
+def wire_systemd_aliases() -> dict:
+    user_systemd = HOME / ".config/systemd/user"
+    user_systemd.mkdir(parents=True, exist_ok=True)
+    alias_path = user_systemd / "autonomy-company.service"
+    target_service = user_systemd / "praxis-aegis.service"
+    if not target_service.exists():
+        target_service = PRAXIS_ROOT / "config/systemd/praxis-aegis.service"
+
+    try:
+        if alias_path.is_symlink() or alias_path.exists():
+            alias_path.unlink()
+        alias_path.symlink_to(target_service)
+        status = "SYMLINKED"
+    except Exception as e:
+        status = f"FAILED: {e}"
+
+    return {"alias": str(alias_path), "target": str(target_service), "status": status}
+
+
 def wire_all() -> dict:
     return {
         "zed": wire_zed(),
         "gemini": wire_gemini(),
         "shell": wire_shell_and_binaries(),
         "hyprland": wire_hyprland(),
+        "agents": wire_agent_instructions(),
+        "systemd": wire_systemd_aliases(),
     }
 
 

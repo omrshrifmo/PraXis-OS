@@ -1,34 +1,65 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
+  "activeStartupSkillsCap": 16,
   "skills_cap": 16,
-  "active_skills": [
-    "ponytail",
-    "tdd",
-    "diagnosing-bugs",
-    "codebase-design",
-    "ui-ux-pro-max",
-    "security-audit",
-    "graphify",
-    "agent-browser",
-    "browser-use",
-    "impeccable",
-    "archify",
-    "diagram-design",
-    "design-taste-frontend",
-    "nocobase-create-app",
-    "agy-customizations",
-    "generative_ui"
-  ],
+  "mcpServers": {
+    "praxis-os": {
+      "command": "/home/omrshrifmo/.local/bin/praxis-os",
+      "args": ["--mcp-stdio"]
+    },
+    "serena": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/oraios/serena", "serena-mcp-server", "--context", "ide-assistant"]
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest", "--headless"]
+    },
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@latest"]
+    },
+    "exa": {
+      "command": "npx",
+      "args": ["-y", "exa-mcp-server"]
+    },
+    "colab-mcp": {
+      "command": "uvx",
+      "args": ["git+https://github.com/googlecolab/colab-mcp"]
+    },
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"]
+    }
+  },
   "mcp_servers": {
     "praxis-os": {
-      "command": "python3",
-      "args": ["/home/omrshrifmo/PraXis-OS/src/praxis_os/mcp_server.py"],
-      "env": {}
+      "command": "/home/omrshrifmo/.local/bin/praxis-os",
+      "args": ["--mcp-stdio"]
     },
-    "autonomy-kernel": {
-      "command": "python3",
-      "args": ["/home/omrshrifmo/PraXis-OS/src/praxis_os/mcp_server.py"],
-      "env": {}
+    "serena": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/oraios/serena", "serena-mcp-server", "--context", "ide-assistant"]
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest", "--headless"]
+    },
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@latest"]
+    },
+    "exa": {
+      "command": "npx",
+      "args": ["-y", "exa-mcp-server"]
+    },
+    "colab-mcp": {
+      "command": "uvx",
+      "args": ["git+https://github.com/googlecolab/colab-mcp"]
+    },
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"]
     }
   },
   "hooks": {

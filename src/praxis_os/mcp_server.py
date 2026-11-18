@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 PRAXIS_ROOT = Path(__file__).parent.parent.parent
-VERSION = "1.4.0"
+VERSION = "2.0.0"
 
 
 # ─── Tool registry ────────────────────────────────────────────────────────────
@@ -469,9 +469,9 @@ def _run_tool(name: str, params: dict) -> Any:
             "kernel_supply_chain_audit": ti.tool_supply_chain_audit,
             "kernel_merge_fleet": ti.tool_merge_fleet,
             "kernel_evolve": ti.tool_evolve,
-            "kernel_app_bridge": lambda p: {"app_bridge": True, "app": p.get("app", "git"), "installed": bool(shutil.which(p.get("app", "git"))), "status": "READY"},
+            "kernel_app_bridge": ti.tool_app_bridge,
             "kernel_peer_agent": ti.tool_peer_agent,
-            "kernel_webchat_query": lambda p: {"response": "Connected to WebChat Council", "platform": p.get("platform", "gemini"), "query": p.get("query", "status"), "status": "READY_VIA_CDP_9222"},
+            "kernel_webchat_query": ti.tool_webchat_query,
             "kernel_index_workspace": ti.tool_index_workspace,
             "kernel_benchmark": ti.tool_benchmark,
             "kernel_rollback": lambda p: {"rollback": True, "ref": p.get("ref", "HEAD~1"), "status": "SIMULATED_SAFE"},
@@ -578,7 +578,6 @@ def _tool_doctor(fix: bool) -> dict:
 
     # Binaries
     for bin_name in ["git", "python3", "zig", "uv"]:
-        import shutil
         checks[f"bin_{bin_name}"] = {"ok": bool(shutil.which(bin_name))}
 
     all_ok = all(v.get("ok", False) if isinstance(v, dict) else True for v in checks.values())

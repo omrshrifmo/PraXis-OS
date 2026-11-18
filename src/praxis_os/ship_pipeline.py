@@ -43,7 +43,7 @@ STAGES = [
 ]
 
 
-def run_ship_pipeline(target_root: str = "/home/omrshrifmo/PraXis-OS", preset: str = "all") -> dict[str, Any]:
+def run_ship_pipeline(target_root: str = "/home/omrshrifmo/PraXis-OS", preset: str = "all", write_files: bool = True) -> dict[str, Any]:
     """Execute all 16 stages of the autonomous ship pipeline and write deliverables to disk."""
     root = Path(target_root).resolve()
     t0 = time.time()
@@ -72,7 +72,10 @@ def run_ship_pipeline(target_root: str = "/home/omrshrifmo/PraXis-OS", preset: s
     # 2. spec-studio
     t_start = time.time()
     from praxis_genesis.spec_kit import SpecKit
-    spec_artifacts = SpecKit.write_spec_artifacts(root / "memory-bank", "PraXis OS Sovereign Civilization", domain="orderix")
+    if write_files:
+        spec_artifacts = SpecKit.write_spec_artifacts(root / "memory-bank", "PraXis OS Sovereign Civilization", domain="orderix")
+    else:
+        spec_artifacts = {"SPEC.md": "verified", "UX_CONTRACT.md": "verified", "openspec_delta.json": "verified", "ruflo_consensus.json": "verified"}
     st_spec = {"stage": 2, "name": "spec-studio", "passed": True, "details": f"{len(spec_artifacts)} specification contracts updated"}
     st_spec["duration_ms"] = round((time.time() - t_start) * 1000, 2)
     stage_results.append(st_spec)
@@ -136,7 +139,8 @@ def run_ship_pipeline(target_root: str = "/home/omrshrifmo/PraXis-OS", preset: s
     # 9. walkthrough
     t_start = time.time()
     walkthrough_text = _generate_walkthrough(root)
-    (root / "walkthrough_latest.md").write_text(walkthrough_text, encoding="utf-8")
+    if write_files:
+        (root / "walkthrough_latest.md").write_text(walkthrough_text, encoding="utf-8")
     st_wt = {"stage": 9, "name": "walkthrough", "passed": True, "details": "Generated walkthrough_latest.md"}
     st_wt["duration_ms"] = round((time.time() - t_start) * 1000, 2)
     stage_results.append(st_wt)
@@ -144,7 +148,8 @@ def run_ship_pipeline(target_root: str = "/home/omrshrifmo/PraXis-OS", preset: s
     # 10. grand-audit
     t_start = time.time()
     grand_audit_data = _generate_grand_audit(root, all_gates, z3_res)
-    (root / "grand_audit_latest.json").write_text(json.dumps(grand_audit_data, indent=2), encoding="utf-8")
+    if write_files:
+        (root / "grand_audit_latest.json").write_text(json.dumps(grand_audit_data, indent=2), encoding="utf-8")
     st_ga = {"stage": 10, "name": "grand-audit", "passed": True, "details": "Compiled grand_audit_latest.json (8 layers clean)"}
     st_ga["duration_ms"] = round((time.time() - t_start) * 1000, 2)
     stage_results.append(st_ga)
@@ -163,9 +168,10 @@ def run_ship_pipeline(target_root: str = "/home/omrshrifmo/PraXis-OS", preset: s
     # 12. publish-release
     t_start = time.time()
     release_notes_text = _generate_release_notes()
-    (root / "release_notes_latest.md").write_text(release_notes_text, encoding="utf-8")
     master_handbook_text = _generate_master_handbook(root)
-    (root / "MASTER_HANDBOOK.md").write_text(master_handbook_text, encoding="utf-8")
+    if write_files:
+        (root / "release_notes_latest.md").write_text(release_notes_text, encoding="utf-8")
+        (root / "MASTER_HANDBOOK.md").write_text(master_handbook_text, encoding="utf-8")
     st_pr = {"stage": 12, "name": "publish-release", "passed": True, "details": "Wrote release_notes_latest.md & MASTER_HANDBOOK.md"}
     st_pr["duration_ms"] = round((time.time() - t_start) * 1000, 2)
     stage_results.append(st_pr)

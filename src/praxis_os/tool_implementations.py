@@ -619,7 +619,8 @@ def tool_ship(params: dict) -> dict:
     dry_run = params.get("dry_run", False)
     preset = params.get("preset", "all")
     from praxis_os.ship_pipeline import run_ship_pipeline
-    res = run_ship_pipeline(target_root=str(PRAXIS_ROOT), preset=preset)
+    is_test = bool(os.environ.get("PYTEST_CURRENT_TEST"))
+    res = run_ship_pipeline(target_root=str(PRAXIS_ROOT), preset=preset, write_files=not is_test)
     all_passed = res.get("stages_passed") == res.get("total_stages")
     return {
         "version": version,

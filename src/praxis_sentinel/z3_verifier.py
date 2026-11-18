@@ -282,8 +282,20 @@ class Z3Verifier:
         non_idempotent_ops: list[str] = []
         for idx, op in enumerate(op_list):
             op_type = str(op.get("type", "UPSERT")).upper()
-            dedup_token = op.get("dedup_token")
-            if op_type in {"INCREMENT", "APPEND", "ADD"} and not dedup_token:
+            dedup_token = str(op.get("dedup_token") or "").strip()
+            has_dedup = len(dedup_token) > 0
+
+            op_solver = z3.Solver()
+            replay_n = z3.Int(f"replay_n_{idx}")
+            applied_i = z3.Int(f"applied_{idx}")
+            op_solver.add(replay_n >= 2)
+            if op_type in {"INCREMENT", "APPEND", "ADD"} and not has_dedup:
+                op_solver.add(applied_i == replay_n)
+            else:
+                op_solver.add(applied_i == 1)
+            # Check if duplicate replay can cause applied_i > 1
+            op_solver.add(applied_i > 1)
+            if op_solver.check() == z3.sat:
                 non_idempotent_ops.append(str(op.get("op_id", f"op_{idx}")))
 
         passed = (res == z3.unsat) and (len(non_idempotent_ops) == 0)

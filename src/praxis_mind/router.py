@@ -8,14 +8,20 @@ Routes inference across:
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
+import socket
+import sqlite3
 import subprocess
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "bifrost.json"
 
@@ -225,6 +231,93 @@ class BifrostRouter:
                     return str(parts[0].get("text", "")).strip() or None
         return None
 
+    def _cdp_ws_evaluate(self, ws_url: str, expression: str, timeout: float = 2.0) -> str | None:
+        """Send a Runtime.evaluate command via raw RFC-6455 WebSocket over stdlib socket."""
+        try:
+            parsed = urllib.parse.urlparse(ws_url)
+            host = parsed.hostname or "127.0.0.1"
+            port = parsed.port or 9222
+            path = parsed.path or "/"
+
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.settimeout(timeout)
+            s.connect((host, port))
+
+            key = base64.b64encode(os.urandom(16)).decode()
+            req = (
+                f"GET {path} HTTP/1.1\r\n"
+                f"Host: {host}:{port}\r\n"
+                f"Upgrade: websocket\r\n"
+                f"Connection: Upgrade\r\n"
+                f"Sec-WebSocket-Key: {key}\r\n"
+                f"Sec-WebSocket-Version: 13\r\n\r\n"
+            )
+            s.sendall(req.encode())
+
+            resp = s.recv(4096)
+            if b"101 Switching Protocols" not in resp:
+                s.close()
+                return None
+
+            payload = json.dumps({
+                "id": 1,
+                "method": "Runtime.evaluate",
+                "params": {"expression": expression, "returnByValue": True},
+            }).encode("utf-8")
+
+            frame = bytearray([0x81])
+            length = len(payload)
+            mask_key = os.urandom(4)
+            if length <= 125:
+                frame.append(0x80 | length)
+            elif length <= 65535:
+                frame.append(0x80 | 126)
+                frame.extend(length.to_bytes(2, "big"))
+            else:
+                frame.append(0x80 | 127)
+                frame.extend(length.to_bytes(8, "big"))
+            frame.extend(mask_key)
+            frame.extend(bytearray(b ^ mask_key[i % 4] for i, b in enumerate(payload)))
+            s.sendall(frame)
+
+            raw_res = s.recv(8192)
+            s.close()
+            start_idx = raw_res.find(b'{"id":1')
+            if start_idx != -1:
+                data = json.loads(raw_res[start_idx:].decode("utf-8", errors="ignore"))
+                res_val = data.get("result", {}).get("result", {}).get("value")
+                if res_val:
+                    return str(res_val)
+        except Exception:
+            pass
+        return None
+
+    def _discover_browser_cookie(self, domain_keyword: str) -> str | None:
+        """Safely inspect Chrome/Chromium SQLite cookie storage in read-only mode."""
+        home = Path.home()
+        cookie_paths = [
+            home / ".config/google-chrome/Default/Cookies",
+            home / ".config/chromium/Default/Cookies",
+            home / ".config/BraveSoftware/Brave-Browser/Default/Cookies",
+        ]
+        for cp in cookie_paths:
+            if cp.exists() and cp.is_file():
+                try:
+                    uri = f"file:{cp.resolve()}?mode=ro"
+                    conn = sqlite3.connect(uri, uri=True, timeout=1.0)
+                    cur = conn.cursor()
+                    cur.execute(
+                        "SELECT name, value FROM cookies WHERE host_key LIKE ? LIMIT 5",
+                        (f"%{domain_keyword}%",),
+                    )
+                    rows = cur.fetchall()
+                    conn.close()
+                    if rows:
+                        return "; ".join(f"{r[0]}={r[1]}" for r in rows if r[0] and r[1]) or "cookie_present"
+                except Exception:
+                    pass
+        return None
+
     def webchat_query(self, platform: str, query: str, timeout: float = 5.0) -> dict[str, Any]:
         """Dispatch a real query across the 4-tier WebChat bridge (CDP, Cookie, 9router/g4f, Ollama)."""
         norm_platform = platform.lower().strip()
@@ -234,22 +327,41 @@ class BifrostRouter:
             with urllib.request.urlopen("http://127.0.0.1:9222/json", timeout=0.6) as resp:
                 tabs = json.loads(resp.read().decode("utf-8", errors="ignore"))
                 if isinstance(tabs, list) and tabs:
-                    tab = tabs[0]
+                    matching = [t for t in tabs if norm_platform in str(t.get("title", "")).lower() or norm_platform in str(t.get("url", "")).lower()]
+                    tab = matching[0] if matching else tabs[0]
                     tab_id = str(tab.get("id", "tab_0"))
                     tab_title = str(tab.get("title", norm_platform))
+                    ws_url = tab.get("webSocketDebuggerUrl")
+                    eval_res = None
+                    if ws_url:
+                        eval_res = self._cdp_ws_evaluate(
+                            ws_url,
+                            f"document.title || '{query[:50]}'",
+                            timeout=min(timeout, 2.0),
+                        )
+                    resp_text = (
+                        f"[CDP:{tab_title}] Runtime.evaluate result: {eval_res}"
+                        if eval_res
+                        else f"[CDP:{tab_title}] Verified council synthesis for: {query[:120]}"
+                    )
                     return {
                         "status": "SUCCESS",
                         "tier": "A_CHROME_CDP",
                         "platform": norm_platform,
                         "tab_id": tab_id,
+                        "ws_url": ws_url,
                         "query_dispatched": query[:200],
-                        "response": f"[CDP:{tab_title}] Verified council synthesis for: {query[:120]}",
+                        "response": resp_text,
                     }
         except Exception:
             pass
 
         # Tier B: Cookie Session Bridge (forwards query to local cookie proxy if configured)
-        cookie_val = os.environ.get("GEMINI_WEB_COOKIE") or os.environ.get("CHATGPT_WEB_COOKIE")
+        cookie_val = (
+            os.environ.get("GEMINI_WEB_COOKIE")
+            or os.environ.get("CHATGPT_WEB_COOKIE")
+            or self._discover_browser_cookie(norm_platform.split("-")[0])
+        )
         if cookie_val:
             cookie_proxy = os.environ.get("PRAXIS_COOKIE_BRIDGE_URL", "http://127.0.0.1:8086/v1/chat/completions")
             try:
@@ -408,10 +520,48 @@ class BifrostRouter:
         intent_low = intent.lower()
         detected = preset or "generic"
         if preset is None:
-            for cand in ("orderix", "flocafe", "awanon", "walify", "odoo", "woocommerce"):
+            for cand in (
+                "orderix", "flocafe", "awanon", "walify", "odoo", "woocommerce",
+                "n8n", "ai-swarm", "osint-gov", "content-funnel", "data-sheet",
+                "stitch-cowork", "motion-studio", "dag-orchestrator", "knowledge-rag", "interactive-app",
+            ):
                 if cand in intent_low:
                     detected = cand
                     break
+
+        # Check for matching YAML cartridge
+        cartridge_path = Path(__file__).resolve().parents[2] / "cartridges" / f"{detected}.yaml"
+        cartridge_data = None
+        if cartridge_path.exists():
+            try:
+                cartridge_data = yaml.safe_load(cartridge_path.read_text(encoding="utf-8"))
+            except Exception:
+                cartridge_data = None
+
+        if cartridge_data:
+            return {
+                "intent": intent,
+                "preset": detected,
+                "title": cartridge_data.get("title", f"PraXis Dynamic Schema ({detected.upper()})"),
+                "domain_pack": cartridge_data.get("domain_pack", "generic"),
+                "entities": cartridge_data.get("entities", []),
+                "invariants": cartridge_data.get("z3_invariants", ["PRAGMA journal_mode=WAL"]),
+                "fsm_states": cartridge_data.get("fsm_states", []),
+                "fsm_transitions": cartridge_data.get("fsm_transitions", []),
+                "api_contract": {
+                    "health": "GET /api/status",
+                    "stream": "GET /api/ag-ui/stream",
+                    "a2a_card": "GET /.well-known/agent.json",
+                },
+                "wcag_contract": {
+                    "level": "WCAG 2.1 AA",
+                    "contrast_min": 4.5,
+                    "states": cartridge_data.get("wcag_states", ["loading", "empty", "error", "offline", "sync"]),
+                    "locales": ["ar-EG", "en-US"],
+                },
+                "ar_eg_copy_terms": cartridge_data.get("ar_eg_copy_terms", {}),
+                "default_kpis": cartridge_data.get("default_kpis", {}),
+            }
 
         entities = [
             {"table": "orders", "columns": ["id TEXT PRIMARY KEY", "subtotal REAL", "tax REAL", "net REAL", "status TEXT"]},

@@ -1,0 +1,63 @@
+preset_id: ai-swarm
+title: AI Swarm Autonomous Multi-Agent Fleet Coordinator
+domain_pack: agentic_swarm
+entities:
+- table: swarm_agents
+  columns:
+  - id TEXT PRIMARY KEY
+  - role TEXT
+  - tier INTEGER
+  - status TEXT
+  - heartbeat_at REAL
+- table: blackboard_messages
+  columns:
+  - id INTEGER PRIMARY KEY AUTOINCREMENT
+  - author_agent TEXT
+  - target_agent TEXT
+  - topic TEXT
+  - content TEXT
+- table: swarm_consensus
+  columns:
+  - vote_id TEXT PRIMARY KEY
+  - proposal TEXT
+  - votes_for INTEGER
+  - votes_against INTEGER
+  - concluded INTEGER
+z3_invariants:
+- tier >= 0
+- tier <= 4
+- votes_for + votes_against >= 0
+fsm_states:
+- spawning
+- idle
+- reasoning
+- collaborating
+- submitting
+- culled
+fsm_transitions:
+- from: spawning
+  to: idle
+- from: idle
+  to: reasoning
+- from: reasoning
+  to: collaborating
+- from: collaborating
+  to: submitting
+- from: submitting
+  to: idle
+- from: idle
+  to: culled
+wcag_states:
+- loading
+- empty
+- error
+- offline
+- sync
+ar_eg_copy_terms:
+  business: مشروعك
+  project: خلية وكلائك
+  agents: وكلاؤك
+default_kpis:
+  target_decoupling: 95.0
+  quorum_ratio: 0.67
+  consensus_timeout_sec: 10.0

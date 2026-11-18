@@ -1,0 +1,60 @@
+preset_id: knowledge-rag
+title: KnowledgeVault Hybrid BM25 & Dense Vector Retrieval
+domain_pack: information_retrieval
+entities:
+- table: kb_documents
+  columns:
+  - id TEXT PRIMARY KEY
+  - title TEXT
+  - content TEXT
+  - category TEXT
+  - tags TEXT
+  - created_at REAL
+- table: doc_embeddings
+  columns:
+  - doc_id TEXT PRIMARY KEY
+  - embedding_vector BLOB
+  - dim INTEGER
+  - model_version TEXT
+- table: query_logs
+  columns:
+  - id INTEGER PRIMARY KEY AUTOINCREMENT
+  - query TEXT
+  - retrieved_count INTEGER
+  - latency_ms REAL
+  - hybrid_top_score REAL
+z3_invariants:
+- dim in (128, 384, 512, 768)
+- latency_ms >= 0.0
+- hybrid_top_score <= 1.0
+fsm_states:
+- raw
+- indexed_bm25
+- embedded_vector
+- active
+- stale
+fsm_transitions:
+- from: raw
+  to: indexed_bm25
+- from: indexed_bm25
+  to: embedded_vector
+- from: embedded_vector
+  to: active
+- from: active
+  to: stale
+- from: stale
+  to: raw
+wcag_states:
+- loading
+- empty
+- error
+- offline
+- sync
+ar_eg_copy_terms:
+  business: شركتك
+  project: معرفتك
+  docs: ملفاتك
+default_kpis:
+  fts5_bm25_weight: 0.4
+  vector_cosine_weight: 0.6
+  sub_3ms_target: true

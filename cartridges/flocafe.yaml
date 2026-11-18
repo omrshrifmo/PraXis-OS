@@ -1,0 +1,59 @@
+preset_id: flocafe
+title: FloCafe Roast Batch & Coffee Inventory Tracker
+domain_pack: hospitality_inventory
+entities:
+- table: roast_batches
+  columns:
+  - id TEXT PRIMARY KEY
+  - origin TEXT
+  - roast_profile TEXT
+  - green_weight_kg REAL
+  - roasted_weight_kg REAL
+  - status TEXT
+- table: bean_inventory
+  columns:
+  - sku TEXT PRIMARY KEY
+  - variety TEXT
+  - qty_kg REAL
+  - reorder_point_kg REAL
+  - updated_at REAL
+- table: depletion_logs
+  columns:
+  - id INTEGER PRIMARY KEY AUTOINCREMENT
+  - sku TEXT
+  - amount_kg REAL
+  - station TEXT
+  - timestamp REAL
+z3_invariants:
+- roasted_weight_kg <= green_weight_kg
+- qty_kg >= 0.0
+- reorder_point_kg > 0.0
+fsm_states:
+- green_bean
+- roasting
+- degassing
+- packaged
+- depleted
+fsm_transitions:
+- from: green_bean
+  to: roasting
+- from: roasting
+  to: degassing
+- from: degassing
+  to: packaged
+- from: packaged
+  to: depleted
+wcag_states:
+- loading
+- empty
+- error
+- offline
+- sync
+ar_eg_copy_terms:
+  business: شغلك
+  project: مشروعك
+  store: فرعك
+default_kpis:
+  target_yield_percent: 84.5
+  max_degas_hours: 72
+  safety_stock_days: 14

@@ -1,0 +1,63 @@
+preset_id: content-funnel
+title: Multilingual SEO & AEO Content Strategy Pipeline
+domain_pack: growth_marketing
+entities:
+- table: content_briefs
+  columns:
+  - id TEXT PRIMARY KEY
+  - target_kw TEXT
+  - search_volume INTEGER
+  - intent TEXT
+  - language TEXT
+  - status TEXT
+- table: articles
+  columns:
+  - id TEXT PRIMARY KEY
+  - brief_id TEXT
+  - title TEXT
+  - content_markdown TEXT
+  - readability_score REAL
+  - status TEXT
+- table: aeo_citations
+  columns:
+  - id TEXT PRIMARY KEY
+  - article_id TEXT
+  - query TEXT
+  - engine TEXT
+  - ranking_position INTEGER
+z3_invariants:
+- search_volume >= 0
+- readability_score >= 0.0
+- ranking_position >= 1
+fsm_states:
+- keyword_researched
+- briefed
+- drafted
+- reviewed
+- published
+- indexed
+fsm_transitions:
+- from: keyword_researched
+  to: briefed
+- from: briefed
+  to: drafted
+- from: drafted
+  to: reviewed
+- from: reviewed
+  to: published
+- from: published
+  to: indexed
+wcag_states:
+- loading
+- empty
+- error
+- offline
+- sync
+ar_eg_copy_terms:
+  business: شغلك
+  project: محتواك
+  articles: مقالاتك
+default_kpis:
+  min_word_count: 1200
+  flesch_reading_ease_min: 60.0
+  aeo_share_target: 0.35

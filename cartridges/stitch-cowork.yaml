@@ -1,0 +1,64 @@
+preset_id: stitch-cowork
+title: Stitch Real-Time Collaborative Canvas & Shared Workspace
+domain_pack: collaborative_design
+entities:
+- table: canvas_rooms
+  columns:
+  - id TEXT PRIMARY KEY
+  - room_name TEXT
+  - owner_id TEXT
+  - active_peers INTEGER DEFAULT 1
+- table: elements
+  columns:
+  - id TEXT PRIMARY KEY
+  - room_id TEXT
+  - type TEXT
+  - x REAL
+  - y REAL
+  - width REAL
+  - height REAL
+  - props_json TEXT
+- table: crdt_operations
+  columns:
+  - op_id TEXT PRIMARY KEY
+  - room_id TEXT
+  - peer_id TEXT
+  - clock INTEGER
+  - mutation_json TEXT
+z3_invariants:
+- width >= 0.0
+- height >= 0.0
+- clock >= 0
+fsm_states:
+- disconnected
+- connecting
+- synchronized
+- mutating
+- conflict_resolving
+fsm_transitions:
+- from: disconnected
+  to: connecting
+- from: connecting
+  to: synchronized
+- from: synchronized
+  to: mutating
+- from: mutating
+  to: synchronized
+- from: mutating
+  to: conflict_resolving
+- from: conflict_resolving
+  to: synchronized
+wcag_states:
+- loading
+- empty
+- error
+- offline
+- sync
+ar_eg_copy_terms:
+  business: مشروعك
+  project: لوحتك
+  peers: زملائك
+default_kpis:
+  crdt_convergence_ms: 45
+  max_peers_per_room: 32
+  canvas_fps: 60

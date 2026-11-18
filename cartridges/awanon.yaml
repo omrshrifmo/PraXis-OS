@@ -1,0 +1,65 @@
+preset_id: awanon
+title: Awanon Egyptian Real Estate CRM & Deal Funnel
+domain_pack: real_estate_crm
+entities:
+- table: properties
+  columns:
+  - id TEXT PRIMARY KEY
+  - developer TEXT
+  - compound TEXT
+  - unit_type TEXT
+  - price_egp REAL
+  - status TEXT
+- table: leads
+  columns:
+  - id TEXT PRIMARY KEY
+  - name TEXT
+  - phone TEXT
+  - source TEXT
+  - budget_max REAL
+  - status TEXT
+- table: deals
+  columns:
+  - id TEXT PRIMARY KEY
+  - lead_id TEXT
+  - property_id TEXT
+  - deal_value_egp REAL
+  - commission_rate REAL
+  - commission_egp REAL
+  - status TEXT
+z3_invariants:
+- commission_egp == deal_value_egp * commission_rate
+- budget_max >= 0.0
+- price_egp > 0.0
+fsm_states:
+- new_lead
+- contacted
+- site_visit
+- reservation
+- contracted
+- closed_won
+fsm_transitions:
+- from: new_lead
+  to: contacted
+- from: contacted
+  to: site_visit
+- from: site_visit
+  to: reservation
+- from: reservation
+  to: contracted
+- from: contracted
+  to: closed_won
+wcag_states:
+- loading
+- empty
+- error
+- offline
+- sync
+ar_eg_copy_terms:
+  business: شركتك
+  project: مشروعك
+  deals: صفقاتك
+default_kpis:
+  target_roas: 4.5
+  visit_conversion_rate: 0.22
+  avg_ticket_egp: 3500000.0

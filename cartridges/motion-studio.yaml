@@ -1,0 +1,60 @@
+preset_id: motion-studio
+title: MotionStudio SVG Timeline & Keyframe Animation Studio
+domain_pack: creative_studio
+entities:
+- table: animation_projects
+  columns:
+  - id TEXT PRIMARY KEY
+  - title TEXT
+  - fps INTEGER DEFAULT 60
+  - duration_sec REAL
+  - canvas_width INTEGER
+  - canvas_height INTEGER
+- table: timeline_tracks
+  columns:
+  - id TEXT PRIMARY KEY
+  - project_id TEXT
+  - target_element_id TEXT
+  - property TEXT
+- table: keyframes
+  columns:
+  - id TEXT PRIMARY KEY
+  - track_id TEXT
+  - time_sec REAL
+  - value TEXT
+  - easing TEXT
+z3_invariants:
+- fps in (24, 30, 60, 120)
+- duration_sec > 0.0
+- time_sec <= duration_sec
+fsm_states:
+- stopped
+- playing
+- scrubbing
+- recording
+- exporting
+fsm_transitions:
+- from: stopped
+  to: playing
+- from: playing
+  to: stopped
+- from: stopped
+  to: scrubbing
+- from: scrubbing
+  to: stopped
+- from: stopped
+  to: exporting
+wcag_states:
+- loading
+- empty
+- error
+- offline
+- sync
+ar_eg_copy_terms:
+  business: شغلك
+  project: تصميمك
+  animation: حركتك
+default_kpis:
+  render_fps: 60
+  bezier_precision: 4
+  svg_clean_export: true

@@ -1,0 +1,58 @@
+preset_id: odoo
+title: Odoo Egyptian ERP & Payroll Suite (Law 30/2023)
+domain_pack: egyptian_payroll_erp
+entities:
+- table: employees
+  columns:
+  - id TEXT PRIMARY KEY
+  - national_id TEXT UNIQUE
+  - gross_salary REAL
+  - taxable_salary REAL
+  - exemptions REAL
+- table: payroll_runs
+  columns:
+  - id TEXT PRIMARY KEY
+  - month_year TEXT
+  - total_gross REAL
+  - total_tax REAL
+  - total_social_ins REAL
+  - status TEXT
+- table: tax_slabs
+  columns:
+  - bracket_id INTEGER PRIMARY KEY
+  - min_income REAL
+  - max_income REAL
+  - rate REAL
+z3_invariants:
+- taxable_salary == gross_salary - exemptions
+- total_gross >= total_tax + total_social_ins
+- rate >= 0.0
+fsm_states:
+- draft
+- computed
+- hr_approved
+- finance_approved
+- disbursed
+fsm_transitions:
+- from: draft
+  to: computed
+- from: computed
+  to: hr_approved
+- from: hr_approved
+  to: finance_approved
+- from: finance_approved
+  to: disbursed
+wcag_states:
+- loading
+- empty
+- error
+- offline
+- sync
+ar_eg_copy_terms:
+  business: شركتك
+  project: مرتباتك
+  staff: فريقك
+default_kpis:
+  personal_exemption_annual_egp: 20000.0
+  social_ins_employee_rate: 0.11
+  social_ins_company_rate: 0.1875

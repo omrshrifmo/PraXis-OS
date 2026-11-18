@@ -1,0 +1,56 @@
+preset_id: interactive-app
+title: InteractiveApp Zero-Bloat Reactive Micro-App Simulator
+domain_pack: embedded_applications
+entities:
+- table: app_instances
+  columns:
+  - id TEXT PRIMARY KEY
+  - app_title TEXT
+  - payload_kb REAL
+  - wcag_compliant INTEGER
+  - bundle_mode TEXT
+- table: reactive_signals
+  columns:
+  - signal_id TEXT PRIMARY KEY
+  - app_id TEXT
+  - name TEXT
+  - initial_value TEXT
+- table: computed_derivations
+  columns:
+  - id TEXT PRIMARY KEY
+  - signal_id TEXT
+  - formula TEXT
+  - output_type TEXT
+z3_invariants:
+- payload_kb <= 100.0
+- payload_kb >= 20.0
+- wcag_compliant == 1
+fsm_states:
+- scaffolded
+- styled
+- accessible
+- bundled
+- verified
+fsm_transitions:
+- from: scaffolded
+  to: styled
+- from: styled
+  to: accessible
+- from: accessible
+  to: bundled
+- from: bundled
+  to: verified
+wcag_states:
+- loading
+- empty
+- error
+- offline
+- sync
+ar_eg_copy_terms:
+  business: مشروعك
+  project: تطبيقك
+  app: نظامك
+default_kpis:
+  max_payload_bytes: 102400
+  min_contrast_ratio: 4.5
+  keyboard_navigable: true

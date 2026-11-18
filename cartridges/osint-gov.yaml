@@ -1,0 +1,58 @@
+preset_id: osint-gov
+title: OSINT Public Registry & Open Governance Auditor
+domain_pack: governance_audit
+entities:
+- table: public_records
+  columns:
+  - doc_id TEXT PRIMARY KEY
+  - registry TEXT
+  - gazette_no TEXT
+  - publication_date TEXT
+  - hash_sha256 TEXT
+- table: entities_tracked
+  columns:
+  - id TEXT PRIMARY KEY
+  - name TEXT
+  - registration_no TEXT
+  - tax_card_no TEXT
+  - status TEXT
+- table: compliance_audits
+  columns:
+  - audit_id TEXT PRIMARY KEY
+  - entity_id TEXT
+  - passed INTEGER
+  - score REAL
+  - violations_json TEXT
+z3_invariants:
+- score >= 0.0
+- score <= 1.0
+- passed in (0, 1)
+fsm_states:
+- ingested
+- verified
+- flagged
+- audited
+- archived
+fsm_transitions:
+- from: ingested
+  to: verified
+- from: verified
+  to: audited
+- from: audited
+  to: flagged
+- from: audited
+  to: archived
+wcag_states:
+- loading
+- empty
+- error
+- offline
+- sync
+ar_eg_copy_terms:
+  business: مؤسستك
+  project: سجلاتك
+  audits: تقاريرك
+default_kpis:
+  tamper_proof: true
+  archive_retention_years: 10
+  audit_cycle_days: 30

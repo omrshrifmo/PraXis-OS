@@ -1,0 +1,57 @@
+preset_id: woocommerce
+title: WooCommerce Headless Store & Inventory Sync Bridge
+domain_pack: ecommerce_sync
+entities:
+- table: catalog_products
+  columns:
+  - sku TEXT PRIMARY KEY
+  - title TEXT
+  - price REAL
+  - stock_qty INTEGER
+  - wc_product_id INTEGER
+- table: sync_events
+  columns:
+  - id TEXT PRIMARY KEY
+  - direction TEXT
+  - entity TEXT
+  - payload_json TEXT
+  - applied_count INTEGER DEFAULT 1
+- table: webhooks_received
+  columns:
+  - event_id TEXT PRIMARY KEY
+  - topic TEXT
+  - hmac_signature TEXT
+  - verified INTEGER
+z3_invariants:
+- stock_qty >= 0
+- price >= 0.0
+- applied_count == 1
+fsm_states:
+- sync_pending
+- syncing
+- synced
+- conflict
+- failed
+fsm_transitions:
+- from: sync_pending
+  to: syncing
+- from: syncing
+  to: synced
+- from: syncing
+  to: conflict
+- from: syncing
+  to: failed
+wcag_states:
+- loading
+- empty
+- error
+- offline
+- sync
+ar_eg_copy_terms:
+  business: متجرك
+  project: منتجاتك
+  orders: طلباتك
+default_kpis:
+  sync_latency_ms: 350
+  max_retry_attempts: 3
+  conflict_resolution: local_priority

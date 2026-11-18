@@ -1,0 +1,58 @@
+preset_id: walify
+title: Walify Dual-Currency Sovereign Wallet & Split Ledger
+domain_pack: fintech_ledger
+entities:
+- table: accounts
+  columns:
+  - id TEXT PRIMARY KEY
+  - currency TEXT
+  - balance REAL DEFAULT 0.0
+  - hold_amount REAL DEFAULT 0.0
+  - owner_id TEXT
+- table: ledger_entries
+  columns:
+  - id TEXT PRIMARY KEY
+  - tx_id TEXT
+  - debit_acct TEXT
+  - credit_acct TEXT
+  - amount REAL
+  - currency TEXT
+  - timestamp REAL
+- table: fx_rates
+  columns:
+  - pair TEXT PRIMARY KEY
+  - rate REAL
+  - updated_at REAL
+z3_invariants:
+- balance - hold_amount >= 0.0
+- amount > 0.0
+- rate > 0.0
+fsm_states:
+- initiated
+- auth_held
+- settling
+- settled
+- voided
+fsm_transitions:
+- from: initiated
+  to: auth_held
+- from: auth_held
+  to: settling
+- from: settling
+  to: settled
+- from: auth_held
+  to: voided
+wcag_states:
+- loading
+- empty
+- error
+- offline
+- sync
+ar_eg_copy_terms:
+  business: محفظتك
+  project: حسابك
+  money: فلوسك
+default_kpis:
+  max_transfer_egp: 50000.0
+  settlement_window_sec: 3.0
+  fx_spread_bps: 25

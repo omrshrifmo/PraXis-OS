@@ -15,7 +15,7 @@ from rich.table import Table
 
 console = Console()
 PRAXIS_ROOT = Path(__file__).parent.parent.parent
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 
 
 @click.group()
@@ -237,6 +237,28 @@ def swarm_cmd(task: str, roles: tuple[str, ...]) -> None:
     console.print(f"[bold green]Gates Verified:[/] {res['gates_passed']}/{res['gates_total']}")
     if not res["merge_verified"]:
         sys.exit(1)
+
+
+@main.command("ship")
+@click.option("--preset", default="all", help="Target cartridge preset or all")
+def ship_cmd(preset: str) -> None:
+    """Execute the 16-Stage Autonomous Ship Pipeline and write deliverables."""
+    sys.path.insert(0, str(PRAXIS_ROOT / "src"))
+    from praxis_os.ship_pipeline import run_ship_pipeline
+    res = run_ship_pipeline(target_root=str(PRAXIS_ROOT), preset=preset)
+    if res["stages_passed"] < res["total_stages"]:
+        sys.exit(1)
+
+
+@main.command("build")
+@click.option("--preset", "-p", default="orderix", help="Cartridge preset to build")
+@click.option("--objective", "-o", default="Orderix Table Management & Split-Bill Engine", help="Build objective")
+def build_cmd(preset: str, objective: str) -> None:
+    """Build living software product from domain cartridge."""
+    sys.path.insert(0, str(PRAXIS_ROOT / "src"))
+    from praxis_forge.product_builder import build_product
+    res = build_product(mission_id=f"cli_{preset}", objective=objective, preset=preset)
+    console.print(f"[bold green]✓ Synthesized {preset}: {res.get('product_url')}[/bold green]")
 
 
 @main.command("mcp-stdio")

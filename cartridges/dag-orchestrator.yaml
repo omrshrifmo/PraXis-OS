@@ -1,0 +1,60 @@
+preset_id: dag-orchestrator
+title: DAG Orchestrator Deterministic Topological Task Engine
+domain_pack: orchestration_engine
+entities:
+- table: dag_definitions
+  columns:
+  - id TEXT PRIMARY KEY
+  - name TEXT
+  - concurrency INTEGER DEFAULT 4
+  - schedule_cron TEXT
+- table: dag_tasks
+  columns:
+  - id TEXT PRIMARY KEY
+  - dag_id TEXT
+  - task_name TEXT
+  - depends_on_json TEXT
+  - command TEXT
+- table: dag_runs
+  columns:
+  - id TEXT PRIMARY KEY
+  - dag_id TEXT
+  - status TEXT
+  - execution_order_json TEXT
+  - duration_sec REAL
+z3_invariants:
+- concurrency >= 1
+- concurrency <= 32
+- duration_sec >= 0.0
+fsm_states:
+- draft
+- validated
+- queued
+- running
+- completed
+- failed
+fsm_transitions:
+- from: draft
+  to: validated
+- from: validated
+  to: queued
+- from: queued
+  to: running
+- from: running
+  to: completed
+- from: running
+  to: failed
+wcag_states:
+- loading
+- empty
+- error
+- offline
+- sync
+ar_eg_copy_terms:
+  business: شركتك
+  project: مهامك
+  tasks: خطواتك
+default_kpis:
+  deadlock_proof_required: true
+  topological_sort_ms: 2.5
+  zero_cycle_guarantee: true

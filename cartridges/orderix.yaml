@@ -1,0 +1,64 @@
+preset_id: orderix
+title: Orderix Table Management & Split-Bill Engine
+domain_pack: restaurant_pos
+entities:
+- table: dining_tables
+  columns:
+  - id TEXT PRIMARY KEY
+  - capacity INTEGER
+  - occupied INTEGER DEFAULT 0
+  - zone TEXT
+- table: table_orders
+  columns:
+  - id TEXT PRIMARY KEY
+  - table_id TEXT
+  - subtotal REAL
+  - tax REAL
+  - service REAL
+  - net REAL
+  - status TEXT
+- table: bill_splits
+  columns:
+  - id TEXT PRIMARY KEY
+  - order_id TEXT
+  - guest_index INTEGER
+  - amount REAL
+  - settled INTEGER DEFAULT 0
+z3_invariants:
+- subtotal + tax + service == net
+- capacity >= 1
+- amount >= 0.0
+fsm_states:
+- vacant
+- seated
+- ordered
+- served
+- billing
+- settled
+fsm_transitions:
+- from: vacant
+  to: seated
+- from: seated
+  to: ordered
+- from: ordered
+  to: served
+- from: served
+  to: billing
+- from: billing
+  to: settled
+- from: settled
+  to: vacant
+wcag_states:
+- loading
+- empty
+- error
+- offline
+- sync
+ar_eg_copy_terms:
+  business: مطعمك
+  project: فرعك
+  order: طلبك
+default_kpis:
+  vat_rate: 0.14
+  service_charge: 0.12
+  turnover_target_mins: 45

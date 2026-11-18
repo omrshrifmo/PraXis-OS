@@ -54,7 +54,27 @@ class SpecKit:
         p = Path(target_dir)
         p.mkdir(parents=True, exist_ok=True)
 
-        # 1. SPEC.md
+        # 1. Check for matching YAML cartridge
+        cartridge_path = Path(__file__).resolve().parents[2] / "cartridges" / f"{domain}.yaml"
+        cartridge_data = None
+        if cartridge_path.exists():
+            try:
+                import yaml
+                cartridge_data = yaml.safe_load(cartridge_path.read_text(encoding="utf-8"))
+            except Exception:
+                cartridge_data = None
+
+        domain_invariants = cartridge_data.get("z3_invariants", []) if cartridge_data else [
+            "subtotal + tax == net + commission + discount",
+            "applied_count(op_id) == 1",
+            "PRAGMA journal_mode=WAL",
+        ]
+        domain_entities = [e.get("table", "") for e in cartridge_data.get("entities", [])] if cartridge_data else [
+            "primary_record", "audit_log", "metric_snapshot"
+        ]
+
+        # 2. SPEC.md
+        inv_text = "\n".join(f"- `{inv}`" for inv in domain_invariants)
         spec_content = f"""# Specification: {mission}
 > **Standard:** Behavior-Driven Contract (Given / When / Then)  
 > **Domain Preset:** {domain}  
@@ -64,7 +84,8 @@ class SpecKit:
 ### FR-001: Core Entity Ingestion
 - **Given** valid domain inputs for {domain}
 - **When** the transaction is executed
-- **Then** state shall persist to SQLite WAL without data loss and satisfy all invariant balance equations.
+- **Then** state shall persist to SQLite WAL without data loss and satisfy all invariant balance equations:
+{inv_text}
 
 ### FR-002: User Verification & Localization
 - **Given** an operator viewing the application in `ar-EG` or `en-US`
@@ -100,8 +121,8 @@ class SpecKit:
             "timestamp": time.time(),
             "mission": mission,
             "domain": domain,
-            "added_entities": ["primary_record", "audit_log", "metric_snapshot"],
-            "modified_invariants": ["conservation_law", "idempotent_replay"],
+            "added_entities": domain_entities,
+            "modified_invariants": domain_invariants,
             "hash": f"sha256_{int(time.time() * 1000)}",
         }
         delta_path = p / "openspec_delta.json"

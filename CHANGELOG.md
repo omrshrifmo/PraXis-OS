@@ -5,6 +5,17 @@ All notable changes to the PraXis OS Civilization project will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] - 2026-11-18
+
+### Added & Hardened (Sovereign Gold Master)
+- **100% Live AG-UI SSE Stream (`src/praxis_command/server.py`):** Real-time SQLite event counts, active mission counts, live `HardwareProfiler` RSS telemetry, registered genome counts, and live `Z3Verifier().verify_all()` execution across all 6 SSE frames (`RUN_STARTED`, `TOOL_CALL_START`, `STATE_DELTA`, `Z3_PROOF_VERIFIED`, `GATE_SCORECARD`, `RUN_FINISHED`).
+- **Z3 Symbolic Op-Solver (`src/praxis_sentinel/z3_verifier.py`):** Bound concrete operations into a symbolic `op_solver` (`replay_n`, `applied_i`) alongside universal `z3.ForAll` proofs to formally reject non-idempotent operations lacking deduplication keys.
+- **Kernel `getrusage` Fallback (`src/praxis_sentinel/gates.py`):** Replaced hardcoded fallback in Gate 5 with `resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0`.
+- **WebSocket CDP `Runtime.evaluate` & Cookie Vault (`src/praxis_mind/router.py`):** Implemented raw RFC-6455 WebSocket client dispatching `Runtime.evaluate` over CDP `:9222`, plus read-only SQLite cookie inspection for Chrome and Chromium profiles.
+- **16 Domain Cartridges (`cartridges/*.yaml`):** Comprehensive YAML specifications for all 16 canonical presets (FloCafe, Orderix, Awanon, Walify, Odoo, WooCommerce, n8n, AI Swarm, OSINT Gov, Content Funnel, DataSheet, Stitch Cowork, MotionStudio, DAG Orchestrator, Knowledge RAG, Interactive App).
+- **16-Stage Autonomous Ship Pipeline (`praxis ship`):** Integrated 16-stage pipeline delivering `grand_audit_latest.json`, `walkthrough_latest.md`, `release_notes_latest.md`, and `MASTER_HANDBOOK.md`.
+- **Fish Shell Completions:** Full Fish tab-completions in `~/.config/fish/completions/praxis.fish` and `config/praxis.fish`.
+
 ## [2.1.0] - 2026-11-18
 
 ### Fixed & Hardened (Zero-Clamp Remediation)

@@ -615,17 +615,20 @@ def tool_github_gitlab_ci(params: dict) -> dict:
 
 
 def tool_ship(params: dict) -> dict:
-    version = params.get("version", "1.4.0")
-    dry_run = params.get("dry_run", True)
-    from praxis_sentinel.gates import ProofOfDone
-    pod = ProofOfDone()
-    results = pod.run_all_gates(str(PRAXIS_ROOT))
-    all_passed = all(r.passed for r in results)
+    version = params.get("version", "2.2.0")
+    dry_run = params.get("dry_run", False)
+    preset = params.get("preset", "all")
+    from praxis_os.ship_pipeline import run_ship_pipeline
+    res = run_ship_pipeline(target_root=str(PRAXIS_ROOT), preset=preset)
+    all_passed = res.get("stages_passed") == res.get("total_stages")
     return {
         "version": version,
         "dry_run": dry_run,
-        "all_gates_passed": all_passed,
+        "stages_passed": res.get("stages_passed"),
+        "total_stages": res.get("total_stages"),
+        "all_stages_passed": all_passed,
         "ready_to_ship": all_passed,
+        "deliverables": res.get("deliverables"),
         "action": "SHIP_VERIFIED" if all_passed else "BLOCKED_BY_SENTINEL",
     }
 

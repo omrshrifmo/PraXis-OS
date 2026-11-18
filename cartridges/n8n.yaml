@@ -1,0 +1,62 @@
+preset_id: n8n
+title: n8n Autonomous Workflow & Webhook Automation Hub
+domain_pack: workflow_automation
+entities:
+- table: workflows
+  columns:
+  - id TEXT PRIMARY KEY
+  - name TEXT
+  - trigger_type TEXT
+  - active INTEGER DEFAULT 1
+  - nodes_json TEXT
+- table: executions
+  columns:
+  - id TEXT PRIMARY KEY
+  - workflow_id TEXT
+  - status TEXT
+  - duration_ms REAL
+  - started_at REAL
+- table: node_logs
+  columns:
+  - id INTEGER PRIMARY KEY AUTOINCREMENT
+  - exec_id TEXT
+  - node_name TEXT
+  - success INTEGER
+  - output_json TEXT
+z3_invariants:
+- duration_ms >= 0.0
+- active in (0, 1)
+- success in (0, 1)
+fsm_states:
+- idle
+- triggered
+- executing
+- succeeded
+- errored
+fsm_transitions:
+- from: idle
+  to: triggered
+- from: triggered
+  to: executing
+- from: executing
+  to: succeeded
+- from: executing
+  to: errored
+- from: errored
+  to: idle
+- from: succeeded
+  to: idle
+wcag_states:
+- loading
+- empty
+- error
+- offline
+- sync
+ar_eg_copy_terms:
+  business: شغلك
+  project: سير عملك
+  nodes: عقدك
+default_kpis:
+  max_parallel_runs: 8
+  timeout_seconds: 60
+  retry_on_failure: true

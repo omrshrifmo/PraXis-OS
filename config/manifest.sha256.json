@@ -1,6 +1,6 @@
 {
   "version": "3.0.0",
-  "timestamp": 1795124311.8492181,
+  "timestamp": 1795124532.4213014,
   "tracked_files_count": 101,
   "files": {
     "src/praxis_aegis/__init__.py": "0feb9be9c9e3b238a75228613f6c3c7d51fc98f0dd67e3fb583083126fba3f39",
@@ -30,10 +30,10 @@
     "src/praxis_os/__init__.py": "95c3540bd80841a530cc8072cddcec53a8e1840e583518488723f9e79b4044a8",
     "src/praxis_os/cli.py": "3eb551d6c72c7da0887eddb45879572f9b89404a5d86438d61dc466a151a8cb3",
     "src/praxis_os/db.py": "3f4379c2b10a8a9148f9e2ff44f4e66b432f6fa53f9348df2c16695ee1f799c0",
-    "src/praxis_os/handbook_generator.py": "14cdac6a66aeb6f5fd4acea216b30601068781ce666650d1d65d02b1d601e402",
+    "src/praxis_os/handbook_generator.py": "472304cb55fc66c3ea79df4ed4cdbafeb190b98b2e27df9e1b693be439390253",
     "src/praxis_os/mcp_server.py": "c33474ec9457ca5b1f1a1f04ad357667e5dc159e6e056f25ecf3de88cf4567c3",
     "src/praxis_os/migrate_legacy.py": "e51e0d6acc9cd6e62ab5c20707d1a3d7da987a60861239cb9a20190328343b91",
-    "src/praxis_os/ship_pipeline.py": "67575a88f488f70e584b2f8a4b0270988b54ce60a811e49831b57cb86d8d8ed1",
+    "src/praxis_os/ship_pipeline.py": "69d183feed77b10495cc6d9007f946c4dad7be67248729bf7f3545cd7a6fb367",
     "src/praxis_os/tool_implementations.py": "e83bb54d689ce2e4eab2079b7f15464c2e60e71363ce3cfc5a8e9fd63e244f59",
     "src/praxis_os/wire_host.py": "7cb8c8c8de3374d45359d023e57368aa4ebaafcd2a2b5d1b9b44dab4175f8d7c",
     "src/praxis_sentinel/__init__.py": "f0d20920fe3cf640c496137be5a010d85c3e4d4de757e4c727bed7149e1e831c",
@@ -101,7 +101,7 @@
     "TERMS_OF_SERVICE.md": "50603a6b62baac0370c6e478c1ad7e25821266678af25f4746f560074aca1158",
     "UX_CONTRACT.md": "45d4f43ecccbdaf1b14ef44911ceb1a51e2c71450d2745895ace4907bf4b0844",
     "release_notes_latest.md": "14df303d556ee8c353ec3c82cbb9ab299d219c4da2405a667c0ffd14a75e0315",
-    "walkthrough_latest.md": "e0a0fdaf778463b304b9e2975c0af1a1431ff816e882678c55b5d38fe7ffd1f2",
+    "walkthrough_latest.md": "cfcf983a258ec2bc43eb19674186e404350a814f8c68a897a5521ddc56d627f5",
     "MISSION.yaml": "f1a4f0fd1cbf0e95ce5ceda2b9b0dd7c61a7443dfa736b25270f745f21367797",
     "pyproject.toml": "98decd24db5bd619216a84726ff5238ded27165afe7c7ed31ecebff0ae1f01b3"
   }

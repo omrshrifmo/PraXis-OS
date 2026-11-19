@@ -1,7 +1,7 @@
 {
   "version": "2.0.0",
   "schema_version": "openspec-v1",
-  "timestamp": 1795124302.1996858,
+  "timestamp": 1795124523.1763096,
   "mission": "PraXis OS Sovereign Civilization",
   "domain": "orderix",
   "added_entities": [
@@ -14,5 +14,5 @@
     "capacity >= 1",
     "amount >= 0.0"
   ],
-  "hash": "sha256_1795124302199"
+  "hash": "sha256_1795124523176"
 }

@@ -1981,9 +1981,63 @@ PraXis OS bridges 24 external enterprise platforms via real REST/RPC adapters in
 
 ---
 
-## Section 7: CachyOS Hyprland Desktop & Android Mobile Operations Guide
+## Section 7: PraXis Command Cockpit, Desktop Shell & Mobile Operations Guide
 
-### 7.1 Linux Desktop Operations (CachyOS + Hyprland)
+### 7.1 Command Cockpit Web Suite Architecture (`command_cockpit.html`)
+
+The primary human interface is served at `http://127.0.0.1:8420/` via `src/praxis_command/web_suite/command_cockpit.html`.
+It provides a dual-experience interface optimized for both zero-distraction focus and deep engineering introspection:
+
+#### 1. Calm Focus Mode (Default View, `ui_mode == 'focus'`)
+- **Zero Telemetry Jargon:** Internal metrics, SMT theorem names, and gate IDs are hidden from the primary view to keep the workspace calm and human-first.
+- **3-Zone Layout:**
+  - **Left Sidebar:** Active Projects list (`#projectsList`), Recent Tasks (`#tasksList`), Phone Pairing status indicator (`#pairStatusPill`), strict language switcher (`English` / `العربية`), and Setup Wizard launcher.
+  - **Center Workspace:**
+    - **Prompt Bar:** Inviting natural-language intent input (`#promptInput`).
+    - **Visual Starter Gallery:** 4 direct product templates:
+      1. *Build a Web App* (`preset: modern-web`, `cartridge: saas-growth`)
+      2. *Fix an Existing Repo* (`preset: bug-fix`, `cartridge: refactor-clean`)
+      3. *Build a POS / Store* (`preset: pos-ecommerce`, `cartridge: retail-pos`)
+      4. *Automate a Workflow* (`preset: workflow-automation`, `cartridge: devops-sre`)
+    - **3-Level Autonomy Control:** Segmented slider (`Ask Me First` | `Balanced` [default] | `Full Autopilot`).
+    - **4-Step Plain-Language Live Stepper:** Real-time translation of SSE events into human stages (`1. Planning` → `2. Building` → `3. Checking Quality` → `4. Ready to Preview`).
+    - **Plain-Language Error Doctor Banner:** Surfaced automatically on build/gate errors with a 1-click **Fix Automatically** button (`POST /api/doctor/fix`), concealing raw stack traces.
+    - **Silent Model Status Pill:** Clean display of active AI provider (e.g., `Model: Groq Free`, `Model: Local Ollama`).
+  - **Right Collapsible Pane:** Live interactive preview frame (`#previewFrame`), 1-click **Undo Step** (`POST /api/undo` via `kernel_git_time_machine`), and 1-click **Publish / Ship** (`POST /api/mission`).
+
+#### 2. Pro Inspector Mode (Engineers & Deep Debugging, `Ctrl+Shift+I` or Top-Right Toggle)
+- **Live 12-Gate Proof-of-Done Scorecard:** Real-time scores and status across all Sentinel quality gates.
+- **Z3 Formal Verification Theorem Seals:** Live mathematical verification status for deadlock freedom, financial conservation, and idempotency.
+- **76 Native MCP Tool Directory:** Searchable catalog with direct JSON-RPC test execution.
+- **Real-Time SSE Event Stream:** Raw event inspection from `/api/ag-ui/stream` (`RUN_STARTED`, `TOOL_CALL_START`, `STATE_DELTA`, `Z3_PROOF_VERIFIED`, `GATE_SCORECARD`, `RUN_FINISHED`).
+- **Subsystems Inspector:** Bifrost router 4-tier waterfall, 22 subagent genomes, 11 peer engines (including Hermes), active Git worktrees, and live RSS memory/SQLite WAL metrics.
+
+### 7.2 Guided 4-Step First-Run Onboarding Wizard (`/api/onboarding/*`)
+
+First-time users are greeted by an automated 4-step wizard modal (`#wizardModal`), re-openable anytime from Settings:
+- **Step 1 — Language & Theme:** Select `English` or `العربية (مصري)` and Light/Dark mode. Dynamically loads strict bundles from `src/praxis_command/locales/` (`en.json` or `ar-EG.json`).
+- **Step 2 — Detect & Connect Tools:** Queries `GET /api/onboarding/scan-tools` to discover installed developer tools across the host: Zed, Antigravity, OpenHands, Hermes Agent, Claude Code, Codex, Opencode, Aider, Ollama, GitHub CLI (`gh`), and Tailscale.
+- **Step 3 — Accounts & AI Models:** Queries `GET /api/onboarding/check-accounts` to verify GitHub authentication and reachable AI providers. Allows 1-click connection testing via `POST /api/onboarding/test-model`.
+- **Step 4 — Phone Pairing & Launch:** Generates instant pairing credentials and runs a silent health check via `POST /api/onboarding/complete` before launching Focus Mode.
+
+### 7.3 Zero-Friction 15-Second Phone Pairing & Mobile PWA (`/mobile`)
+
+Connects smartphones to the local PraXis workstation in seconds without manual TLS certificate installations:
+- **Instant Pairing Credentials:** `POST /api/pair/create` generates a random 6-digit PIN and signed session token (5-minute TTL).
+- **Dual URL Resolution:** Automatically detects the local LAN IP (`http://<ip>:8420/mobile?pin=<PIN>`) and encrypted Tailscale HTTPS URL (`https://<host>.ts.net:8443/mobile?pin=<PIN>`).
+- **Inline SVG QR Code:** Renders a clean, zero-dependency vector QR code directly in JSON for camera scanning.
+- **Mobile Focus PWA (`/mobile`):** Dedicated mobile-optimized interface with task status, plain-language stepper, quick prompt input, and 1-tap Approve/Undo/Stop controls.
+- **Android APK (`praxis-command.apk`):** Native WebView wrapper with background `ntfy` push notification support.
+
+### 7.4 Tauri v2 Native Desktop Shell & Hyprland Integration
+
+PraXis OS runs as a first-class native desktop application (`src/praxis_command/desktop/`):
+- **Scaffold:** Tauri v2 application configured in `src-tauri/tauri.conf.json`, `Cargo.toml`, and `src/main.rs` targeting `http://127.0.0.1:8420`.
+- **Sidecar Lifecycle:** Automatically inspects and starts `praxis-command.service` and `praxis-aegis.service` on application launch.
+- **Wayland / Hyprland Safety:** `config/praxis-desktop-launch.sh` sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` to prevent GPU buffer flickering on Wayland/Hyprland hybrid graphics setups.
+- **Desktop Launcher:** Installed at `~/.local/share/applications/praxis-desktop.desktop` and invocable via CLI command `praxis desktop`.
+
+### 7.5 Linux Desktop Operations (CachyOS + Hyprland)
 - **Daemon Management:**
   ```fish
   systemctl --user start praxis-command.service
@@ -1997,18 +2051,18 @@ PraXis OS bridges 24 external enterprise platforms via real REST/RPC adapters in
 - **Hyprland IPC & Keybindings:**
   Add to `~/.config/hypr/hyprland.conf`:
   ```ini
-  bind = SUPER, P, exec, praxis-command desktop
+  bind = SUPER, P, exec, praxis desktop
   bind = SUPER SHIFT, P, exec, praxis gates
   ```
 
-### 7.2 Android Mobile Operations (`praxis-command.apk`)
+### 7.6 Android Mobile Operations (`praxis-command.apk`)
 - **Installation:**
   Download `praxis-command.apk` from GitHub Releases (`/cache/praxis/apk/praxis-command.apk`) and install via ADB:
   ```bash
   adb install -r /cache/praxis/apk/praxis-command.apk
   ```
 - **Tailscale & Remote Zero-Trust Mesh:**
-  Access the dashboard remotely over encrypted Tailscale VPN at `https://omrshrifmo-pc.tailscale.net:8443`.
+  Access the dashboard remotely over encrypted Tailscale VPN at `https://omrshrifmo-pc.tail811f30.ts.net:8443`.
 - **Real-Time Push Notifications:**
   Integrated `ntfy` topic: `https://ntfy.sh/praxis_omrshrifmo_events` for real-time mission status cards.
 - **Termux CLI Operations:**

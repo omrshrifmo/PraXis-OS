@@ -42,7 +42,7 @@ ASSETS_ROOT = PRAXIS_ROOT / "assets"
 TLS_CERT = Path("/cache/praxis/tls/praxis.pem")
 TLS_KEY = Path("/cache/praxis/tls/praxis.key")
 START_TIME = time.time()
-VERSION = "3.0.0"
+VERSION = "3.0.1"
 
 # Global in-memory pairing pin storage: pin -> data
 ACTIVE_PAIRING_PINS: dict[str, dict[str, Any]] = {}

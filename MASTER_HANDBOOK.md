@@ -1,5 +1,5 @@
 # PraXis OS Master Engineering & Operations Handbook
-> **Version:** 3.0.0  
+> **Version:** 3.0.1  
 > **Tagline:** Intelligence, made real.  
 > **Core Promise:** From intent to living software.  
 > **Classification:** Sovereign Production Autonomous Software Civilization  

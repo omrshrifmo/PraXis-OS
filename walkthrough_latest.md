@@ -1,6 +1,6 @@
 # PraXis OS Architectural Walkthrough & Verification Summary
-> **Version:** 3.0.0  
-> **Timestamp:** 2026-11-19 21:42:12 UTC  
+> **Version:** 3.0.1  
+> **Timestamp:** 2026-11-19 22:51:16 UTC  
 
 ## 1. Executive Summary
 PraXis OS is the Autonomous Software Civilization: a fully self-contained, zero-bloat runtime

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PraXis Mobile Control</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2563EB">
+<style>
+:root {
+  --bg: #FFFFFF;
+  --surface: #F4F6F8;
+  --text: #111418;
+  --text-muted: #4A5568;
+  --border: #D5DCE4;
+  --accent: #2563EB;
+  --accent-text: #FFFFFF;
+  --teal: #0D9488;
+  --red: #EF4444;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0F1216;
+    --surface: #181C22;
+    --text: #F1F5F9;
+    --text-muted: #94A3B8;
+    --border: #2D3748;
+    --accent: #3B82F6;
+    --accent-text: #FFFFFF;
+    --teal: #14B8A6;
+    --red: #F87171;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+  line-height: 1.5;
+  padding: 16px 16px 40px;
+  max-width: 500px;
+  margin: 0 auto;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.brand {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.lang-badge {
+  font-size: 13px;
+  padding: 4px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.card h2 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.stepper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.step.done {
+  color: var(--teal);
+  font-weight: 600;
+}
+.step.active {
+  color: var(--accent);
+  font-weight: 600;
+}
+.step-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--border);
+}
+.step.done .step-dot { background: var(--teal); }
+.step.active .step-dot { background: var(--accent); }
+.prompt-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+input[type="text"] {
+  width: 100%;
+  padding: 12px;
+  font-size: 15px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+input[type="text"]:focus {
+  outline: 2px solid var(--accent);
+}
+.actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+button {
+  padding: 12px 8px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  text-align: center;
+}
+.btn-primary { background: var(--accent); color: var(--accent-text); }
+.btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.btn-danger { background: var(--surface); color: var(--red); border: 1px solid var(--border); }
+.btn-apk {
+  width: 100%;
+  background: var(--teal);
+  color: #FFFFFF;
+  margin-top: 10px;
+  text-decoration: none;
+  display: block;
+  text-align: center;
+}
+.status-pill {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #E0E7FF;
+  color: #1E40AF;
+  display: inline-block;
+  margin-top: 4px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand" id="appTitle">PraXis Mobile</div>
+  <button class="lang-badge" id="langSwitch" onclick="toggleLang()">العربية</button>
+</header>
+
+<main>
+  <div class="card">
+    <h2 id="tasksHeading">Active Tasks</h2>
+    <div id="statusPill" class="status-pill">Ready</div>
+    <div class="stepper" id="stepperList">
+      <div class="step done"><div class="step-dot"></div><span id="stPlan">1. Planning</span></div>
+      <div class="step active"><div class="step-dot"></div><span id="stBuild">2. Building</span></div>
+      <div class="step"><div class="step-dot"></div><span id="stCheck">3. Checking Quality</span></div>
+      <div class="step"><div class="step-dot"></div><span id="stReady">4. Ready to Preview</span></div>
+    </div>
+  </div>
+
+  <div class="prompt-box">
+    <input type="text" id="quickPrompt" placeholder="Describe task or change...">
+    <button class="btn-primary" id="btnBuild" onclick="sendPrompt()">Build</button>
+  </div>
+
+  <div class="actions-row">
+    <button class="btn-primary" id="btnApprove" onclick="approveTask()">Approve</button>
+    <button class="btn-secondary" id="btnUndo" onclick="undoStep()">Undo</button>
+    <button class="btn-danger" id="btnStop" onclick="stopTask()">Stop</button>
+  </div>
+
+  <div class="card">
+    <h2 id="apkHeading">Android App</h2>
+    <p style="font-size:13px; color:var(--text-muted); margin-bottom:8px;" id="apkDesc">Install the native PraXis APK for background push alerts.</p>
+    <a href="/download/praxis-command.apk" class="button btn-apk" id="btnInstallApk">Install Android App (APK)</a>
+  </div>
+</main>
+
+<script>
+let currentLang = 'en';
+
+async function init() {
+  try {
+    const res = await fetch('/api/preferences');
+    if (res.ok) {
+      const data = await res.json();
+      if (data.language) setLang(data.language);
+    }
+  } catch (e) {}
+}
+
+function toggleLang() {
+  setLang(currentLang === 'en' ? 'ar-EG' : 'en');
+}
+
+async function setLang(lang) {
+  currentLang = lang;
+  document.documentElement.lang = lang === 'ar-EG' ? 'ar' : 'en';
+  document.documentElement.dir = lang === 'ar-EG' ? 'rtl' : 'ltr';
+  document.getElementById('langSwitch').textContent = lang === 'ar-EG' ? 'English' : 'العربية';
+  
+  try {
+    const res = await fetch(`/api/locales/${lang}`);
+    if (res.ok) {
+      const dict = await res.json();
+      document.getElementById('appTitle').textContent = dict.mobile_app_title || 'PraXis Mobile';
+      document.getElementById('tasksHeading').textContent = dict.mobile_active_tasks || 'Active Tasks';
+      document.getElementById('stPlan').textContent = '1. ' + (dict.step_planning || 'Planning');
+      document.getElementById('stBuild').textContent = '2. ' + (dict.step_building || 'Building');
+      document.getElementById('stCheck').textContent = '3. ' + (dict.step_checking || 'Checking Quality');
+      document.getElementById('stReady').textContent = '4. ' + (dict.step_ready || 'Ready to Preview');
+      document.getElementById('quickPrompt').placeholder = dict.prompt_placeholder || 'Describe task or change...';
+      document.getElementById('btnBuild').textContent = dict.prompt_button_build || 'Build';
+      document.getElementById('btnApprove').textContent = dict.mobile_btn_approve || 'Approve';
+      document.getElementById('btnUndo').textContent = dict.mobile_btn_undo || 'Undo';
+      document.getElementById('btnStop').textContent = dict.mobile_btn_stop || 'Stop';
+      document.getElementById('btnInstallApk').textContent = dict.mobile_btn_install_apk || 'Install Android App (APK)';
+    }
+  } catch (e) {}
+}
+
+async function sendPrompt() {
+  const val = document.getElementById('quickPrompt').value.trim();
+  if (!val) return;
+  await fetch('/api/mission', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({intent: val})
+  });
+  document.getElementById('quickPrompt').value = '';
+  document.getElementById('statusPill').textContent = 'Building...';
+}
+
+async function approveTask() {
+  await fetch('/api/gate/approve', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({gate_id: 1})
+  });
+  document.getElementById('statusPill').textContent = 'Approved';
+}
+
+async function undoStep() {
+  await fetch('/api/undo', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({})
+  });
+  document.getElementById('statusPill').textContent = 'Undone';
+}
+
+async function stopTask() {
+  await fetch('/api/pause', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({})
+  });
+  document.getElementById('statusPill').textContent = 'Paused';
+}
+
+init();
+</script>
+</body>
+</html>

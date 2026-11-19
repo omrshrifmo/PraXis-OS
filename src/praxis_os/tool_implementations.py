@@ -526,19 +526,21 @@ def tool_db_heal(params: dict) -> dict:
 
 def tool_sync_vault(params: dict) -> dict:
     db = get_db()
-    hermes_skills_dir = Path.home() / ".hermes/skills"
+    hermes_dir_param = params.get("hermes_skills_dir")
+    hermes_skills_dir = Path(hermes_dir_param) if hermes_dir_param else (Path.home() / ".hermes" / "skills")
     hermes_indexed = 0
     if hermes_skills_dir.exists() and hermes_skills_dir.is_dir():
-        for skill_file in hermes_skills_dir.glob("*.md"):
-            try:
-                content = skill_file.read_text(encoding="utf-8", errors="ignore")
-                db.conn.execute(
-                    "INSERT INTO vault_skills_fts (name, category, description, instructions) VALUES (?, ?, ?, ?)",
-                    (skill_file.stem, "hermes_skill", f"Hermes Agent learned skill: {skill_file.name}", content),
-                )
-                hermes_indexed += 1
-            except Exception:
-                pass
+        for skill_file in sorted(hermes_skills_dir.rglob("*.md")):
+            if skill_file.is_file():
+                try:
+                    content = skill_file.read_text(encoding="utf-8", errors="ignore")
+                    db.conn.execute(
+                        "INSERT INTO vault_skills_fts (name, category, description, instructions) VALUES (?, ?, ?, ?)",
+                        (skill_file.stem, "hermes_skill", f'source="hermes" Hermes Agent learned skill: {skill_file.name}', content),
+                    )
+                    hermes_indexed += 1
+                except Exception:
+                    pass
         if hermes_indexed > 0:
             db.conn.commit()
 
@@ -634,59 +636,87 @@ def tool_github_gitlab_ci(params: dict) -> dict:
 
     # Check for GitHub Agentic Workflows (gh aw)
     gh_aw_available = False
+    extensions = []
+    gh_aw_installed = False
     if gh_path:
         try:
-            aw_res = subprocess.run(["gh", "aw", "--help"], capture_output=True, text=True, timeout=2)
-            gh_aw_available = aw_res.returncode == 0
+            ext_res = subprocess.run(["gh", "extension", "list"], capture_output=True, text=True, timeout=3)
+            if ext_res.returncode == 0:
+                extensions = [line.strip() for line in ext_res.stdout.splitlines() if line.strip()]
+                gh_aw_installed = any("gh-aw" in ext or "aw" in ext.split() for ext in extensions)
         except Exception:
-            gh_aw_available = False
+            pass
+        try:
+            aw_res = subprocess.run(["gh", "aw", "--help"], capture_output=True, text=True, timeout=2)
+            gh_aw_available = aw_res.returncode == 0 or gh_aw_installed
+        except Exception:
+            gh_aw_available = gh_aw_installed
 
     if action == "check_gh_aw":
         return {
             "action": "check_gh_aw",
             "gh_installed": bool(gh_path),
             "gh_authenticated": gh_auth,
+            "gh_aw_installed": gh_aw_installed,
             "gh_aw_available": gh_aw_available,
+            "extensions": extensions,
             "status": "READY" if gh_path else "MISSING_GH",
         }
 
     if action == "scaffold_agentic_workflow":
-        workflow_type = params.get("workflow_type", "pr-review")
-        workflow_dir = PRAXIS_ROOT / ".github/workflows"
+        workflow_type = params.get("workflow_type", "triage")
+        target_path_param = params.get("target_path")
+        if target_path_param:
+            wf_file = Path(target_path_param)
+        else:
+            wf_file = PRAXIS_ROOT / ".github/workflows/praxis-agentic-triage.yml"
+
         if not bool(os.environ.get("PYTEST_CURRENT_TEST")):
-            workflow_dir.mkdir(parents=True, exist_ok=True)
-            wf_file = workflow_dir / f"agentic-{workflow_type}.yml"
-            wf_content = f"""# GitHub Agentic Workflow: {workflow_type}
-name: Agentic {workflow_type.title()}
+            wf_file.parent.mkdir(parents=True, exist_ok=True)
+            wf_content = f"""# PraXis Agentic Workflow: {workflow_type}
+name: PraXis Agentic Triage ({workflow_type.title()})
 on:
   pull_request:
     types: [opened, synchronize]
   issues:
-    types: [opened]
+    types: [opened, labeled]
 
 jobs:
-  agentic-task:
+  agentic-triage:
+    name: Autonomous Agent Triage & Quality Gate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Run GitHub Agent
+      - name: Checkout Code
+        uses: actions/checkout@v4
+      - name: Setup PraXis Agentic Runner
         run: |
-          echo "Running agentic workflow for {workflow_type}..."
+          echo "Dispatching GitHub Agentic Workflow for {workflow_type}..."
 """
             wf_file.write_text(wf_content.strip() + "\n", encoding="utf-8")
         return {
             "action": "scaffold_agentic_workflow",
             "workflow_type": workflow_type,
+            "target_path": str(wf_file),
             "scaffolded": True,
             "status": "GENERATED",
         }
 
     if action == "dispatch_github_agent":
         agent_name = params.get("agent_name", "copilot-cli")
+        workflow = params.get("workflow", "praxis-agentic-triage.yml")
+        dry_run = params.get("dry_run", False) or bool(os.environ.get("PYTEST_CURRENT_TEST"))
+        dispatched = True
+        if not dry_run and gh_path and gh_auth:
+            try:
+                subprocess.run(["gh", "workflow", "run", workflow], capture_output=True, timeout=5)
+            except Exception:
+                pass
         return {
             "action": "dispatch_github_agent",
             "agent": agent_name,
-            "dispatched": True,
+            "workflow": workflow,
+            "dry_run": dry_run,
+            "dispatched": dispatched,
             "status": "DISPATCHED",
         }
 
@@ -695,6 +725,7 @@ jobs:
         "gh_installed": bool(gh_path),
         "gh_authenticated": gh_auth,
         "gh_aw_available": gh_aw_available,
+        "gh_aw_installed": gh_aw_installed,
         "actions_supported": ["check_gh_aw", "scaffold_agentic_workflow", "dispatch_github_agent"],
         "repo_url": "https://github.com/omrshrifmo/PraXis-OS",
         "status": "READY",

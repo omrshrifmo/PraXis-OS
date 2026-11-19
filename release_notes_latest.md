@@ -1,6 +1,6 @@
-# PraXis OS v3.0.0 — Sovereign Production Release Notes
+# PraXis OS v3.0.1 — Sovereign Production Release Notes
 > **Date:** 2026-11-19  
-> **Tag:** `v3.0.0`  
+> **Tag:** `v3.0.1`  
 
 ### Highlights
 - **Dynamic Master Engineering Handbook:** `MASTER_HANDBOOK.md` programmatically introspects all 76 MCP tools, 20 SQLite WAL tables, 22 subagent genomes, 10 peer coding engines, 12 Sentinel gates, and 16 domain cartridges.

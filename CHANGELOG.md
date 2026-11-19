@@ -5,6 +5,15 @@ All notable changes to the PraXis OS Civilization project will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.1] - 2026-11-20
+
+### Fixed & Hardened (Android Blank Screen Fix, Real `gh aw` & Hermes Skill Sync, Tauri System Tray)
+- **Android App Blank Screen Fix (`src/praxis_command/mobile/android/`):** Completely rewrote `MainActivity.java` with SharedPreferences persistence, white background default, and a native Java light-themed pairing screen with manual Server URL and 6-digit PIN input and connection testing via `/api/pair/verify`. Added offline fallback loading `assets/mobile.html`. Enabled `usesCleartextTraffic="true"` in `AndroidManifest.xml` and bumped version to `3.0.1` (`versionCode 5`).
+- **Real Bidirectional Hermes Skill Sync (`src/praxis_os/tool_implementations.py`):** Enhanced `tool_sync_vault` (`kernel_sync_vault`) to scan `~/.hermes/skills/` recursively for `**/*.md`, index them with `source="hermes"` into SQLite `vault_skills_fts`, and return `hermes_skills_indexed`.
+- **GitHub Agentic Workflows (`gh aw`) Support (`tool_github_gitlab_ci`):** Implemented real `check_gh_aw` checking `gh extension list`, `scaffold_agentic_workflow` generating `.github/workflows/praxis-agentic-triage.yml`, and `dispatch_github_agent` with dry-run support.
+- **Tauri v2 Native System Tray (`src/praxis_command/desktop/src-tauri/`):** Implemented real system tray menu in `main.rs` via `TrayIconBuilder` and `MenuBuilder` with *Open PraXis*, *Pair Phone*, and *Quit*, plus window hide-on-close to tray.
+- **Real Desktop CI Workflow (`.github/workflows/build-desktop.yml`):** Replaced placeholder echo with real Tauri v2 multi-platform compilation using `tauri-apps/tauri-action@v0` and artifact upload via `actions/upload-artifact@v4`.
+
 ## [3.0.0] - 2026-11-19
 
 ### Added & Hardened (Native Desktop, Focus/Pro UX, Guided Onboarding, Strict i18n & Hermes Integration)

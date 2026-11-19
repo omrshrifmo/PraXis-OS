@@ -1,6 +1,6 @@
 [package]
 name = "praxis-desktop"
-version = "3.0.0"
+version = "3.0.1"
 description = "PraXis OS Native Desktop Application"
 authors = ["PraXis OS Civilization Team"]
 edition = "2021"

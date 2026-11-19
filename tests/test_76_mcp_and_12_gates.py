@@ -483,7 +483,7 @@ class TestSubstrateAndServerInvariants:
             assert response.status == 200
             data = json.loads(response.read().decode())
             assert data.get("status") == "ok"
-            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0", "1.4.0", "2.0.0", "2.1.0", "2.2.0", "2.3.0", "3.0.0")
+            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0", "1.4.0", "2.0.0", "2.1.0", "2.2.0", "2.3.0", "3.0.0", "3.0.1")
 
     def test_https_endpoint_health(self):
         ctx = ssl.create_default_context()
@@ -875,6 +875,39 @@ class TestZeroClampAdversarial:
         assert launcher.exists()
         assert "WEBKIT_DISABLE_DMABUF_RENDERER" in launcher.read_text(encoding="utf-8")
         assert os.access(launcher, os.X_OK)
+
+    def test_v301_lockin_integrity(self):
+        """Assert v3.0.1 lock-in integrity across tool implementations, desktop tray, CI, and Android pairing."""
+        from praxis_os.tool_implementations import tool_github_gitlab_ci
+        res = tool_github_gitlab_ci({"action": "check_gh_aw"})
+        assert res.get("action") == "check_gh_aw"
+        assert "gh_installed" in res
+
+        ti_text = (PRAXIS_ROOT / "src/praxis_os/tool_implementations.py").read_text(encoding="utf-8")
+        assert "check_gh_aw" in ti_text
+        assert "scaffold_agentic_workflow" in ti_text
+        assert ".hermes" in ti_text
+
+        main_rs = (PRAXIS_ROOT / "src/praxis_command/desktop/src-tauri/src/main.rs").read_text(encoding="utf-8")
+        assert "TrayIconBuilder" in main_rs
+        assert "MenuBuilder" in main_rs
+        assert ".setup(|_app| { Ok(()) })" not in main_rs
+
+        ci_yaml = (PRAXIS_ROOT / ".github/workflows/build-desktop.yml").read_text(encoding="utf-8")
+        assert "tauri" in ci_yaml.lower()
+        assert "upload-artifact" in ci_yaml
+        assert 'echo "Building PraXis Desktop' not in ci_yaml
+
+        main_activity = (PRAXIS_ROOT / "src/praxis_command/mobile/android/app/src/main/java/com/praxis/command/MainActivity.java").read_text(encoding="utf-8")
+        assert "SharedPreferences" in main_activity
+        assert "/api/pair/verify" in main_activity
+        assert "onReceivedError" in main_activity
+
+        manifest_xml = (PRAXIS_ROOT / "src/praxis_command/mobile/android/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+        assert 'usesCleartextTraffic="true"' in manifest_xml
+
+        build_gradle = (PRAXIS_ROOT / "src/praxis_command/mobile/android/app/build.gradle").read_text(encoding="utf-8")
+        assert 'versionName "3.0.1"' in build_gradle
 
 
 

@@ -1,6 +1,6 @@
 {
-  "audit_version": "2.3.0",
-  "timestamp": 1795017662.4692128,
+  "audit_version": "3.0.0",
+  "timestamp": 1795124311.7137322,
   "overall_status": "SOVEREIGN_GOLD_MASTER_CERTIFIED",
   "gates_passed": 12,
   "total_gates": 12,
@@ -19,7 +19,7 @@
         "engine": "z3-smt2",
         "solver_check": "sat",
         "smt2_spec": "; benchmark generated from python API\n(set-info :status unknown)\n(declare-fun rank_0 () Int)\n(declare-fun rank_1 () Int)\n(declare-fun rank_2 () Int)\n(declare-fun rank_3 () Int)\n(declare-fun rank_4 () Int)\n(assert\n (>= rank_0 0))\n(assert\n (< rank_0 5))\n(assert\n (>= rank_1 0))\n(assert\n (< rank_1 5))\n(assert\n (>= rank_2 0))\n(assert\n (< rank_2 5))\n(assert\n (>= rank_3 0))\n(assert\n (< rank_3 5))\n(assert\n (>= rank_4 0))\n(assert\n (< rank_4 5))\n(assert\n (< rank_0 rank_1))\n(assert\n (< rank_1 rank_2))\n(ass",
-        "duration_ms": 11.386,
+        "duration_ms": 11.419,
         "proof": "Z3 Theorem Prover (v4.16.0): Invariant holds. Topological rank ordering SAT, cycle counterexample UNSAT across 5 states and 4 transitions."
       },
       {
@@ -32,7 +32,7 @@
         "engine": "z3-smt2",
         "solver_check": "unsat",
         "smt2_spec": "; benchmark generated from python API\n(set-info :status unknown)\n(declare-fun subtotal () Real)\n(declare-fun tax_rate () Real)\n(declare-fun tax () Real)\n(declare-fun discount () Real)\n(declare-fun commission () Real)\n(declare-fun net () Real)\n(assert\n (>= subtotal 0.0))\n(assert\n (>= tax_rate 0.0))\n(assert\n (<= tax_rate 1.0))\n(assert\n (= tax (* subtotal tax_rate)))\n(assert\n (>= discount 0.0))\n(assert\n (>= commission 0.0))\n(assert\n (= net (- (- (+ subtotal tax) commission) discount)))\n(assert\n (le",
-        "duration_ms": 7.771,
+        "duration_ms": 8.706,
         "proof": "Z3 Theorem Prover (v4.16.0): SMT-UNSAT on negation. Proven that for all real values and 2 bound ledger rows, subtotal + tax == net + commission + discount."
       },
       {
@@ -45,7 +45,7 @@
         "engine": "z3-smt2",
         "solver_check": "unsat",
         "smt2_spec": "; benchmark generated from python API\n(set-info :status unknown)\n(declare-sort State 0)\n(declare-sort Op 0)\n(declare-fun apply_op (State Op) State)\n(declare-fun applied_count (Op) Int)\n(declare-fun op1 () Op)\n(declare-fun s0 () State)\n(assert\n (forall ((state_var State) (op_var Op) )(let ((?x115 (apply_op state_var op_var)))\n (= (apply_op ?x115 op_var) ?x115)))\n )\n(assert\n (forall ((op_var Op) )(= (applied_count op_var) 1))\n )\n(assert\n (or (and (distinct (apply_op s0 op1) (apply_op (apply_op s0 ",
-        "duration_ms": 8.963,
+        "duration_ms": 13.05,
         "proof": "Z3 Theorem Prover (v4.16.0): SMT-UNSAT on duplicate replay counterexample. Proven f(f(x)) == f(x) and applied_count == 1 across 3 operations for all replay counts N >= 1."
       }
     ],
@@ -60,7 +60,7 @@
         "engine": "z3-smt2",
         "solver_check": "sat",
         "smt2_spec": "; benchmark generated from python API\n(set-info :status unknown)\n(declare-fun rank_0 () Int)\n(declare-fun rank_1 () Int)\n(declare-fun rank_2 () Int)\n(declare-fun rank_3 () Int)\n(declare-fun rank_4 () Int)\n(assert\n (>= rank_0 0))\n(assert\n (< rank_0 5))\n(assert\n (>= rank_1 0))\n(assert\n (< rank_1 5))\n(assert\n (>= rank_2 0))\n(assert\n (< rank_2 5))\n(assert\n (>= rank_3 0))\n(assert\n (< rank_3 5))\n(assert\n (>= rank_4 0))\n(assert\n (< rank_4 5))\n(assert\n (< rank_0 rank_1))\n(assert\n (< rank_1 rank_2))\n(ass",
-        "duration_ms": 11.386,
+        "duration_ms": 11.419,
         "proof": "Z3 Theorem Prover (v4.16.0): Invariant holds. Topological rank ordering SAT, cycle counterexample UNSAT across 5 states and 4 transitions."
       },
       "financial_conservation": {
@@ -73,7 +73,7 @@
         "engine": "z3-smt2",
         "solver_check": "unsat",
         "smt2_spec": "; benchmark generated from python API\n(set-info :status unknown)\n(declare-fun subtotal () Real)\n(declare-fun tax_rate () Real)\n(declare-fun tax () Real)\n(declare-fun discount () Real)\n(declare-fun commission () Real)\n(declare-fun net () Real)\n(assert\n (>= subtotal 0.0))\n(assert\n (>= tax_rate 0.0))\n(assert\n (<= tax_rate 1.0))\n(assert\n (= tax (* subtotal tax_rate)))\n(assert\n (>= discount 0.0))\n(assert\n (>= commission 0.0))\n(assert\n (= net (- (- (+ subtotal tax) commission) discount)))\n(assert\n (le",
-        "duration_ms": 7.771,
+        "duration_ms": 8.706,
         "proof": "Z3 Theorem Prover (v4.16.0): SMT-UNSAT on negation. Proven that for all real values and 2 bound ledger rows, subtotal + tax == net + commission + discount."
       },
       "sync_idempotency": {
@@ -86,7 +86,7 @@
         "engine": "z3-smt2",
         "solver_check": "unsat",
         "smt2_spec": "; benchmark generated from python API\n(set-info :status unknown)\n(declare-sort State 0)\n(declare-sort Op 0)\n(declare-fun apply_op (State Op) State)\n(declare-fun applied_count (Op) Int)\n(declare-fun op1 () Op)\n(declare-fun s0 () State)\n(assert\n (forall ((state_var State) (op_var Op) )(let ((?x115 (apply_op state_var op_var)))\n (= (apply_op ?x115 op_var) ?x115)))\n )\n(assert\n (forall ((op_var Op) )(= (applied_count op_var) 1))\n )\n(assert\n (or (and (distinct (apply_op s0 op1) (apply_op (apply_op s0 ",
-        "duration_ms": 8.963,
+        "duration_ms": 13.05,
         "proof": "Z3 Theorem Prover (v4.16.0): SMT-UNSAT on duplicate replay counterexample. Proven f(f(x)) == f(x) and applied_count == 1 across 3 operations for all replay counts N >= 1."
       }
     },
@@ -100,7 +100,7 @@
       "passed": true,
       "score": 1.0,
       "details": "All 9 specification and memory-bank documents verified",
-      "duration_ms": 0.7
+      "duration_ms": 0.68
     },
     {
       "gate_id": 2,
@@ -108,7 +108,7 @@
       "passed": true,
       "score": 1.0,
       "details": "Decoupling score: 95.0/100, 0 circular dependency cycles across 8 packages",
-      "duration_ms": 150.37
+      "duration_ms": 148.77
     },
     {
       "gate_id": 3,
@@ -116,7 +116,7 @@
       "passed": true,
       "score": 1.0,
       "details": "42 Python files; ruff: clean; docstring coverage: 100%",
-      "duration_ms": 98.11
+      "duration_ms": 98.71
     },
     {
       "gate_id": 4,
@@ -124,15 +124,15 @@
       "passed": true,
       "score": 1.0,
       "details": "Formal verification: Z3-SMT-MATHEMATICAL-SEAL-VERIFIED (3/3 SMT theorems proven via z3-smt2)",
-      "duration_ms": 24.41
+      "duration_ms": 23.4
     },
     {
       "gate_id": 5,
       "name": "Chaos Simulation",
       "passed": true,
       "score": 1.0,
-      "details": "Chaos sim: 100 requests burst (100/100 ok); peak RAM: 29.1MB (<= 64MB); malformed input resilient: True",
-      "duration_ms": 2202.3
+      "details": "Chaos sim: 100 requests burst (100/100 ok); peak RAM: 42.6MB (<= 64MB); malformed input resilient: True",
+      "duration_ms": 2470.94
     },
     {
       "gate_id": 6,
@@ -140,15 +140,15 @@
       "passed": true,
       "score": 1.0,
       "details": "9 HTML apps (20KB-100KB); WCAG AA contrast; zero brand/RTL violations",
-      "duration_ms": 78.55
+      "duration_ms": 79.6
     },
     {
       "gate_id": 7,
       "name": "Performance",
       "passed": true,
       "score": 1.0,
-      "details": "Import latency: 1.5ms; CLI startup: 80.4ms (target <= 100ms import budget tier)",
-      "duration_ms": 81.93
+      "details": "Import latency: 1.3ms; CLI startup: 72.1ms (target <= 100ms import budget tier)",
+      "duration_ms": 73.5
     },
     {
       "gate_id": 8,
@@ -156,7 +156,7 @@
       "passed": true,
       "score": 1.0,
       "details": "Security clean (0 secrets, zero wildcard dependencies)",
-      "duration_ms": 956.97
+      "duration_ms": 920.49
     },
     {
       "gate_id": 9,
@@ -164,7 +164,7 @@
       "passed": true,
       "score": 1.0,
       "details": "Release production bundle: CHANGELOG=True, llms.txt=True, APK valid with classes.dex=True",
-      "duration_ms": 0.53
+      "duration_ms": 0.26
     },
     {
       "gate_id": 10,
@@ -172,7 +172,7 @@
       "passed": true,
       "score": 1.0,
       "details": "HMAC-SHA256 verified for Stripe, Paymob, and Fawry; idempotent sovereign license keys confirmed",
-      "duration_ms": 0.22
+      "duration_ms": 0.12
     },
     {
       "gate_id": 11,
@@ -180,15 +180,15 @@
       "passed": true,
       "score": 1.0,
       "details": "Apache-2.0 License, GDPR + Egyptian PDPL Law 151/2020 privacy policy, and Terms of Service verified",
-      "duration_ms": 0.31
+      "duration_ms": 0.11
     },
     {
       "gate_id": 12,
       "name": "60s Buyer Onboarding",
       "passed": true,
       "score": 1.0,
-      "details": "Synthesized living software workspace in 2.30s (< 60.0s target)",
-      "duration_ms": 2303.13
+      "details": "Synthesized living software workspace in 2.15s (< 60.0s target)",
+      "duration_ms": 2150.83
     }
   ],
   "substrate_metrics": {

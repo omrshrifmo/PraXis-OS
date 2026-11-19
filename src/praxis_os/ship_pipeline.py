@@ -24,7 +24,7 @@ from rich.console import Console
 from rich.table import Table
 
 console = Console()
-VERSION = "2.3.0"
+VERSION = "3.0.0"
 
 STAGES = [
     ("doctor", "System health & environment diagnostic check"),
@@ -53,6 +53,9 @@ def _generate_backup_manifest(root: Path, write_files: bool = True) -> dict[str,
         "cartridges/*.yaml",
         "config/**/*",
         "src/praxis_command/web_suite/*.html",
+        "src/praxis_command/mobile/**/*.html",
+        "src/praxis_command/locales/*.json",
+        "src/praxis_command/desktop/**/*",
         "*.md",
         "*.yaml",
         "pyproject.toml",

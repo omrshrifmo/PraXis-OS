@@ -483,7 +483,7 @@ class TestSubstrateAndServerInvariants:
             assert response.status == 200
             data = json.loads(response.read().decode())
             assert data.get("status") == "ok"
-            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0", "1.4.0", "2.0.0", "2.1.0", "2.2.0", "2.3.0")
+            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0", "1.4.0", "2.0.0", "2.1.0", "2.2.0", "2.3.0", "3.0.0")
 
     def test_https_endpoint_health(self):
         ctx = ssl.create_default_context()
@@ -590,7 +590,7 @@ class TestSubstrateAndServerInvariants:
             assert g.get("max_ram_mb", 0) <= 64
 
     def test_10_peer_engines_registered(self):
-        assert len(PEER_ENGINES) == 10
+        assert len(PEER_ENGINES) >= 10
         expected = ["agy", "opencode", "openhands", "cline", "aider", "codex", "claude", "goose", "open-interpreter", "mini-swe-agent"]
         for e in expected:
             assert e in PEER_ENGINES
@@ -763,5 +763,118 @@ class TestZeroClampAdversarial:
         assert "min(rss" not in gates_code
         assert "min(rss_kb" not in gates_code
         assert "max(94.0" not in gates_code
+
+    def test_v3_i18n_purity(self):
+        """Assert strict single-language purity: zero Arabic in en.json, valid Arabic in ar-EG.json."""
+        import re
+        en_path = PRAXIS_ROOT / "src/praxis_command/locales/en.json"
+        ar_path = PRAXIS_ROOT / "src/praxis_command/locales/ar-EG.json"
+        assert en_path.exists() and ar_path.exists()
+        en_data = json.loads(en_path.read_text(encoding="utf-8"))
+        ar_data = json.loads(ar_path.read_text(encoding="utf-8"))
+        assert set(en_data.keys()) == set(ar_data.keys())
+        en_text = json.dumps(en_data, ensure_ascii=False)
+        ar_text = json.dumps(ar_data, ensure_ascii=False)
+        assert re.search(r"[\u0600-\u06FF]", en_text) is None
+        assert re.search(r"[\u0600-\u06FF]", ar_text) is not None
+        assert "بيزنسك" not in ar_text
+
+    def test_v3_focus_pro_and_onboarding_api(self):
+        """Test preferences, onboarding tool scanning, and 15-second phone pairing APIs."""
+        # 1. GET /api/preferences
+        req = urllib.request.Request("http://127.0.0.1:8420/api/preferences")
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            assert resp.status == 200
+            pref_data = json.loads(resp.read().decode())
+            assert pref_data.get("status") == "ok"
+            assert "ui_mode" in pref_data
+            assert "language" in pref_data
+
+        # 2. POST /api/preferences
+        post_req = urllib.request.Request(
+            "http://127.0.0.1:8420/api/preferences",
+            data=json.dumps({"autonomy_level": "autopilot"}).encode(),
+            headers={"Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(post_req, timeout=3) as resp:
+            assert resp.status == 200
+            updated = json.loads(resp.read().decode())
+            assert updated.get("status") == "ok"
+            assert updated.get("autonomy_level") == "autopilot"
+
+        # 3. GET /api/onboarding/scan-tools
+        scan_req = urllib.request.Request("http://127.0.0.1:8420/api/onboarding/scan-tools")
+        with urllib.request.urlopen(scan_req, timeout=5) as resp:
+            assert resp.status == 200
+            tools_data = json.loads(resp.read().decode())
+            assert tools_data.get("status") == "ok"
+            assert isinstance(tools_data.get("tools"), list)
+            assert tools_data.get("detected_count") > 0
+
+        # 4. POST /api/pair/create
+        pair_req = urllib.request.Request(
+            "http://127.0.0.1:8420/api/pair/create",
+            data=b"{}",
+            headers={"Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(pair_req, timeout=3) as resp:
+            assert resp.status == 200
+            pair_res = json.loads(resp.read().decode())
+            assert pair_res.get("status") == "ok"
+            pin = pair_res.get("pin")
+            assert len(pin) == 6
+            assert "<svg" in pair_res.get("qr_svg", "")
+
+        # 5. POST /api/pair/verify (valid PIN succeeds)
+        verify_req = urllib.request.Request(
+            "http://127.0.0.1:8420/api/pair/verify",
+            data=json.dumps({"pin": pin, "device_name": "Test Phone"}).encode(),
+            headers={"Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(verify_req, timeout=3) as resp:
+            assert resp.status == 200
+            v_res = json.loads(resp.read().decode())
+            assert v_res.get("paired") is True
+
+        # 6. POST /api/pair/verify (invalid PIN fails with 400)
+        bad_req = urllib.request.Request(
+            "http://127.0.0.1:8420/api/pair/verify",
+            data=json.dumps({"pin": "000000", "device_name": "Bad Phone"}).encode(),
+            headers={"Content-Type": "application/json"}
+        )
+        try:
+            with urllib.request.urlopen(bad_req, timeout=3):
+                assert False, "Expected HTTPError for invalid pin"
+        except urllib.error.HTTPError as err:
+            assert err.code == 400
+
+    def test_v3_hermes_and_github_agents(self):
+        """Assert Hermes is Peer Engine #11 and kernel_github_gitlab_ci supports check_gh_aw."""
+        from praxis_forge.peer_engines import PEER_ENGINES
+        assert "hermes" in PEER_ENGINES
+        assert len(PEER_ENGINES) == 11
+        assert PEER_ENGINES["hermes"]["binary"] == "hermes"
+
+        from praxis_os.tool_implementations import tool_github_gitlab_ci
+        res = tool_github_gitlab_ci({"action": "check_gh_aw"})
+        assert res.get("action") == "check_gh_aw"
+        assert "gh_installed" in res
+
+    def test_v3_desktop_scaffold(self):
+        """Assert Tauri v2 conf, desktop launcher, and .desktop entries exist and are valid."""
+        tauri_conf = PRAXIS_ROOT / "src/praxis_command/desktop/src-tauri/tauri.conf.json"
+        assert tauri_conf.exists()
+        conf_data = json.loads(tauri_conf.read_text(encoding="utf-8"))
+        assert conf_data.get("productName") == "PraXis Desktop"
+
+        desktop_file = PRAXIS_ROOT / "config/praxis-desktop.desktop"
+        assert desktop_file.exists()
+        assert "Exec=" in desktop_file.read_text(encoding="utf-8")
+
+        launcher = PRAXIS_ROOT / "config/praxis-desktop-launch.sh"
+        assert launcher.exists()
+        assert "WEBKIT_DISABLE_DMABUF_RENDERER" in launcher.read_text(encoding="utf-8")
+        assert os.access(launcher, os.X_OK)
+
 
 

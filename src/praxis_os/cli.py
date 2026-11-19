@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import time
@@ -15,7 +16,7 @@ from rich.table import Table
 
 console = Console()
 PRAXIS_ROOT = Path(__file__).parent.parent.parent
-VERSION = "2.3.0"
+VERSION = "3.0.0"
 
 
 @click.group()
@@ -267,6 +268,18 @@ def mcp_stdio() -> None:
     sys.path.insert(0, str(PRAXIS_ROOT / "src"))
     from praxis_os.mcp_server import run_stdio_server
     run_stdio_server()
+
+
+@main.command("desktop")
+def desktop_cmd() -> None:
+    """Launch PraXis Native Desktop Application."""
+    launcher = PRAXIS_ROOT / "config/praxis-desktop-launch.sh"
+    if launcher.exists() and os.access(launcher, os.X_OK):
+        subprocess.run([str(launcher)])
+    else:
+        import importlib
+        run_desktop = getattr(importlib.import_module("praxis_command.desktop.praxis_desktop"), "main")
+        run_desktop()
 
 
 # Allow: python3 mcp_server.py (called directly for --mcp-stdio mode)

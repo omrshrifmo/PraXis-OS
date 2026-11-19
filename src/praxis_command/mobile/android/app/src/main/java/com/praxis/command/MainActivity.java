@@ -10,8 +10,9 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
     private WebView webView;
-    private static final String DEFAULT_URL = "http://100.104.63.40:8420/web/command_cockpit.html";
-    private static final String LOCAL_URL = "http://127.0.0.1:8420/web/command_cockpit.html";
+    private static final String MOBILE_URL = "http://100.104.63.40:8420/mobile";
+    private static final String LOCAL_URL = "http://127.0.0.1:8420/mobile";
+    private static final String COCKPIT_URL = "http://100.104.63.40:8420/web/command_cockpit.html";
     private static final String ASSET_URL = "file:///android_asset/command_cockpit.html";
 
     @Override
@@ -29,13 +30,15 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        settings.setUserAgentString("PraXis-Command-Android/1.3.0");
+        settings.setUserAgentString("PraXis-Command-Android/3.0.0");
 
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
-                if (failingUrl.equals(DEFAULT_URL)) {
+                if (failingUrl.equals(MOBILE_URL)) {
+                    view.loadUrl(COCKPIT_URL);
+                } else if (failingUrl.equals(COCKPIT_URL)) {
                     view.loadUrl(LOCAL_URL);
                 } else if (failingUrl.equals(LOCAL_URL)) {
                     view.loadUrl(ASSET_URL);
@@ -45,7 +48,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        webView.loadUrl(DEFAULT_URL);
+        webView.loadUrl(MOBILE_URL);
     }
 
     @Override

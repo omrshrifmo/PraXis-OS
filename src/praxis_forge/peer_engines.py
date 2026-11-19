@@ -1,4 +1,4 @@
-"""PraXis Forge — 10 Peer Coding Engine Adapters"""
+"""PraXis Forge — 11 Peer Coding Engine Adapters"""
 import shutil
 import subprocess
 
@@ -74,9 +74,17 @@ PEER_ENGINES: dict = {
         "invoke": "sweagent run --agent.model.name",
         "description": "SWE-agent — autonomous software engineering agent",
     },
+    "hermes": {
+        "binary": "hermes",
+        "check": "hermes --version",
+        "worktree": "/cache/praxis/worktrees/hermes",
+        "invoke": "hermes run --non-interactive",
+        "description": "Self-improving open-source AI agent with autonomous skill creation (Nous Research)",
+        "role": "Self-improving open-source AI agent with autonomous skill creation (Nous Research)",
+    },
 }
 
-assert len(PEER_ENGINES) == 10, f"Expected 10 engines, got {len(PEER_ENGINES)}"
+assert len(PEER_ENGINES) == 11, f"Expected 11 engines, got {len(PEER_ENGINES)}"
 
 
 def check_available() -> dict[str, bool]:

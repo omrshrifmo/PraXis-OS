@@ -1,5 +1,5 @@
 # PraXis OS Master Engineering & Operations Handbook
-> **Version:** 2.3.0  
+> **Version:** 3.0.0  
 > **Tagline:** Intelligence, made real.  
 > **Core Promise:** From intent to living software.  
 > **Classification:** Sovereign Production Autonomous Software Civilization  
@@ -21,7 +21,7 @@ to deterministic sovereignty, strict RAM ceilings (<= 64MB per worker), and math
 | **PraXis** | Master Brand | N/A | The Autonomous Software Civilization ("From intent to living software.") |
 | **PraXis OS** | `praxis-os` (`autonomy-kernel`) | stdio JSON-RPC 2.0 | 20-table SQLite WAL spine (`/cache/praxis/praxis_os.db`), 76 native MCP tools, cross-OS APE runtime |
 | **PraXis Mind** | `praxis-mind` | Internal IPC / CDP | Reasoning & planning: Bifrost 4-Tier router, 12 WebChat council, ML Oracle, <1ms FTS5 vault |
-| **PraXis Forge** | `praxis-forge` | Fork/Exec & Worktree | Engineering & construction: 22 subagent genomes, 10 peer engines, Zig/APE/WASM/Tauri builders |
+| **PraXis Forge** | `praxis-forge` | Fork/Exec & Worktree | Engineering & construction: 22 subagent genomes, 11 peer engines, Zig/APE/WASM/Tauri builders |
 | **PraXis Sentinel** | `praxis-sentinel` | Z3 SMT / cgroups | Assurance & security: 12-Gate Proof-of-Done, Z3 SMT prover, chaos load simulation, legal bots |
 | **PraXis Aegis** | `praxis-aegis` (`praxis-aegis.service`) | systemd daemon | 24/7 autonomous daemon, 5 lifecycle hooks, RTK token compression, 64MB cgroups |
 | **PraXis Genesis** | `praxis-genesis` | REST / YAML | BMAD product discovery, market validator, Stripe/Paymob/Fawry monetization, SEO/AEO engine |
@@ -1846,7 +1846,7 @@ and isolated Git worktree concurrency.
 
 ### 4.2 Peer Coding Engines
 
-PraXis coordinates 10 local peer coding engines using non-overlapping worktree locks and AST arbitrage:
+PraXis coordinates 11 local peer coding engines using non-overlapping worktree locks and AST arbitrage:
 
 | Engine Name | Binary | Execution Mode | Worktree Isolation Protocol |
 | :--- | :--- | :--- | :--- |
@@ -1856,6 +1856,7 @@ PraXis coordinates 10 local peer coding engines using non-overlapping worktree l
 | **cline** | `cline` | CLI | Dedicated worktree: `/cache/praxis/worktrees/cline` |
 | **codex** | `codex` | CLI | Dedicated worktree: `/cache/praxis/worktrees/codex` |
 | **goose** | `goose` | CLI | Dedicated worktree: `/cache/praxis/worktrees/goose` |
+| **hermes** | `hermes` | CLI | Dedicated worktree: `/cache/praxis/worktrees/hermes` |
 | **mini-swe-agent** | `sweagent` | CLI | Dedicated worktree: `/cache/praxis/worktrees/mini-swe-agent` |
 | **open-interpreter** | `interpreter` | CLI | Dedicated worktree: `/cache/praxis/worktrees/open-interpreter` |
 | **opencode** | `opencode` | CLI | Dedicated worktree: `/cache/praxis/worktrees/opencode` |

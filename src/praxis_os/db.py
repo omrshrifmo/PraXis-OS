@@ -315,6 +315,51 @@ class PraxisDB:
         row = cur.fetchone()
         return row[0] if row else None
 
+    def get_preferences(self) -> dict[str, Any]:
+        """Fetch user preferences from blackboard or return defaults."""
+        defaults = {
+            "language": "en",
+            "theme": "light",
+            "ui_mode": "focus",
+            "autonomy_level": "balanced",
+            "onboarding_completed": False,
+        }
+        val = self.blackboard_read("user_preferences")
+        if not val:
+            return defaults
+        try:
+            stored = json.loads(val)
+            if isinstance(stored, dict):
+                defaults.update(stored)
+        except Exception:
+            pass
+        return defaults
+
+    def set_preferences(self, updates: dict[str, Any]) -> dict[str, Any]:
+        """Update and persist user preferences into blackboard."""
+        current = self.get_preferences()
+        current.update(updates)
+        self.blackboard_write("user_preferences", json.dumps(current), agent_id="praxis_command")
+        return current
+
+    def get_paired_devices(self) -> list[dict[str, Any]]:
+        """Fetch list of verified paired mobile devices."""
+        val = self.blackboard_read("paired_devices")
+        if not val:
+            return []
+        try:
+            devices = json.loads(val)
+            return devices if isinstance(devices, list) else []
+        except Exception:
+            return []
+
+    def add_paired_device(self, device_info: dict[str, Any]) -> list[dict[str, Any]]:
+        """Add a paired device record."""
+        devices = self.get_paired_devices()
+        devices.append(device_info)
+        self.blackboard_write("paired_devices", json.dumps(devices), agent_id="praxis_command")
+        return devices
+
     def search_skills(self, query: str, limit: int = 10) -> list[dict[str, Any]]:
         """<1ms FTS5 search across all 4,376+ skills, SOPs, and domain packs."""
         results = []

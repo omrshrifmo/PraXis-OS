@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 PRAXIS_ROOT = Path(__file__).parent.parent.parent
-VERSION = "2.3.0"
+VERSION = "3.0.0"
 
 
 # ─── Tool registry ────────────────────────────────────────────────────────────

@@ -1,5 +1,5 @@
 mission: PraXis OS Civilization
-version: "2.3.0"
+version: "3.0.0"
 tagline: "Intelligence, made real."
 core_promise: "From intent to living software."
 category: "The Autonomous Software Civilization"
@@ -100,7 +100,7 @@ mcp_tools:
   - {id: 23, name: kernel_evolve, desc: "Trigger nocturnal learning cycle, prune low-confidence memories"}
   - {id: 24, name: kernel_budget_status, desc: "Report live token savings, burn rate, quota remaining runway"}
   - {id: 25, name: kernel_app_bridge, desc: "On-demand CLI/MCP dispatcher across 24 PC applications"}
-  - {id: 26, name: kernel_peer_agent, desc: "Non-interactive subtask delegation across 7 peer coding engines"}
+  - {id: 26, name: kernel_peer_agent, desc: "Non-interactive subtask delegation across 11 peer coding engines"}
   - {id: 27, name: kernel_webchat_query, desc: "Query 3-tier logged-in web AI chat platforms"}
   - {id: 28, name: kernel_index_workspace, desc: "Autonomous codebase and venture architecture indexer"}
   - {id: 29, name: kernel_benchmark, desc: "Sub-64MB RAM performance profiler and lowspec-verify runner"}

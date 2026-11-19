@@ -5,6 +5,17 @@ All notable changes to the PraXis OS Civilization project will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-11-19
+
+### Added & Hardened (Native Desktop, Focus/Pro UX, Guided Onboarding, Strict i18n & Hermes Integration)
+- **Calm Focus Mode & Pro Inspector (`src/praxis_command/web_suite/command_cockpit.html`):** Redesigned cockpit into calm 3-zone human-first Focus Mode by default with zero raw telemetry jargon, 4-card starter gallery, 3-level autonomy slider, plain-language 4-step live progress stepper, and single-click error doctor auto-fix. Pro Mode Inspector available behind top-right toggle or `Ctrl+Shift+I`.
+- **Strict Single-Language i18n Engine:** Created dedicated locale bundles `src/praxis_command/locales/en.json` (100% pure English with zero Arabic unicode characters) and `src/praxis_command/locales/ar-EG.json` (natural Egyptian Arabic using `شغلك`, `مشروعك`, `شركتك` and strictly blocking `بيزنسك`). Added `/api/preferences` and `/api/locales/<lang>`.
+- **Guided 4-Step First-Run Onboarding Wizard (`/api/onboarding/*`):** Added automated setup endpoints for tool detection (Zed, Antigravity, OpenHands, Hermes, Claude, Codex, Ollama, GitHub CLI, Tailscale), GitHub auth check, model ping testing, and silent auto-repair.
+- **Zero-Friction 15-Second Phone Pairing & Mobile Focus PWA:** Added `POST /api/pair/create` generating cryptographic 6-digit PIN and inline SVG QR code with LAN and Tailscale HTTPS auto-detection, `POST /api/pair/verify`, and dedicated `/mobile` Focus PWA interface.
+- **Tauri v2 Native Desktop Shell (`src/praxis_command/desktop/`):** Scaffolded native desktop shell (`src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `src-tauri/src/main.rs`) with automatic sidecar management, system tray menus, `config/praxis-desktop-launch.sh` with Wayland/Hyprland DMABUF safety flags, `.desktop` launcher, and GitHub Actions build workflow.
+- **Hermes Agent Integration (Peer Engine #11):** Registered Hermes Agent in `src/praxis_forge/peer_engines.py` and updated `kernel_sync_vault` to index `~/.hermes/skills/` into SQLite `vault_skills_fts`.
+- **GitHub Agentic Workflows (`gh aw`):** Upgraded `kernel_github_gitlab_ci` to detect `gh aw`, scaffold agentic review workflows, and dispatch GitHub actions.
+
 ## [2.3.0] - 2026-11-18
 
 ### Added & Hardened (Telemetry, Handbook & Hook Integrity)

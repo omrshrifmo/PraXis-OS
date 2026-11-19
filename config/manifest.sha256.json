@@ -1,6 +1,6 @@
 {
   "version": "3.0.1",
-  "timestamp": 1795128676.796046,
+  "timestamp": 1795128952.7549646,
   "tracked_files_count": 102,
   "files": {
     "src/praxis_aegis/__init__.py": "0feb9be9c9e3b238a75228613f6c3c7d51fc98f0dd67e3fb583083126fba3f39",
@@ -93,7 +93,7 @@
     "src/praxis_command/desktop/waybar_module.json": "5870c12fb8611a10ffbb8e4fc09b1badf5c91288045377db369601fc21007852",
     "AGENTS.md": "4c6817320511848670e958de0191d9b62804993cd52913e23c5da9f4427ab7c1",
     "CHANGELOG.md": "1770d2283ad4a560f88fd5ca4a4dc250c298d29a331c2f63df32e579411fe9f4",
-    "MASTER_HANDBOOK.md": "1b94c9ff0663454a31f56426111828a438f1f0c95058d739bfc40af94e31ab51",
+    "MASTER_HANDBOOK.md": "61c95aee2a9a1dfbecfe823094d9c611ce4d6bf01c998bd0140e5791b458127f",
     "POST_BUILD_HUMAN_HANDOFF.md": "ceb49e634a2b03c1b0597a3805aca182a486d61db183bb860b4c205b536cc477",
     "PRIVACY_POLICY.md": "f72d88415898f35c098b4b1bc2349a5e25c7fd431c5147d57ece0ce023f8746c",
     "README.md": "e89eafc8c5fc7dd4008f24a079682be9a3a0fade86316b7c41a62cc8fe2ba867",
@@ -101,8 +101,8 @@
     "SPEC.md": "294efe2750b5f35d39574f8ea9e4fe727c84ec382b31988911fabadd0b3e1ef5",
     "TERMS_OF_SERVICE.md": "50603a6b62baac0370c6e478c1ad7e25821266678af25f4746f560074aca1158",
     "UX_CONTRACT.md": "45d4f43ecccbdaf1b14ef44911ceb1a51e2c71450d2745895ace4907bf4b0844",
-    "release_notes_latest.md": "14df303d556ee8c353ec3c82cbb9ab299d219c4da2405a667c0ffd14a75e0315",
-    "walkthrough_latest.md": "877949da96a8d62557542d4864daf382a604174b72f8dbb97560b2a408a15489",
+    "release_notes_latest.md": "bb109c7ccc48396fff700f6daec4c35ced122043c7a88f6e6c06dd32b60260ce",
+    "walkthrough_latest.md": "b74ffff87d353948020c45293e14a3068f7fb064903a64d0f32584c6ff3b0aba",
     "MISSION.yaml": "c2b62973943640a496b5d871fba5c1d08203dc6521d6bc399e68d54ca6f5b615",
     "pyproject.toml": "0d88b29a5cae45fe4cf7a0482239e3a47bdb578b9386fb3261c48bedcdce06ab"
   }

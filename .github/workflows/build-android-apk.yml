@@ -8,6 +8,9 @@ on:
       - 'src/praxis_command/mobile/android/**'
       - '.github/workflows/build-android-apk.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Build Signed Android APK
@@ -48,3 +51,14 @@ jobs:
           name: praxis-command-apk
           path: praxis-command.apk
           retention-days: 7
+
+      - name: Upload APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag_name="v3.0.1"
+          if gh release view "$tag_name" >/dev/null 2>&1; then
+            gh release upload "$tag_name" praxis-command.apk --clobber
+          else
+            gh release create "$tag_name" praxis-command.apk --title "PraXis OS $tag_name" --notes "Release $tag_name"
+          fi

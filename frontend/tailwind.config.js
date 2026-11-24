@@ -1,0 +1,43 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        canvas: 'var(--canvas)',
+        'surface-1': 'var(--surface-1)',
+        'surface-2': 'var(--surface-2)',
+        'surface-3': 'var(--surface-3)',
+        'surface-elevated': 'var(--surface-elevated)',
+        'border-subtle': 'var(--border-subtle)',
+        'border-strong': 'var(--border-strong)',
+        'ink-primary': 'var(--ink-primary)',
+        'ink-secondary': 'var(--ink-secondary)',
+        'ink-muted': 'var(--ink-muted)',
+        primary: 'var(--primary)',
+        'primary-hover': 'var(--primary-hover)',
+        'on-primary': 'var(--on-primary)',
+        'primary-soft': 'var(--primary-soft)',
+        secondary: 'var(--secondary)',
+        'on-secondary': 'var(--on-secondary)',
+        tertiary: 'var(--tertiary)',
+        'on-tertiary': 'var(--on-tertiary)',
+        success: 'var(--success)',
+        'success-bg': 'var(--success-bg)',
+        warning: 'var(--warning)',
+        'warning-bg': 'var(--warning-bg)',
+        danger: 'var(--danger)',
+        'danger-bg': 'var(--danger-bg)',
+        info: 'var(--info)',
+        'info-bg': 'var(--info-bg)',
+      },
+      fontFamily: {
+        display: ['"Archivo Narrow"', '"IBM Plex Sans Arabic"', 'sans-serif'],
+        sans: ['"Geist"', '"IBM Plex Sans Arabic"', '"Cairo"', 'sans-serif'],
+        mono: ['"Geist Mono"', 'monospace'],
+        arabic: ['"IBM Plex Sans Arabic"', '"Cairo"', 'sans-serif'],
+      },
+    },
+  },
+  plugins: [],
+};

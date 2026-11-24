@@ -149,6 +149,8 @@ def tool_blast_radius(params: dict) -> dict:
 
 
 def tool_context_graph(params: dict) -> dict:
+    from praxis_mind.graph_intel import analyze_repo_graph
+
     topic = params.get("topic") or params.get("feature") or "praxis"
     db = get_db()
     edges = db.conn.execute(
@@ -156,8 +158,17 @@ def tool_context_graph(params: dict) -> dict:
         (f"%{topic}%", f"%{topic}%")
     ).fetchall()
     edge_dicts = [dict(r) for r in edges]
-    return {"topic": topic, "graph": edge_dicts, "nodes": edge_dicts, "graph_edges": edge_dicts, "edge_count": len(edges), "status": "RESOLVED"}
-    return {"topic": topic, "graph_edges": [dict(r) for r in edges], "edge_count": len(edges)}
+    ast_graph = analyze_repo_graph(PRAXIS_ROOT)
+    return {
+        "topic": topic,
+        "graph": edge_dicts,
+        "nodes": ast_graph["c4_nodes"],
+        "graph_edges": ast_graph["c4_edges"] if not edge_dicts else edge_dicts,
+        "edge_count": len(edge_dicts) or ast_graph["edge_count"],
+        "decoupling_score": ast_graph["decoupling_score"],
+        "cycles": ast_graph["cycles"],
+        "status": "RESOLVED",
+    }
 
 
 def tool_index_workspace(params: dict) -> dict:
@@ -329,16 +340,28 @@ def tool_allocate_fleet(params: dict) -> dict:
 
 
 def tool_orchestrate_dag(params: dict) -> dict:
+    from praxis_mind.or_scheduler import ORScheduler
+
     wf = params.get("workflow", {"id": f"dag_{int(time.time())}", "stages": ["compile", "verify", "ship"]})
     wf_id = wf.get("id", f"dag_{int(time.time())}")
+    tasks = params.get("tasks")
+    max_workers = int(params.get("max_workers", 4))
+    schedule = ORScheduler().schedule_dag(tasks=tasks, max_workers=max_workers)
     db = get_db()
     db.conn.execute(
         "INSERT OR REPLACE INTO dag_workflows (id, mission_id, stages_json, status, created_at, updated_at) "
         "VALUES (?, 'mission_current', ?, 'EXECUTING', ?, ?)",
-        (wf_id, json.dumps(wf), time.time(), time.time())
+        (wf_id, json.dumps({"workflow": wf, "schedule": schedule}), time.time(), time.time())
     )
     db.conn.commit()
-    return {"workflow_id": wf_id, "dag": wf_id, "stages": wf.get("stages", []), "status": "SCHEDULED", "stages_count": len(wf.get("stages", []))}
+    return {
+        "workflow_id": wf_id,
+        "dag": wf_id,
+        "stages": wf.get("stages", []),
+        "schedule": schedule,
+        "status": "SCHEDULED",
+        "stages_count": len(wf.get("stages", [])),
+    }
 
 
 def tool_merge_fleet(params: dict) -> dict:

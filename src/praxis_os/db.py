@@ -203,33 +203,145 @@ CREATE VIRTUAL TABLE IF NOT EXISTS fts_memory USING fts5(
 CREATE VIRTUAL TABLE IF NOT EXISTS fts_sop USING fts5(
     title, trigger_keywords, steps_json, content='sop_library', content_rowid='rowid'
 );
+
+-- PraXis OS v4.0 Canonical Control Plane Tables
+CREATE TABLE IF NOT EXISTS capability_slots (
+    slot_id INTEGER PRIMARY KEY,
+    domain TEXT NOT NULL,
+    mode TEXT DEFAULT 'auto',
+    pinned_adapter_id TEXT DEFAULT '',
+    active_adapter_id TEXT DEFAULT '',
+    detected_adapters_json TEXT DEFAULT '[]',
+    hook_injected INTEGER DEFAULT 1,
+    enforcement_status TEXT DEFAULT 'ACTIVE',
+    updated_at REAL
+);
+
+CREATE TABLE IF NOT EXISTS notebooks (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    kind TEXT DEFAULT 'notebook',
+    mission_id TEXT DEFAULT '',
+    cells_json TEXT DEFAULT '[]',
+    tags TEXT DEFAULT '',
+    created_at REAL,
+    updated_at REAL
+);
+
+CREATE TABLE IF NOT EXISTS knowledge_items (
+    id TEXT PRIMARY KEY,
+    notebook_id TEXT DEFAULT '',
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL,
+    content TEXT DEFAULT '',
+    source TEXT DEFAULT '',
+    tags TEXT DEFAULT '',
+    metadata_json TEXT DEFAULT '{}',
+    created_at REAL,
+    updated_at REAL
+);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS fts_knowledge_items USING fts5(
+    title, content, tags, kind, content='knowledge_items', content_rowid='rowid'
+);
+
+CREATE TRIGGER IF NOT EXISTS knowledge_items_ai AFTER INSERT ON knowledge_items BEGIN
+    INSERT INTO fts_knowledge_items(rowid, title, content, tags, kind)
+    VALUES (new.rowid, new.title, new.content, new.tags, new.kind);
+END;
+
+CREATE TRIGGER IF NOT EXISTS knowledge_items_ad AFTER DELETE ON knowledge_items BEGIN
+    INSERT INTO fts_knowledge_items(fts_knowledge_items, rowid, title, content, tags, kind)
+    VALUES ('delete', old.rowid, old.title, old.content, old.tags, old.kind);
+END;
+
+CREATE TRIGGER IF NOT EXISTS knowledge_items_au AFTER UPDATE ON knowledge_items BEGIN
+    INSERT INTO fts_knowledge_items(fts_knowledge_items, rowid, title, content, tags, kind)
+    VALUES ('delete', old.rowid, old.title, old.content, old.tags, old.kind);
+    INSERT INTO fts_knowledge_items(rowid, title, content, tags, kind)
+    VALUES (new.rowid, new.title, new.content, new.tags, new.kind);
+END;
+
+CREATE TABLE IF NOT EXISTS undo_snapshots (
+    id TEXT PRIMARY KEY,
+    mission_id TEXT NOT NULL,
+    label TEXT DEFAULT '',
+    git_ref TEXT DEFAULT '',
+    worktree_path TEXT DEFAULT '',
+    db_checkpoint_json TEXT DEFAULT '{}',
+    restored INTEGER DEFAULT 0,
+    created_at REAL
+);
+
+CREATE TABLE IF NOT EXISTS scheduled_automations (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    trigger_type TEXT NOT NULL,
+    trigger_expr TEXT NOT NULL,
+    mission_template TEXT DEFAULT '',
+    enabled INTEGER DEFAULT 1,
+    last_run_at REAL DEFAULT 0.0,
+    last_status TEXT DEFAULT 'READY',
+    run_count INTEGER DEFAULT 0,
+    created_at REAL,
+    updated_at REAL
+);
+
+CREATE INDEX IF NOT EXISTS idx_missions_status ON missions(status, updated_at);
+CREATE INDEX IF NOT EXISTS idx_knowledge_items_kind ON knowledge_items(kind, updated_at);
+CREATE INDEX IF NOT EXISTS idx_undo_snapshots_mission ON undo_snapshots(mission_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_automations_enabled ON scheduled_automations(enabled, trigger_type);
 """
 
 
 class PraxisDB:
+    """Core dual-sync SQLite WAL and FTS5 persistence engine for PraXis OS v4.0."""
+
+    V4_MISSION_COLUMNS: dict[str, str] = {
+        "title": "TEXT DEFAULT ''",
+        "preset": "TEXT DEFAULT 'generic'",
+        "autonomy_tier": "TEXT DEFAULT 'balanced'",
+        "spec_json": "TEXT DEFAULT '{}'",
+        "or_schedule_json": "TEXT DEFAULT '{}'",
+        "provenance_hash": "TEXT DEFAULT ''",
+        "slsa_level": "INTEGER DEFAULT 3",
+    }
+
     def __init__(self, path: str | Path | None = None):
         if path:
             self.primary_path = Path(path)
+            self.cache_path = Path(f"{self.primary_path}.cache")
+            self._custom_path = True
         else:
             self.primary_path = PRIMARY_DB
+            self.cache_path = CACHE_DB
+            self._custom_path = False
 
-        self.cache_path = CACHE_DB
         self.primary_path.parent.mkdir(parents=True, exist_ok=True)
         self.cache_path.parent.mkdir(parents=True, exist_ok=True)
         self._conn: sqlite3.Connection | None = None
         self._last_sync_time: float = 0.0
 
+    def _apply_v4_migrations(self, conn: sqlite3.Connection) -> None:
+        """Idempotently add v4.0 columns to pre-existing tables such as missions."""
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(missions)").fetchall()}
+        for col_name, col_def in self.V4_MISSION_COLUMNS.items():
+            if col_name not in cols:
+                conn.execute(f"ALTER TABLE missions ADD COLUMN {col_name} {col_def};")
+
     def connect(self) -> sqlite3.Connection:
         if self._conn is None:
             # If primary does not exist but cache does, copy cache to primary
-            if not self.primary_path.exists() and self.cache_path.exists():
+            if not self._custom_path and not self.primary_path.exists() and self.cache_path.exists():
                 shutil.copy2(self.cache_path, self.primary_path)
 
             self._conn = sqlite3.connect(str(self.primary_path), check_same_thread=False, timeout=30.0)
             self._conn.row_factory = sqlite3.Row
             self._conn.execute("PRAGMA journal_mode=WAL;")
+            self._conn.execute("PRAGMA synchronous=NORMAL;")
             self._conn.execute("PRAGMA busy_timeout=30000;")
             self._conn.executescript(DDL)
+            self._apply_v4_migrations(self._conn)
             self._conn.commit()
 
         return self._conn
@@ -446,6 +558,331 @@ class PraxisDB:
             )
         )
         self.conn.commit()
+
+    # ── v4.0 Canonical Control Plane Methods ──────────────────────────────────
+
+    def upsert_capability_slot(
+        self,
+        slot_id: int,
+        domain: str,
+        mode: str = "auto",
+        pinned_adapter_id: str = "",
+        active_adapter_id: str = "",
+        detected_adapters: list[dict[str, Any]] | None = None,
+        hook_injected: bool = True,
+        enforcement_status: str = "ACTIVE",
+    ) -> dict[str, Any]:
+        """Persist or update one of the 12 universal capability slots."""
+        now = time.time()
+        detected_json = json.dumps(detected_adapters or [])
+        self.conn.execute(
+            """INSERT INTO capability_slots
+               (slot_id, domain, mode, pinned_adapter_id, active_adapter_id,
+                detected_adapters_json, hook_injected, enforcement_status, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(slot_id) DO UPDATE SET
+                 domain=excluded.domain,
+                 mode=excluded.mode,
+                 pinned_adapter_id=excluded.pinned_adapter_id,
+                 active_adapter_id=excluded.active_adapter_id,
+                 detected_adapters_json=excluded.detected_adapters_json,
+                 hook_injected=excluded.hook_injected,
+                 enforcement_status=excluded.enforcement_status,
+                 updated_at=excluded.updated_at""",
+            (
+                int(slot_id),
+                domain,
+                mode,
+                pinned_adapter_id,
+                active_adapter_id,
+                detected_json,
+                1 if hook_injected else 0,
+                enforcement_status,
+                now,
+            ),
+        )
+        self.conn.commit()
+        return {
+            "slot_id": int(slot_id),
+            "domain": domain,
+            "mode": mode,
+            "pinned_adapter_id": pinned_adapter_id,
+            "active_adapter_id": active_adapter_id,
+            "detected_adapters": detected_adapters or [],
+            "hook_injected": bool(hook_injected),
+            "enforcement_status": enforcement_status,
+            "updated_at": now,
+        }
+
+    def list_capability_slots(self) -> list[dict[str, Any]]:
+        """List all persisted capability slots ordered by slot_id."""
+        rows = self.conn.execute(
+            "SELECT slot_id, domain, mode, pinned_adapter_id, active_adapter_id, "
+            "detected_adapters_json, hook_injected, enforcement_status, updated_at "
+            "FROM capability_slots ORDER BY slot_id ASC"
+        ).fetchall()
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            item = dict(r)
+            try:
+                item["detected_adapters"] = json.loads(item.pop("detected_adapters_json", "[]") or "[]")
+            except Exception:
+                item["detected_adapters"] = []
+            item["hook_injected"] = bool(item.get("hook_injected", 1))
+            out.append(item)
+        return out
+
+    def upsert_notebook(
+        self,
+        notebook_id: str,
+        title: str,
+        kind: str = "notebook",
+        mission_id: str = "",
+        cells: list[dict[str, Any]] | None = None,
+        tags: str = "",
+    ) -> dict[str, Any]:
+        """Create or update an interactive Knowledge Studio notebook."""
+        now = time.time()
+        cells_json = json.dumps(cells or [])
+        self.conn.execute(
+            """INSERT INTO notebooks (id, title, kind, mission_id, cells_json, tags, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(id) DO UPDATE SET
+                 title=excluded.title,
+                 kind=excluded.kind,
+                 mission_id=excluded.mission_id,
+                 cells_json=excluded.cells_json,
+                 tags=excluded.tags,
+                 updated_at=excluded.updated_at""",
+            (notebook_id, title, kind, mission_id, cells_json, tags, now, now),
+        )
+        self.conn.commit()
+        return {
+            "id": notebook_id,
+            "title": title,
+            "kind": kind,
+            "mission_id": mission_id,
+            "cells": cells or [],
+            "tags": tags,
+            "updated_at": now,
+        }
+
+    def list_notebooks(self, limit: int = 50) -> list[dict[str, Any]]:
+        """Return persisted notebooks ordered by most recently updated."""
+        rows = self.conn.execute(
+            "SELECT id, title, kind, mission_id, cells_json, tags, created_at, updated_at "
+            "FROM notebooks ORDER BY updated_at DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            try:
+                d["cells"] = json.loads(d.pop("cells_json", "[]") or "[]")
+            except Exception:
+                d["cells"] = []
+            out.append(d)
+        return out
+
+    def upsert_knowledge_item(
+        self,
+        item_id: str,
+        kind: str,
+        title: str,
+        content: str,
+        notebook_id: str = "",
+        source: str = "local",
+        tags: str = "",
+        metadata: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Insert or update a knowledge item (auto-indexed in fts_knowledge_items)."""
+        now = time.time()
+        meta_json = json.dumps(metadata or {})
+        self.conn.execute(
+            """INSERT INTO knowledge_items
+               (id, notebook_id, kind, title, content, source, tags, metadata_json, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(id) DO UPDATE SET
+                 notebook_id=excluded.notebook_id,
+                 kind=excluded.kind,
+                 title=excluded.title,
+                 content=excluded.content,
+                 source=excluded.source,
+                 tags=excluded.tags,
+                 metadata_json=excluded.metadata_json,
+                 updated_at=excluded.updated_at""",
+            (item_id, notebook_id, kind, title, content, source, tags, meta_json, now, now),
+        )
+        self.conn.commit()
+        return {
+            "id": item_id,
+            "notebook_id": notebook_id,
+            "kind": kind,
+            "title": title,
+            "content": content,
+            "source": source,
+            "tags": tags,
+            "updated_at": now,
+        }
+
+    def search_knowledge_items(
+        self,
+        query: str,
+        kind: str | None = None,
+        limit: int = 20,
+    ) -> list[dict[str, Any]]:
+        """Perform sub-millisecond FTS5 lookup over knowledge_items."""
+        clean_q = "".join(c if c.isalnum() or c in " _-" else " " for c in query).strip()
+        if not clean_q:
+            sql = "SELECT id, notebook_id, kind, title, content, source, tags, updated_at FROM knowledge_items"
+            params: list[Any] = []
+            if kind:
+                sql += " WHERE kind = ?"
+                params.append(kind)
+            sql += " ORDER BY updated_at DESC LIMIT ?"
+            params.append(limit)
+            return [dict(r) for r in self.conn.execute(sql, params).fetchall()]
+
+        terms = [f'"{t}"*' for t in clean_q.split() if t]
+        fts_expr = " OR ".join(terms) if terms else f'"{clean_q}"'
+        try:
+            sql = (
+                "SELECT ki.id, ki.notebook_id, ki.kind, ki.title, ki.content, ki.source, ki.tags, ki.updated_at "
+                "FROM knowledge_items ki "
+                "JOIN fts_knowledge_items fts ON ki.rowid = fts.rowid "
+                "WHERE fts_knowledge_items MATCH ?"
+            )
+            params = [fts_expr]
+            if kind:
+                sql += " AND ki.kind = ?"
+                params.append(kind)
+            sql += " LIMIT ?"
+            params.append(limit)
+            return [dict(r) for r in self.conn.execute(sql, params).fetchall()]
+        except Exception:
+            sql = (
+                "SELECT id, notebook_id, kind, title, content, source, tags, updated_at "
+                "FROM knowledge_items WHERE (title LIKE ? OR content LIKE ?)"
+            )
+            params = [f"%{query}%", f"%{query}%"]
+            if kind:
+                sql += " AND kind = ?"
+                params.append(kind)
+            sql += " LIMIT ?"
+            params.append(limit)
+            return [dict(r) for r in self.conn.execute(sql, params).fetchall()]
+
+    def create_undo_snapshot(
+        self,
+        snapshot_id: str,
+        mission_id: str,
+        label: str = "",
+        git_ref: str = "HEAD",
+        worktree_path: str = "",
+        db_checkpoint: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Record an atomic Git + SQLite undo snapshot for 1-click visual rollback."""
+        now = time.time()
+        cp_json = json.dumps(db_checkpoint or {})
+        self.conn.execute(
+            """INSERT OR REPLACE INTO undo_snapshots
+               (id, mission_id, label, git_ref, worktree_path, db_checkpoint_json, restored, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, 0, ?)""",
+            (snapshot_id, mission_id, label, git_ref, worktree_path, cp_json, now),
+        )
+        self.conn.commit()
+        return {
+            "id": snapshot_id,
+            "mission_id": mission_id,
+            "label": label,
+            "git_ref": git_ref,
+            "worktree_path": worktree_path,
+            "restored": False,
+            "created_at": now,
+        }
+
+    def list_undo_snapshots(self, mission_id: str | None = None, limit: int = 25) -> list[dict[str, Any]]:
+        """List undo snapshots optionally filtered by mission_id."""
+        if mission_id:
+            rows = self.conn.execute(
+                "SELECT id, mission_id, label, git_ref, worktree_path, db_checkpoint_json, restored, created_at "
+                "FROM undo_snapshots WHERE mission_id = ? ORDER BY created_at DESC LIMIT ?",
+                (mission_id, limit),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                "SELECT id, mission_id, label, git_ref, worktree_path, db_checkpoint_json, restored, created_at "
+                "FROM undo_snapshots ORDER BY created_at DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["restored"] = bool(d.get("restored", 0))
+            try:
+                d["db_checkpoint"] = json.loads(d.pop("db_checkpoint_json", "{}") or "{}")
+            except Exception:
+                d["db_checkpoint"] = {}
+            out.append(d)
+        return out
+
+    def mark_undo_restored(self, snapshot_id: str) -> bool:
+        """Mark an undo snapshot as restored."""
+        cur = self.conn.execute("UPDATE undo_snapshots SET restored = 1 WHERE id = ?", (snapshot_id,))
+        self.conn.commit()
+        return cur.rowcount > 0
+
+    def upsert_automation(
+        self,
+        automation_id: str,
+        name: str,
+        trigger_type: str,
+        trigger_expr: str,
+        mission_template: str = "",
+        enabled: bool = True,
+    ) -> dict[str, Any]:
+        """Register or update a background scheduled/event automation rule."""
+        now = time.time()
+        self.conn.execute(
+            """INSERT INTO scheduled_automations
+               (id, name, trigger_type, trigger_expr, mission_template, enabled, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(id) DO UPDATE SET
+                 name=excluded.name,
+                 trigger_type=excluded.trigger_type,
+                 trigger_expr=excluded.trigger_expr,
+                 mission_template=excluded.mission_template,
+                 enabled=excluded.enabled,
+                 updated_at=excluded.updated_at""",
+            (automation_id, name, trigger_type, trigger_expr, mission_template, 1 if enabled else 0, now, now),
+        )
+        self.conn.commit()
+        return {
+            "id": automation_id,
+            "name": name,
+            "trigger_type": trigger_type,
+            "trigger_expr": trigger_expr,
+            "mission_template": mission_template,
+            "enabled": bool(enabled),
+            "updated_at": now,
+        }
+
+    def list_automations(self, enabled_only: bool = False) -> list[dict[str, Any]]:
+        """List registered automations sorted by updated_at desc."""
+        sql = (
+            "SELECT id, name, trigger_type, trigger_expr, mission_template, enabled, "
+            "last_run_at, last_status, run_count, created_at, updated_at FROM scheduled_automations"
+        )
+        if enabled_only:
+            sql += " WHERE enabled = 1"
+        sql += " ORDER BY updated_at DESC"
+        rows = self.conn.execute(sql).fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["enabled"] = bool(d.get("enabled", 1))
+            out.append(d)
+        return out
 
     def close(self) -> None:
         if self._conn:

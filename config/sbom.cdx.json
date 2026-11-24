@@ -1,0 +1,335 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:2119878a-cc33-4789-9121-07d9c1457092",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-11-24T22:14:22Z",
+    "component": {
+      "type": "application",
+      "name": "praxis-os",
+      "version": "4.0.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "setuptools",
+      "version": "61.0",
+      "purl": "pkg:pypi/setuptools@61.0"
+    },
+    {
+      "type": "library",
+      "name": "click",
+      "version": "8.1",
+      "purl": "pkg:pypi/click@8.1"
+    },
+    {
+      "type": "library",
+      "name": "fastapi",
+      "version": "0.115",
+      "purl": "pkg:pypi/fastapi@0.115"
+    },
+    {
+      "type": "library",
+      "name": "uvicorn[standard]",
+      "version": "0.30",
+      "purl": "pkg:pypi/uvicorn@0.30"
+    },
+    {
+      "type": "library",
+      "name": "aiohttp",
+      "version": "3.9",
+      "purl": "pkg:pypi/aiohttp@3.9"
+    },
+    {
+      "type": "library",
+      "name": "aiofiles",
+      "version": "23.0",
+      "purl": "pkg:pypi/aiofiles@23.0"
+    },
+    {
+      "type": "library",
+      "name": "websockets",
+      "version": "12",
+      "purl": "pkg:pypi/websockets@12"
+    },
+    {
+      "type": "library",
+      "name": "httpx",
+      "version": "0.27",
+      "purl": "pkg:pypi/httpx@0.27"
+    },
+    {
+      "type": "library",
+      "name": "rich",
+      "version": "13",
+      "purl": "pkg:pypi/rich@13"
+    },
+    {
+      "type": "library",
+      "name": "pydantic",
+      "version": "2.7",
+      "purl": "pkg:pypi/pydantic@2.7"
+    },
+    {
+      "type": "library",
+      "name": "pyyaml",
+      "version": "6.0",
+      "purl": "pkg:pypi/pyyaml@6.0"
+    },
+    {
+      "type": "library",
+      "name": "pytest",
+      "version": "8",
+      "purl": "pkg:pypi/pytest@8"
+    },
+    {
+      "type": "library",
+      "name": "pytest-asyncio",
+      "version": "0.23",
+      "purl": "pkg:pypi/pytest-asyncio@0.23"
+    },
+    {
+      "type": "library",
+      "name": "ruff",
+      "version": "0.6",
+      "purl": "pkg:pypi/ruff@0.6"
+    },
+    {
+      "type": "library",
+      "name": "lightgbm",
+      "version": "4.0",
+      "purl": "pkg:pypi/lightgbm@4.0"
+    },
+    {
+      "type": "library",
+      "name": "duckdb",
+      "version": "1.0",
+      "purl": "pkg:pypi/duckdb@1.0"
+    },
+    {
+      "type": "library",
+      "name": "fastembed",
+      "version": "0.3",
+      "purl": "pkg:pypi/fastembed@0.3"
+    },
+    {
+      "type": "library",
+      "name": "z3-solver",
+      "version": "4.13",
+      "purl": "pkg:pypi/z3-solver@4.13"
+    },
+    {
+      "type": "library",
+      "name": "ortools",
+      "version": "9.11",
+      "purl": "pkg:pypi/ortools@9.11"
+    },
+    {
+      "type": "library",
+      "name": "@fontsource/archivo-narrow",
+      "version": "5.2.0",
+      "purl": "pkg:npm/@fontsource/archivo-narrow@5.2.0"
+    },
+    {
+      "type": "library",
+      "name": "@fontsource/cairo",
+      "version": "5.2.0",
+      "purl": "pkg:npm/@fontsource/cairo@5.2.0"
+    },
+    {
+      "type": "library",
+      "name": "@fontsource/geist-mono",
+      "version": "5.2.0",
+      "purl": "pkg:npm/@fontsource/geist-mono@5.2.0"
+    },
+    {
+      "type": "library",
+      "name": "@fontsource/geist-sans",
+      "version": "5.2.0",
+      "purl": "pkg:npm/@fontsource/geist-sans@5.2.0"
+    },
+    {
+      "type": "library",
+      "name": "@fontsource/ibm-plex-sans-arabic",
+      "version": "5.2.0",
+      "purl": "pkg:npm/@fontsource/ibm-plex-sans-arabic@5.2.0"
+    },
+    {
+      "type": "library",
+      "name": "@tauri-apps/api",
+      "version": "2.1.1",
+      "purl": "pkg:npm/@tauri-apps/api@2.1.1"
+    },
+    {
+      "type": "library",
+      "name": "@tauri-apps/plugin-shell",
+      "version": "2.0.1",
+      "purl": "pkg:npm/@tauri-apps/plugin-shell@2.0.1"
+    },
+    {
+      "type": "library",
+      "name": "@xyflow/react",
+      "version": "12.10.1",
+      "purl": "pkg:npm/@xyflow/react@12.10.1"
+    },
+    {
+      "type": "library",
+      "name": "@excalidraw/excalidraw",
+      "version": "0.18.0",
+      "purl": "pkg:npm/@excalidraw/excalidraw@0.18.0"
+    },
+    {
+      "type": "library",
+      "name": "clsx",
+      "version": "2.1.1",
+      "purl": "pkg:npm/clsx@2.1.1"
+    },
+    {
+      "type": "library",
+      "name": "echarts",
+      "version": "5.6.0",
+      "purl": "pkg:npm/echarts@5.6.0"
+    },
+    {
+      "type": "library",
+      "name": "lucide-react",
+      "version": "0.475.0",
+      "purl": "pkg:npm/lucide-react@0.475.0"
+    },
+    {
+      "type": "library",
+      "name": "mermaid",
+      "version": "11.4.1",
+      "purl": "pkg:npm/mermaid@11.4.1"
+    },
+    {
+      "type": "library",
+      "name": "react",
+      "version": "19.0.0",
+      "purl": "pkg:npm/react@19.0.0"
+    },
+    {
+      "type": "library",
+      "name": "react-dom",
+      "version": "19.0.0",
+      "purl": "pkg:npm/react-dom@19.0.0"
+    },
+    {
+      "type": "library",
+      "name": "tailwind-merge",
+      "version": "3.0.1",
+      "purl": "pkg:npm/tailwind-merge@3.0.1"
+    },
+    {
+      "type": "library",
+      "name": "zustand",
+      "version": "5.0.3",
+      "purl": "pkg:npm/zustand@5.0.3"
+    },
+    {
+      "type": "library",
+      "name": "@testing-library/react",
+      "version": "16.2.0",
+      "purl": "pkg:npm/@testing-library/react@16.2.0"
+    },
+    {
+      "type": "library",
+      "name": "@types/react",
+      "version": "19.0.8",
+      "purl": "pkg:npm/@types/react@19.0.8"
+    },
+    {
+      "type": "library",
+      "name": "@types/react-dom",
+      "version": "19.0.3",
+      "purl": "pkg:npm/@types/react-dom@19.0.3"
+    },
+    {
+      "type": "library",
+      "name": "@vitejs/plugin-react",
+      "version": "4.3.4",
+      "purl": "pkg:npm/@vitejs/plugin-react@4.3.4"
+    },
+    {
+      "type": "library",
+      "name": "autoprefixer",
+      "version": "10.4.20",
+      "purl": "pkg:npm/autoprefixer@10.4.20"
+    },
+    {
+      "type": "library",
+      "name": "axe-core",
+      "version": "4.10.2",
+      "purl": "pkg:npm/axe-core@4.10.2"
+    },
+    {
+      "type": "library",
+      "name": "jsdom",
+      "version": "26.0.0",
+      "purl": "pkg:npm/jsdom@26.0.0"
+    },
+    {
+      "type": "library",
+      "name": "playwright",
+      "version": "1.50.0",
+      "purl": "pkg:npm/playwright@1.50.0"
+    },
+    {
+      "type": "library",
+      "name": "postcss",
+      "version": "8.5.1",
+      "purl": "pkg:npm/postcss@8.5.1"
+    },
+    {
+      "type": "library",
+      "name": "tailwindcss",
+      "version": "3.4.17",
+      "purl": "pkg:npm/tailwindcss@3.4.17"
+    },
+    {
+      "type": "library",
+      "name": "typescript",
+      "version": "5.7.2",
+      "purl": "pkg:npm/typescript@5.7.2"
+    },
+    {
+      "type": "library",
+      "name": "vite",
+      "version": "6.1.0",
+      "purl": "pkg:npm/vite@6.1.0"
+    },
+    {
+      "type": "library",
+      "name": "vitest",
+      "version": "3.0.0",
+      "purl": "pkg:npm/vitest@3.0.0"
+    },
+    {
+      "type": "library",
+      "name": "tauri-build",
+      "version": "2.0.0",
+      "purl": "pkg:cargo/tauri-build@2.0.0"
+    },
+    {
+      "type": "library",
+      "name": "tauri",
+      "version": "2.0.0",
+      "purl": "pkg:cargo/tauri@2.0.0"
+    },
+    {
+      "type": "library",
+      "name": "serde",
+      "version": "1.0",
+      "purl": "pkg:cargo/serde@1.0"
+    },
+    {
+      "type": "library",
+      "name": "serde_json",
+      "version": "1.0",
+      "purl": "pkg:cargo/serde_json@1.0"
+    }
+  ],
+  "digest_sha256": "62765c42678db98b4c1029b7de4b26def207d46166e7ae1dd556797a919f3773"
+}

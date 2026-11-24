@@ -1,4 +1,4 @@
-// PraXis OS v3.0.1 Native Desktop Shell (Tauri v2)
+// PraXis OS v4.0.0 Native Desktop Shell (Tauri v2)
 // Automatically checks, starts and monitors sidecars, registers system tray menu and handles lifecycle.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]

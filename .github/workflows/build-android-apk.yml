@@ -3,10 +3,8 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
-    paths:
-      - 'src/praxis_command/mobile/android/**'
-      - '.github/workflows/build-android-apk.yml'
+    tags:
+      - 'v*'
 
 permissions:
   contents: write
@@ -56,7 +54,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tag_name="v3.0.1"
+          if [[ "${GITHUB_REF_NAME:-}" == v* ]]; then
+            tag_name="$GITHUB_REF_NAME"
+          else
+            tag_name="v4.0.0"
+          fi
           if gh release view "$tag_name" >/dev/null 2>&1; then
             gh release upload "$tag_name" praxis-command.apk --clobber
           else

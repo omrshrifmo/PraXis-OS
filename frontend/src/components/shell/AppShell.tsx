@@ -1,0 +1,269 @@
+import type { ReactNode } from 'react';
+import {
+  Activity,
+  Cpu,
+  Database,
+  GitBranch,
+  Layers,
+  PenTool,
+  Settings,
+  ShieldCheck,
+  Smartphone,
+  Terminal,
+  Wrench,
+} from 'lucide-react';
+import { translate, type TranslationKey } from '../../lib/i18n';
+import { useCockpitStore } from '../../store/useCockpitStore';
+import type { RouteId, ThemeId, ZoomLevel } from '../../types/bus';
+import { BrandMark } from '../BrandMark';
+
+interface NavEntry {
+  id: RouteId;
+  labelKey: TranslationKey;
+  code: string;
+  icon: typeof Activity;
+  badge?: string;
+}
+
+const NAV_ITEMS: NavEntry[] = [
+  { id: 'factory-floor', labelKey: 'nav_factory_floor', code: 'PRX-01', icon: Activity },
+  { id: 'architecture', labelKey: 'nav_architecture', code: 'PRX-02', icon: Layers },
+  { id: 'studio', labelKey: 'nav_visual_studio', code: 'PRX-03', icon: PenTool },
+  { id: 'hardware', labelKey: 'nav_hardware', code: 'PRX-04', icon: Cpu },
+  { id: 'workflows', labelKey: 'nav_workflows', code: 'PRX-05', icon: GitBranch },
+  { id: 'tools', labelKey: 'nav_tool_hub', code: 'PRX-06', icon: Wrench, badge: '12' },
+  { id: 'knowledge', labelKey: 'nav_knowledge', code: 'PRX-07', icon: Database },
+  { id: 'gates', labelKey: 'nav_gates', code: 'PRX-08', icon: ShieldCheck, badge: '12/12' },
+];
+
+const THEMES: ThemeId[] = ['onyx-dark', 'slate-obsidian', 'hc-terminal', 'daylight-light'];
+const ZOOMS: ZoomLevel[] = ['L0', 'L1', 'L2', 'L3'];
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const {
+    route,
+    zoom,
+    uiMode,
+    theme,
+    locale,
+    ramMb,
+    latencyMs,
+    gatesPassed,
+    gatesTotal,
+    activeProvider,
+    failoverActive,
+    setRoute,
+    setZoom,
+    setUIMode,
+    setTheme,
+    setLocale,
+    setPaletteOpen,
+    setInspectorOpen,
+  } = useCockpitStore();
+
+  const t = (k: TranslationKey) => translate(locale, k);
+
+  return (
+    <div className="min-h-screen bg-canvas text-ink-primary flex">
+      {/* Logical-start 240px navigation rail */}
+      <aside className="fixed inset-y-0 start-0 w-60 bg-surface-1 border-e border-border-subtle z-40 flex flex-col justify-between select-none">
+        <div>
+          <div className="h-[52px] px-4 flex items-center justify-between border-b border-border-subtle">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <BrandMark size={24} className="text-ink-primary shrink-0" />
+              <div className="flex flex-col min-w-0">
+                <span className="font-display-header text-base uppercase tracking-tight text-ink-primary leading-none truncate">
+                  {t('brand_name')}
+                </span>
+                <span className="font-mono text-[10px] text-ink-muted leading-none mt-1 truncate" dir="ltr">
+                  {t('kernel_release')}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <nav aria-label="Main navigation" className="p-2 flex flex-col gap-0.5">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = route === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setRoute(item.id)}
+                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded text-[13px] transition-colors text-start ${
+                    active
+                      ? 'bg-primary-soft text-primary border border-primary/30 font-medium'
+                      : 'text-ink-secondary hover:bg-surface-2 hover:text-ink-primary border border-transparent'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon size={16} className="shrink-0" />
+                    <span className="truncate">{t(item.labelKey)}</span>
+                  </span>
+                  <span
+                    dir="ltr"
+                    className={`font-mono text-[10px] px-1.5 py-0.5 rounded tabular-nums ${
+                      item.badge ? 'bg-success-bg text-success' : 'text-ink-muted'
+                    }`}
+                  >
+                    {item.badge ?? item.code}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="border-t border-border-subtle p-2 flex flex-col gap-1.5">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setRoute('mobile-app')}
+              className="flex-1 flex items-center gap-2 px-2.5 py-1.5 rounded text-xs text-ink-secondary hover:bg-surface-2 hover:text-ink-primary transition-colors text-start"
+            >
+              <Smartphone size={14} className="shrink-0" />
+              <span className="truncate">{t('nav_mobile')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setRoute('settings')}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs transition-colors ${
+                route === 'settings'
+                  ? 'bg-primary-soft text-primary'
+                  : 'text-ink-secondary hover:bg-surface-2 hover:text-ink-primary'
+              }`}
+              aria-label={t('nav_settings')}
+            >
+              <Settings size={14} />
+            </button>
+          </div>
+
+          <div
+            className="px-2.5 py-2 rounded bg-surface-2 border border-border-subtle flex flex-col gap-1"
+            data-testid="kernel-pulse-footer"
+          >
+            <div className="flex items-center justify-between font-mono text-[10px] text-ink-muted">
+              <span className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-success" />
+                <span>{t('footer_pulse')}</span>
+              </span>
+              <span>{t('footer_sync')}</span>
+            </div>
+            <div className="font-mono text-[11px] text-ink-secondary tabular-nums flex items-center justify-between" dir="ltr">
+              <span>{latencyMs.toFixed(2)}ms</span>
+              <span>·</span>
+              <span>{ramMb.toFixed(1)}/64 MB</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main workspace offset cleanly from logical start */}
+      <div className="flex-1 ps-60 flex flex-col min-w-0">
+        <header className="sticky top-0 h-[52px] bg-surface-1/95 backdrop-blur border-b border-border-subtle z-30 px-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              data-testid="cmd-palette-trigger"
+              className="flex items-center gap-2.5 px-3 h-8 rounded bg-surface-2 border border-border-subtle hover:border-border-strong text-ink-secondary text-xs transition-colors"
+            >
+              <Terminal size={14} className="text-primary shrink-0" />
+              <span className="truncate max-w-xs">{t('topbar_search_placeholder')}</span>
+              <kbd dir="ltr" className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-surface-3 text-ink-primary">
+                ⌘K
+              </kbd>
+            </button>
+
+            <div className="hidden xl:flex items-center bg-surface-2 p-0.5 rounded border border-border-subtle">
+              {ZOOMS.map((z) => (
+                <button
+                  key={z}
+                  type="button"
+                  onClick={() => setZoom(z)}
+                  className={`px-2 py-0.5 rounded font-mono text-[11px] transition-colors ${
+                    zoom === z ? 'bg-primary-soft text-primary font-medium' : 'text-ink-muted hover:text-ink-primary'
+                  }`}
+                >
+                  {z}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center bg-surface-2 p-0.5 rounded border border-border-subtle">
+              <button
+                type="button"
+                onClick={() => setUIMode('focus')}
+                className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                  uiMode === 'focus' ? 'bg-surface-3 text-ink-primary' : 'text-ink-muted hover:text-ink-primary'
+                }`}
+              >
+                {t('topbar_mode_focus')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setUIMode('pro');
+                  setInspectorOpen(true);
+                }}
+                className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                  uiMode === 'pro' ? 'bg-surface-3 text-primary' : 'text-ink-muted hover:text-ink-primary'
+                }`}
+              >
+                {t('topbar_mode_pro')}
+              </button>
+            </div>
+
+            <div
+              dir="ltr"
+              className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-2 border border-border-subtle font-mono text-[11px] text-ink-secondary"
+              title="Bifrost inference status"
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${failoverActive ? 'bg-warning' : 'bg-info'}`} />
+              <span>{activeProvider}</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setRoute('gates')}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-success-bg border border-success/30 text-success text-xs font-medium tabular-nums"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-success" />
+              <span>
+                {gatesPassed}/{gatesTotal}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setLocale(locale === 'en' ? 'ar-EG' : 'en')}
+              data-testid="locale-toggle"
+              className="px-2 py-1 rounded bg-surface-2 border border-border-subtle hover:border-border-strong text-xs font-mono text-ink-primary"
+            >
+              {locale === 'en' ? 'AR' : 'EN'}
+            </button>
+
+            <select
+              aria-label={t('settings_theme')}
+              data-testid="theme-select"
+              value={theme}
+              onChange={(e) => setTheme(e.target.value as ThemeId)}
+              className="px-2 py-1 rounded bg-surface-2 border border-border-subtle text-xs text-ink-primary focus:outline-none focus:border-primary"
+            >
+              {THEMES.map((th) => (
+                <option key={th} value={th}>
+                  {th}
+                </option>
+              ))}
+            </select>
+          </div>
+        </header>
+
+        <main className="flex-1 p-5 max-w-[1600px] w-full mx-auto">{children}</main>
+      </div>
+    </div>
+  );
+}

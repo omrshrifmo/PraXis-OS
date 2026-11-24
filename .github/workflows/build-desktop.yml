@@ -24,10 +24,16 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node.js & pnpm
         uses: actions/setup-node@v4
         with:
           node-version: lts/*
+
+      - name: Build Frontend Control Plane
+        run: |
+          corepack enable
+          pnpm --dir frontend install --frozen-lockfile || pnpm --dir frontend install
+          pnpm --dir frontend build
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -43,10 +49,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          projectPath: src/praxis_command/desktop/src-tauri
+          projectPath: src-tauri
           tagName: ${{ github.ref_name }}
-          releaseName: 'PraXis Desktop ${{ github.ref_name }}'
-          releaseBody: 'Official PraXis OS Native Desktop Release'
+          releaseName: 'PraXis OS ${{ github.ref_name }}'
+          releaseBody: 'Official PraXis OS v4.0.0 Native Desktop Release'
           releaseDraft: false
           prerelease: false
 
@@ -55,9 +61,9 @@ jobs:
         with:
           name: praxis-desktop-${{ matrix.platform }}
           path: |
-            src/praxis_command/desktop/src-tauri/target/release/bundle/**/*.AppImage
-            src/praxis_command/desktop/src-tauri/target/release/bundle/**/*.deb
-            src/praxis_command/desktop/src-tauri/target/release/bundle/**/*.msi
-            src/praxis_command/desktop/src-tauri/target/release/bundle/**/*.dmg
-            src/praxis_command/desktop/src-tauri/target/release/praxis-desktop*
+            src-tauri/target/release/bundle/**/*.AppImage
+            src-tauri/target/release/bundle/**/*.deb
+            src-tauri/target/release/bundle/**/*.msi
+            src-tauri/target/release/bundle/**/*.dmg
+            src-tauri/target/release/praxis-desktop*
           if-no-files-found: ignore

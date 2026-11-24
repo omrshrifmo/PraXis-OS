@@ -1,5 +1,5 @@
 # PraXis OS Master Engineering & Operations Handbook
-> **Version:** 3.0.1  
+> **Version:** 4.0.0  
 > **Tagline:** Intelligence, made real.  
 > **Core Promise:** From intent to living software.  
 > **Classification:** Sovereign Production Autonomous Software Civilization  
@@ -1809,6 +1809,73 @@ PRAGMA temp_store=MEMORY;
 - `steps_json`
 - `content='sop_library'`
 - `content_rowid='rowid'`
+
+#### Table: `capability_slots`
+**Columns:**
+- `slot_id INTEGER PRIMARY KEY`
+- `domain TEXT NOT NULL`
+- `mode TEXT DEFAULT 'auto'`
+- `pinned_adapter_id TEXT DEFAULT ''`
+- `active_adapter_id TEXT DEFAULT ''`
+- `detected_adapters_json TEXT DEFAULT '[]'`
+- `hook_injected INTEGER DEFAULT 1`
+- `enforcement_status TEXT DEFAULT 'ACTIVE'`
+- *...and 1 additional columns*
+
+#### Table: `notebooks`
+**Columns:**
+- `id TEXT PRIMARY KEY`
+- `title TEXT NOT NULL`
+- `kind TEXT DEFAULT 'notebook'`
+- `mission_id TEXT DEFAULT ''`
+- `cells_json TEXT DEFAULT '[]'`
+- `tags TEXT DEFAULT ''`
+- `created_at REAL`
+- `updated_at REAL`
+
+#### Table: `knowledge_items`
+**Columns:**
+- `id TEXT PRIMARY KEY`
+- `notebook_id TEXT DEFAULT ''`
+- `kind TEXT NOT NULL`
+- `title TEXT NOT NULL`
+- `content TEXT DEFAULT ''`
+- `source TEXT DEFAULT ''`
+- `tags TEXT DEFAULT ''`
+- `metadata_json TEXT DEFAULT '{}'`
+- *...and 2 additional columns*
+
+#### Table: `fts_knowledge_items`
+**Columns:**
+- `title`
+- `content`
+- `tags`
+- `kind`
+- `content='knowledge_items'`
+- `content_rowid='rowid'`
+
+#### Table: `undo_snapshots`
+**Columns:**
+- `id TEXT PRIMARY KEY`
+- `mission_id TEXT NOT NULL`
+- `label TEXT DEFAULT ''`
+- `git_ref TEXT DEFAULT ''`
+- `worktree_path TEXT DEFAULT ''`
+- `db_checkpoint_json TEXT DEFAULT '{}'`
+- `restored INTEGER DEFAULT 0`
+- `created_at REAL`
+
+#### Table: `scheduled_automations`
+**Columns:**
+- `id TEXT PRIMARY KEY`
+- `name TEXT NOT NULL`
+- `trigger_type TEXT NOT NULL`
+- `trigger_expr TEXT NOT NULL`
+- `mission_template TEXT DEFAULT ''`
+- `enabled INTEGER DEFAULT 1`
+- `last_run_at REAL DEFAULT 0.0`
+- `last_status TEXT DEFAULT 'READY'`
+- *...and 3 additional columns*
 
 ---
 

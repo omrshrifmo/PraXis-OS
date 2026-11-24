@@ -20,3 +20,5 @@ zig-cache/
 .zig-cache/
 workspaces/
 .gradle/
+*.tsbuildinfo
+src-tauri/gen/

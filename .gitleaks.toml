@@ -1,0 +1,14 @@
+title = "PraXis OS Security Policy"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Allowlist exact 64-char SHA-256 checksum hex values inside config/manifest.sha256.json only"
+paths = [
+  '''(^|/)config/manifest\.sha256\.json$''',
+]
+regexTarget = "secret"
+regexes = [
+  '''^[0-9a-f]{64}$''',
+]

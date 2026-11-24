@@ -15,6 +15,7 @@ import shutil
 import socket
 import sqlite3
 import subprocess
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -149,33 +150,116 @@ class BifrostRouter:
         }
 
     def route_request(self, task: str, requested_tier: int | None = None) -> dict[str, Any]:
-        """Select optimal inference tier for a given engineering task."""
+        """Select optimal inference tier in sub-millisecond time with silent failover tracking."""
+        t0 = time.perf_counter()
         task_lower = task.lower()
         if requested_tier == 0 or any(
-            k in task_lower for k in ("z3", "formal", "deadlock", "smt", "conservation")
+            k in task_lower for k in ("z3", "formal", "deadlock", "smt", "conservation", "cp-sat", "tarjan")
         ):
-            return {
+            res = {
                 "tier": 0,
                 "provider": "z3-local",
                 "mode": "non-llm-local",
                 "cost_usd": 0.0,
+                "failover_active": False,
                 "reason": "Routed to Tier 0 deterministic local SMT/ML oracle",
             }
-        if requested_tier is not None:
-            return {
+        elif requested_tier is not None:
+            res = {
                 "tier": requested_tier,
                 "name": f"Tier {requested_tier}",
+                "provider": "tier-override",
                 "mode": "hybrid-smart",
                 "cost_usd": 0.0 if requested_tier < 3 else 0.01,
+                "failover_active": False,
                 "reason": f"Explicitly requested Tier {requested_tier}",
             }
+        else:
+            # Fast O(1) env-key selection for Tier 1 free pool before local Tier 2 fallback
+            selected_free = None
+            for t in self.FREE_API_TIERS:
+                if os.environ.get(t["env_key"]) or (t.get("alt_env_key") and os.environ.get(t["alt_env_key"])):
+                    selected_free = t
+                    break
+            if selected_free is not None:
+                res = {
+                    "tier": 1,
+                    "provider": selected_free["id"],
+                    "model": selected_free["model"],
+                    "mode": "free-cloud-api",
+                    "cost_usd": 0.0,
+                    "failover_active": False,
+                    "reason": f"Auto-selected available free cloud pool ({selected_free['name']})",
+                }
+            else:
+                res = {
+                    "tier": 2,
+                    "provider": "ollama-qwen1.5b",
+                    "model": "qwen2.5-coder:1.5b",
+                    "mode": "local-failover",
+                    "cost_usd": 0.0,
+                    "failover_active": True,
+                    "reason": "Silent local failover (no external API keys active)",
+                }
+        res["routing_latency_ms"] = round((time.perf_counter() - t0) * 1000.0, 4)
+        return res
+
+    def benchmark_routing(self, iterations: int = 500) -> dict[str, Any]:
+        """Measure BifrostRouter decision p50/p99 latency in milliseconds."""
+        sample_tasks = [
+            "verify Z3 ledger conservation invariant",
+            "synthesize FastAPI endpoint for orderix",
+            "compute CP-SAT critical path schedule",
+            "build responsive React dashboard component",
+        ]
+        samples: list[float] = []
+        for i in range(max(10, iterations)):
+            t0 = time.perf_counter()
+            self.route_request(sample_tasks[i % len(sample_tasks)])
+            samples.append((time.perf_counter() - t0) * 1000.0)
+        samples.sort()
+        p50 = samples[int(len(samples) * 0.50)]
+        p99 = samples[min(len(samples) - 1, int(len(samples) * 0.99))]
         return {
-            "tier": 1,
-            "provider": "ollama-qwen1.5b",
-            "model": "qwen2.5-coder:1.5b",
-            "mode": "hybrid-smart",
-            "cost_usd": 0.0,
-            "reason": "Default zero-cost local/free-tier routing",
+            "iterations": len(samples),
+            "p50_ms": round(p50, 4),
+            "p99_ms": round(p99, 4),
+            "budget_ms": 1.4,
+            "within_budget": p99 <= 1.4,
+        }
+
+    def get_provider_telemetry(self) -> dict[str, Any]:
+        """Return live Tier 0-3 status & active failover telemetry for Cockpit bar."""
+        bench = self.benchmark_routing(iterations=100)
+        free_status = []
+        active_free_count = 0
+        for tier in self.FREE_API_TIERS:
+            has_key = bool(
+                os.environ.get(tier["env_key"])
+                or (tier.get("alt_env_key") and os.environ.get(tier["alt_env_key"]))
+            )
+            if has_key:
+                active_free_count += 1
+            free_status.append(
+                {
+                    "id": tier["id"],
+                    "name": tier["name"],
+                    "model": tier["model"],
+                    "configured": has_key,
+                    "status": "READY" if has_key else "STANDBY",
+                }
+            )
+        sample_route = self.route_request("general synthesis task")
+        return {
+            "active_provider": sample_route.get("provider", "ollama-qwen1.5b"),
+            "active_tier": sample_route.get("tier", 0),
+            "failover_active": bool(sample_route.get("failover_active", False)),
+            "free_pool_ready": active_free_count,
+            "free_pool_total": len(self.FREE_API_TIERS),
+            "free_tiers": free_status,
+            "routing_p50_ms": bench["p50_ms"],
+            "routing_p99_ms": bench["p99_ms"],
+            "within_budget": bench["within_budget"],
         }
 
     def _call_openai_compatible(

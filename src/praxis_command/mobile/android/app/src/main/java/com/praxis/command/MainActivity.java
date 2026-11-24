@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
 
         rootContainer = new FrameLayout(this);
-        rootContainer.setBackgroundColor(Color.WHITE);
+        rootContainer.setBackgroundColor(Color.parseColor("#060606"));
         setContentView(rootContainer);
 
         initWebView();
@@ -94,7 +94,7 @@ public class MainActivity extends Activity {
 
     private void initWebView() {
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.WHITE);
+        webView.setBackgroundColor(Color.parseColor("#060606"));
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-        settings.setUserAgentString("PraXis-Command-Android/3.0.1");
+        settings.setUserAgentString("PraXis-Command-Android/4.0.0");
 
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient() {
@@ -155,7 +155,7 @@ public class MainActivity extends Activity {
     private void initPairingView() {
         pairingView = new LinearLayout(this);
         pairingView.setOrientation(LinearLayout.VERTICAL);
-        pairingView.setBackgroundColor(Color.WHITE);
+        pairingView.setBackgroundColor(Color.parseColor("#060606"));
         pairingView.setPadding(48, 64, 48, 48);
         pairingView.setGravity(Gravity.CENTER_HORIZONTAL);
 
@@ -164,11 +164,11 @@ public class MainActivity extends Activity {
         inner.setOrientation(LinearLayout.VERTICAL);
         inner.setGravity(Gravity.CENTER_HORIZONTAL);
 
-        // Header Title
+        // Header Title (Onyx Command Cockpit)
         TextView title = new TextView(this);
-        title.setText("Connect to PraXis Desktop");
-        title.setTextSize(24);
-        title.setTextColor(Color.parseColor("#111418"));
+        title.setText("PraXis OS — Connect Companion");
+        title.setTextSize(22);
+        title.setTextColor(Color.parseColor("#F8F7FA"));
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setGravity(Gravity.CENTER);
         inner.addView(title);
@@ -176,7 +176,7 @@ public class MainActivity extends Activity {
         TextView subtitle = new TextView(this);
         subtitle.setText("Enter your PraXis Command server URL and the 6-digit PIN from desktop (Pair Phone).");
         subtitle.setTextSize(14);
-        subtitle.setTextColor(Color.parseColor("#4A5568"));
+        subtitle.setTextColor(Color.parseColor("#9E9CA6"));
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, 16, 0, 40);
         inner.addView(subtitle);
@@ -185,7 +185,7 @@ public class MainActivity extends Activity {
         TextView urlLabel = new TextView(this);
         urlLabel.setText("Server URL (LAN or Tailscale HTTPS)");
         urlLabel.setTextSize(13);
-        urlLabel.setTextColor(Color.parseColor("#111418"));
+        urlLabel.setTextColor(Color.parseColor("#F8F7FA"));
         urlLabel.setTypeface(Typeface.DEFAULT_BOLD);
         inner.addView(urlLabel);
 
@@ -193,9 +193,9 @@ public class MainActivity extends Activity {
         urlInput.setHint(DEFAULT_SERVER_URL);
         urlInput.setText(prefs.getString(KEY_SERVER_URL, DEFAULT_SERVER_URL));
         urlInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        urlInput.setTextColor(Color.parseColor("#111418"));
-        urlInput.setHintTextColor(Color.parseColor("#A0AEC0"));
-        urlInput.setBackgroundColor(Color.parseColor("#F4F6F8"));
+        urlInput.setTextColor(Color.parseColor("#F8F7FA"));
+        urlInput.setHintTextColor(Color.parseColor("#6F6D78"));
+        urlInput.setBackgroundColor(Color.parseColor("#111114"));
         urlInput.setPadding(32, 32, 32, 32);
         LinearLayout.LayoutParams urlParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -207,16 +207,16 @@ public class MainActivity extends Activity {
         TextView pinLabel = new TextView(this);
         pinLabel.setText("6-Digit Pairing PIN");
         pinLabel.setTextSize(13);
-        pinLabel.setTextColor(Color.parseColor("#111418"));
+        pinLabel.setTextColor(Color.parseColor("#F8F7FA"));
         pinLabel.setTypeface(Typeface.DEFAULT_BOLD);
         inner.addView(pinLabel);
 
         pinInput = new EditText(this);
         pinInput.setHint("e.g. 809144");
         pinInput.setInputType(InputType.TYPE_CLASS_NUMBER);
-        pinInput.setTextColor(Color.parseColor("#111418"));
-        pinInput.setHintTextColor(Color.parseColor("#A0AEC0"));
-        pinInput.setBackgroundColor(Color.parseColor("#F4F6F8"));
+        pinInput.setTextColor(Color.parseColor("#F8F7FA"));
+        pinInput.setHintTextColor(Color.parseColor("#6F6D78"));
+        pinInput.setBackgroundColor(Color.parseColor("#111114"));
         pinInput.setPadding(32, 32, 32, 32);
         LinearLayout.LayoutParams pinParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -226,7 +226,7 @@ public class MainActivity extends Activity {
 
         // Error message text
         errorText = new TextView(this);
-        errorText.setTextColor(Color.parseColor("#EF4444"));
+        errorText.setTextColor(Color.parseColor("#FF5C5C"));
         errorText.setTextSize(13);
         errorText.setVisibility(View.GONE);
         errorText.setPadding(0, 0, 0, 16);
@@ -237,11 +237,11 @@ public class MainActivity extends Activity {
         progressBar.setVisibility(View.GONE);
         inner.addView(progressBar);
 
-        // Connect Button
+        // Connect Button (Plasma Violet Primary)
         connectButton = new Button(this);
         connectButton.setText("Connect & Pair");
-        connectButton.setBackgroundColor(Color.parseColor("#2563EB"));
-        connectButton.setTextColor(Color.WHITE);
+        connectButton.setBackgroundColor(Color.parseColor("#9D79FF"));
+        connectButton.setTextColor(Color.parseColor("#060606"));
         connectButton.setTypeface(Typeface.DEFAULT_BOLD);
         connectButton.setPadding(32, 28, 32, 28);
         LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(
@@ -254,8 +254,8 @@ public class MainActivity extends Activity {
         // Offline mode button
         Button offlineBtn = new Button(this);
         offlineBtn.setText("Open Offline Fallback");
-        offlineBtn.setBackgroundColor(Color.parseColor("#E2E8F0"));
-        offlineBtn.setTextColor(Color.parseColor("#2D3748"));
+        offlineBtn.setBackgroundColor(Color.parseColor("#1A191B"));
+        offlineBtn.setTextColor(Color.parseColor("#F8F7FA"));
         LinearLayout.LayoutParams offParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         offParams.setMargins(0, 0, 0, 16);

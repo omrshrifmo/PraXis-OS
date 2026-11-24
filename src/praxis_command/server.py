@@ -36,13 +36,14 @@ PRAXIS_PORT = int(os.environ.get("PRAXIS_PORT", "8420"))
 PRAXIS_SSL_PORT = int(os.environ.get("PRAXIS_SSL_PORT", "8443"))
 PRAXIS_ROOT = Path(__file__).parent.parent.parent
 WEB_ROOT = Path(__file__).parent / "web_suite"
+FRONTEND_DIST = PRAXIS_ROOT / "frontend" / "dist"
 MOBILE_ROOT = Path(__file__).parent / "mobile"
 LOCALES_ROOT = Path(__file__).parent / "locales"
 ASSETS_ROOT = PRAXIS_ROOT / "assets"
 TLS_CERT = Path("/cache/praxis/tls/praxis.pem")
 TLS_KEY = Path("/cache/praxis/tls/praxis.key")
 START_TIME = time.time()
-VERSION = "3.0.1"
+VERSION = "4.0.0"
 
 # Global in-memory pairing pin storage: pin -> data
 ACTIVE_PAIRING_PINS: dict[str, dict[str, Any]] = {}
@@ -52,6 +53,8 @@ sys_path_src = PRAXIS_ROOT / "src"
 if str(sys_path_src) not in sys.path:
     sys.path.insert(0, str(sys_path_src))
 
+from praxis_command.api_v4 import handle_v4_get, handle_v4_post  # noqa: E402
+from praxis_command.ws_agui import handle_agui_websocket  # noqa: E402
 from praxis_os.db import PraxisDB  # noqa: E402
 
 # Global in-memory state
@@ -422,11 +425,31 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
 
+        if path == "/ws/ag-ui":
+            handle_agui_websocket(self)
+            return
+
+        if handle_v4_get(self, path, parsed.query):
+            return
+
         if path in ("/", ""):
+            if (FRONTEND_DIST / "index.html").exists():
+                self._send_file(FRONTEND_DIST / "index.html", "text/html; charset=utf-8")
+                return
             self.send_response(302)
             self.send_header("Location", "/web/command_cockpit.html")
             self.end_headers()
             return
+
+        if path == "/favicon.ico":
+            ico_path = PRAXIS_ROOT / "src-tauri" / "icons" / "icon.ico"
+            if ico_path.exists():
+                self._send_file(ico_path, "image/x-icon")
+                return
+            svg_path = ASSETS_ROOT / "brand" / "praxis-icon.svg"
+            if svg_path.exists():
+                self._send_file(svg_path, "image/svg+xml")
+                return
 
         if path in ("/install", "/install/"):
             body = INSTALL_HTML.encode("utf-8")
@@ -891,11 +914,28 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
 
         if path.startswith("/assets/"):
             rel_path = path[len("/assets/"):]
-            file_path = ASSETS_ROOT / rel_path
+            dist_asset = FRONTEND_DIST / "assets" / rel_path
+            file_path = dist_asset if (dist_asset.exists() and dist_asset.is_file()) else (ASSETS_ROOT / rel_path)
             if file_path.exists() and file_path.is_file():
-                mime = "text/css" if file_path.suffix == ".css" else "image/svg+xml"
-                self._send_file(file_path, mime)
+                ext_mime = {
+                    ".css": "text/css; charset=utf-8",
+                    ".js": "text/javascript; charset=utf-8",
+                    ".svg": "image/svg+xml",
+                    ".woff2": "font/woff2",
+                    ".woff": "font/woff",
+                    ".json": "application/json",
+                    ".png": "image/png",
+                    ".wasm": "application/wasm",
+                }
+                self._send_file(file_path, ext_mime.get(file_path.suffix, "application/octet-stream"))
                 return
+
+        if (FRONTEND_DIST / "index.html").exists() and path in (
+            "/projects", "/missions/new", "/architecture", "/studio", "/hardware",
+            "/knowledge", "/workflows", "/tools", "/gates", "/settings", "/onboarding", "/mobile-app",
+        ):
+            self._send_file(FRONTEND_DIST / "index.html", "text/html; charset=utf-8")
+            return
 
         if path.startswith("/mobile/"):
             rel_path = path[len("/mobile/"):]
@@ -928,6 +968,9 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
 
         if not valid_json and path.startswith("/api/"):
             self._send_json(400, {"status": "error", "error": "Invalid JSON payload"})
+            return
+
+        if handle_v4_post(self, path, payload):
             return
 
         if path == "/api/preferences":

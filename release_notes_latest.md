@@ -1,11 +1,11 @@
-# PraXis OS v3.0.1 — Sovereign Production Release Notes
-> **Date:** 2026-11-19  
-> **Tag:** `v3.0.1`  
+# PraXis OS v4.0.0 — Sovereign Production Release Notes
+> **Date:** 2026-11-24  
+> **Tag:** `v4.0.0`  
 
 ### Highlights
-- **Dynamic Master Engineering Handbook:** `MASTER_HANDBOOK.md` programmatically introspects all 76 MCP tools, 20 SQLite WAL tables, 22 subagent genomes, 10 peer coding engines, 12 Sentinel gates, and 16 domain cartridges.
-- **Full Telemetry Logging:** Every native MCP tool, Sentinel gate evaluation, and ship stage logs real-time latency and RSS memory to `telemetry_events` in dual-sync SQLite WAL databases.
+- **Onyx Command Cockpit & Spatial Frontend (`frontend/`, `src-tauri/`):** React 19 + TypeScript + Tauri v2 desktop & web shell with 4 accessible themes, strict `en` / `ar-EG` i18n, and Playwright/axe-core WCAG 2.1 AA verification.
+- **Universal 12-Slot Hub & 11 Peer Engines:** `config/capability_slots.yaml` + `PEER_ENGINES` (including Hermes) integrated with `<5ms` host probes and Auto/Pin SQLite WAL state.
+- **Dynamic Master Engineering Handbook:** `MASTER_HANDBOOK.md` programmatically introspects all 76 MCP tools, 26 SQLite WAL tables, 22 subagent genomes, 11 peer coding engines, 12 Sentinel gates, and 16 domain cartridges.
+- **CycloneDX 1.5 SBOM & SLSA-3 Provenance:** Gate 8 & Gate 9 generate multi-ecosystem CycloneDX 1.5 SBOMs (`config/sbom.cdx.json`) and in-toto SLSA-3 provenance attestations (`config/slsa_provenance.json`).
 - **64+ File SHA-256 Ecosystem Manifest:** Atomic SHA-256 backup manifest generated across all core repository files (`manifest.sha256.json`).
-- **16 Canonical Domain Cartridges:** Validated UTF-8 Egyptian Arabic (`شغلك`, `مشروعك`, `شركتك`) with strict `بيزنسك` blocking across all domain cartridges.
 - **16-Stage Autonomous Ship Pipeline:** `praxis ship` command executes end-to-end verification and produces all certified release deliverables.
-- **Fish Shell Completions:** Complete tab completions installed in `~/.config/fish/completions/praxis.fish`.

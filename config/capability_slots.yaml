@@ -1,0 +1,141 @@
+# PraXis OS v4.0 — Universal 12-Slot Capability Adapter Registry
+# Declarative zero-idle-RAM tool adapters across all 12 engineering domains.
+
+slots:
+  - slot_id: 1
+    domain: "Editors & IDEs"
+    code: "PRX-01"
+    enforcement: "Writes MCP/ACP settings (.vscode/mcp.json, zed_settings.json), .editorconfig & deep links"
+    adapters:
+      - { id: "zed", name: "Zed IDE", transport: "acp", binary: "zed", cost_weight: 0.1, deep_link: "zed://file/{repo}", capabilities: ["acp", "lsp", "gpu-ui"] }
+      - { id: "agy", name: "Google Antigravity", transport: "mcp", binary: "agy", cost_weight: 0.1, deep_link: "agy://workspace/{repo}", capabilities: ["mcp", "subagents", "workflows"] }
+      - { id: "fleet", name: "JetBrains Fleet", transport: "lsp", binary: "fleet", cost_weight: 0.25, deep_link: "fleet://open?path={repo}", capabilities: ["lsp", "polyglot"] }
+      - { id: "theia", name: "Eclipse Theia", transport: "lsp", binary: "theia", cost_weight: 0.3, capabilities: ["browser-ide", "lsp"] }
+      - { id: "codespaces", name: "GitHub Codespaces", transport: "http_api", binary: "gh", cost_weight: 0.4, capabilities: ["remote-dev", "cloud"] }
+      - { id: "void", name: "Void / VSCode OSS", transport: "mcp", binary: "code", cost_weight: 0.2, deep_link: "vscode://file/{repo}", capabilities: ["mcp", "extensions"] }
+      - { id: "nvim", name: "Neovim", transport: "lsp", binary: "nvim", cost_weight: 0.05, capabilities: ["lsp", "treesitter", "low-ram"] }
+
+  - slot_id: 2
+    domain: "AI Coding & Agent Engines"
+    code: "PRX-02"
+    enforcement: "Isolates in git worktrees, injects pre_tool/post_tool hooks & 64MB cgroup ceiling"
+    adapters:
+      - { id: "hermes", name: "Hermes Agent", transport: "cli", binary: "hermes", cost_weight: 0.1, capabilities: ["skills", "self-improving", "worktree"] }
+      - { id: "openhands", name: "OpenHands / OpenDevin", transport: "container", binary: "openhands", cost_weight: 0.3, capabilities: ["swe-sandbox", "autonomous"] }
+      - { id: "claude", name: "Claude Code", transport: "cli", binary: "claude", cost_weight: 0.5, capabilities: ["deep-refactor", "mcp"] }
+      - { id: "codex", name: "OpenAI Codex CLI", transport: "cli", binary: "codex", cost_weight: 0.5, capabilities: ["sandbox-patch", "mcp"] }
+      - { id: "gemini", name: "Gemini CLI", transport: "cli", binary: "gemini", cost_weight: 0.15, capabilities: ["long-context", "mcp"] }
+      - { id: "opencode", name: "OpenCode", transport: "acp", binary: "opencode", cost_weight: 0.1, capabilities: ["acp", "multi-model"] }
+      - { id: "aider", name: "Aider", transport: "cli", binary: "aider", cost_weight: 0.1, capabilities: ["git-diffs", "repo-map"] }
+      - { id: "cline", name: "Cline", transport: "mcp", binary: "cline", cost_weight: 0.2, capabilities: ["multi-step", "mcp"] }
+      - { id: "goose", name: "Block Goose", transport: "cli", binary: "goose", cost_weight: 0.15, capabilities: ["developer-ext", "mcp"] }
+      - { id: "mini-swe-agent", name: "SWE-agent", transport: "cli", binary: "sweagent", cost_weight: 0.2, capabilities: ["issue-triage"] }
+      - { id: "open-interpreter", name: "Open Interpreter", transport: "cli", binary: "interpreter", cost_weight: 0.2, capabilities: ["local-exec"] }
+      - { id: "ollama", name: "Ollama Local Inference", transport: "http_api", binary: "ollama", port: 11434, cost_weight: 0.0, capabilities: ["local-llm", "zero-token"] }
+      - { id: "lmstudio", name: "LM Studio / Jan / Open WebUI", transport: "http_api", binary: "lms", port: 1234, cost_weight: 0.0, capabilities: ["local-llm", "openai-api"] }
+
+  - slot_id: 3
+    domain: "VCS, Git & CI/CD"
+    code: "PRX-03"
+    enforcement: "Enforces branch protection, SLSA-3 attestation, conventional commits & 12-Gate status"
+    adapters:
+      - { id: "github", name: "GitHub CLI & gh-aw", transport: "cli", binary: "gh", cost_weight: 0.05, capabilities: ["actions", "agentic-workflows", "releases", "pages"] }
+      - { id: "git", name: "Git Worktree Engine", transport: "cli", binary: "git", cost_weight: 0.0, capabilities: ["worktree", "reflog", "signing"] }
+      - { id: "argocd", name: "Argo CD / Rollouts", transport: "cli", binary: "argocd", cost_weight: 0.2, capabilities: ["gitops", "canary"] }
+      - { id: "flux", name: "Flux CD", transport: "cli", binary: "flux", cost_weight: 0.15, capabilities: ["gitops", "reconcile"] }
+      - { id: "graphite", name: "Graphite / Mergify", transport: "cli", binary: "gt", cost_weight: 0.2, capabilities: ["stacked-prs", "merge-queue"] }
+
+  - slot_id: 4
+    domain: "Terminal & Shell"
+    code: "PRX-04"
+    enforcement: "Routes CLI through RTK token compressor, captures OTel spans & dry-run guards"
+    adapters:
+      - { id: "rtk", name: "RTK Compressor & Shell", transport: "cli", binary: "rtk", cost_weight: 0.0, capabilities: ["compression", "otel-spans"] }
+      - { id: "ghostty", name: "Ghostty GPU Terminal", transport: "cli", binary: "ghostty", cost_weight: 0.05, capabilities: ["gpu-render", "wayland"] }
+      - { id: "zellij", name: "Zellij Multiplexer", transport: "cli", binary: "zellij", cost_weight: 0.05, capabilities: ["wasm-plugins", "panes"] }
+      - { id: "mise", name: "mise Polyglot Env", transport: "cli", binary: "mise", cost_weight: 0.05, capabilities: ["shim", "env-lock"] }
+      - { id: "atuin", name: "Atuin / Zoxide / Starship", transport: "cli", binary: "zoxide", cost_weight: 0.05, capabilities: ["history-sync", "fast-cd"] }
+      - { id: "btop", name: "btop / duf / ncdu", transport: "cli", binary: "btop", cost_weight: 0.05, capabilities: ["cgroup-telemetry", "disk-audit"] }
+
+  - slot_id: 5
+    domain: "Languages, Runtimes & Embedded"
+    code: "PRX-05"
+    enforcement: "Enforces strict types (-Werror, tsc --strict), pinned lockfiles & flash/RAM budgets"
+    adapters:
+      - { id: "python", name: "Python 3.12+ Strict", transport: "cli", binary: "python3", cost_weight: 0.05, capabilities: ["backend", "z3", "ml"] }
+      - { id: "rust", name: "Rust / Cargo 2024", transport: "cli", binary: "cargo", cost_weight: 0.05, capabilities: ["tauri", "systems", "zero-cost"] }
+      - { id: "zig", name: "Zig Cross-Compiler", transport: "cli", binary: "zig", cost_weight: 0.05, capabilities: ["cross-cc", "ape", "musl"] }
+      - { id: "node", name: "Node / TypeScript", transport: "cli", binary: "node", cost_weight: 0.05, capabilities: ["ui", "mcp", "vite"] }
+      - { id: "go", name: "Go Toolchain", transport: "cli", binary: "go", cost_weight: 0.1, capabilities: ["services", "cli"] }
+      - { id: "zephyr", name: "Zephyr / ESP-IDF / RISC-V", transport: "cli", binary: "west", cost_weight: 0.15, capabilities: ["esp32-s3", "cortex-m4", "riscv"] }
+
+  - slot_id: 6
+    domain: "Package Managers & Sandboxes"
+    code: "PRX-06"
+    enforcement: "Enforces hermetic offline builds (Gate 04), pinned hashes & network-isolated sandboxes"
+    adapters:
+      - { id: "uv", name: "uv Fast Python Env", transport: "cli", binary: "uv", cost_weight: 0.05, capabilities: ["hermetic-lock", "fast-venv"] }
+      - { id: "pnpm", name: "pnpm Content-Addressable Store", transport: "cli", binary: "pnpm", cost_weight: 0.05, capabilities: ["deterministic-lock", "monorepo"] }
+      - { id: "nix", name: "Nix Hermetic Flakes", transport: "cli", binary: "nix", cost_weight: 0.1, capabilities: ["reproducible", "closure"] }
+      - { id: "podman", name: "Podman / Bubblewrap", transport: "container", binary: "podman", cost_weight: 0.1, capabilities: ["rootless-container", "sandbox"] }
+      - { id: "bwrap", name: "Bubblewrap Minimal Sandbox", transport: "cli", binary: "bwrap", cost_weight: 0.02, capabilities: ["namespace-jail", "0mb-overhead"] }
+
+  - slot_id: 7
+    domain: "Build Tools & UI Frameworks"
+    code: "PRX-07"
+    enforcement: "Enforces <180KB gzipped initial chunk, CSS logical properties, WCAG AA & token rules"
+    adapters:
+      - { id: "tauri", name: "Tauri v2 + Vite 6 + React 19", transport: "cli", binary: "pnpm", cost_weight: 0.05, capabilities: ["desktop-60mb", "webviews", "tailwind"] }
+      - { id: "gradle", name: "Android Gradle APK Builder", transport: "cli", binary: "java", cost_weight: 0.1, capabilities: ["android-apk", "pwa-bridge"] }
+      - { id: "flutter", name: "Flutter Multi-Platform", transport: "cli", binary: "flutter", cost_weight: 0.2, capabilities: ["mobile", "desktop"] }
+
+  - slot_id: 8
+    domain: "Testing & QA Automation"
+    code: "PRX-08"
+    enforcement: "Enforces zero-regression unit/contract suites (Gate 05) & Playwright visual diff (Gate 09)"
+    adapters:
+      - { id: "pytest", name: "Pytest Adversarial Suite", transport: "cli", binary: "pytest", cost_weight: 0.05, capabilities: ["unit", "contracts", "z3-tests"] }
+      - { id: "playwright", name: "Playwright Visual & WCAG QA", transport: "cli", binary: "chromium", cost_weight: 0.1, capabilities: ["e2e", "rtl-audit", "axe-wcag"] }
+      - { id: "vitest", name: "Vitest Frontend Runner", transport: "cli", binary: "pnpm", cost_weight: 0.05, capabilities: ["ts-unit", "dom-tests"] }
+      - { id: "k6", name: "k6 Chaos Load Runner", transport: "cli", binary: "k6", cost_weight: 0.1, capabilities: ["load-burst", "slo"] }
+
+  - slot_id: 9
+    domain: "Databases & Data Engineering"
+    code: "PRX-09"
+    enforcement: "Enforces migration idempotency, Z3 ledger conservation, ER extraction & <1ms FTS5 queries"
+    adapters:
+      - { id: "sqlite-wal", name: "SQLite WAL + FTS5 Spine", transport: "cli", binary: "sqlite3", cost_weight: 0.0, capabilities: ["wal-dual-sync", "fts5-1ms", "zero-ram"] }
+      - { id: "duckdb", name: "DuckDB OLAP Engine", transport: "cli", binary: "duckdb", cost_weight: 0.05, capabilities: ["parquet", "analytics"] }
+      - { id: "psql", name: "PostgreSQL Client", transport: "cli", binary: "psql", cost_weight: 0.1, capabilities: ["relational", "pgvector"] }
+      - { id: "redis", name: "Valkey / Redis Stream", transport: "cli", binary: "redis-cli", cost_weight: 0.1, capabilities: ["kv", "streams"] }
+
+  - slot_id: 10
+    domain: "DevOps, Cloud & Observability"
+    code: "PRX-10"
+    enforcement: "Auto-instruments OTel spans, zero-downtime rollback hooks & cgroup memory watchdogs"
+    adapters:
+      - { id: "systemd", name: "systemd User Cgroups", transport: "cli", binary: "systemctl", cost_weight: 0.0, capabilities: ["64mb-cgroup", "24x7-daemon"] }
+      - { id: "otel", name: "OTel Ring-Buffer Collector", transport: "http_api", binary: "python3", cost_weight: 0.0, capabilities: ["spans", "metrics", "0-alloc-drop"] }
+      - { id: "tailscale", name: "Tailscale Mesh HTTPS", transport: "cli", binary: "tailscale", cost_weight: 0.05, capabilities: ["mtls", "mobile-pairing"] }
+      - { id: "tofu", name: "OpenTofu / Pulumi IaC", transport: "cli", binary: "tofu", cost_weight: 0.15, capabilities: ["iac", "drift-check"] }
+
+  - slot_id: 11
+    domain: "Security, Formal Proofs & Quality"
+    code: "PRX-11"
+    enforcement: "Blocks release on secrets, critical CVEs, unproved Z3 theorems or missing SLSA-3 seal"
+    adapters:
+      - { id: "z3", name: "Z3 SMT Theorem Prover", transport: "cli", binary: "z3", cost_weight: 0.0, capabilities: ["smt-lib2", "deadlock-proof", "conservation"] }
+      - { id: "gitleaks", name: "Gitleaks Secret Scanner", transport: "cli", binary: "gitleaks", cost_weight: 0.02, capabilities: ["zero-secret-gate"] }
+      - { id: "ruff", name: "Ruff AST & Lint Engine", transport: "cli", binary: "ruff", cost_weight: 0.02, capabilities: ["ast-lint", "sub-10ms"] }
+      - { id: "trivy", name: "Trivy / Syft CycloneDX", transport: "cli", binary: "trivy", cost_weight: 0.05, capabilities: ["sbom", "cve-scan"] }
+      - { id: "cosign", name: "Cosign / Rekor SLSA-3", transport: "cli", binary: "cosign", cost_weight: 0.05, capabilities: ["attestation", "transparency-log"] }
+
+  - slot_id: 12
+    domain: "Docs, Design & Visual Modeling"
+    code: "PRX-12"
+    enforcement: "Bidirectional sync: wireframes/mind-maps compile to SpecKit, AST updates C4 maps"
+    adapters:
+      - { id: "excalidraw", name: "Excalidraw Spatial Canvas", transport: "mcp", binary: "node", cost_weight: 0.0, capabilities: ["wireframes", "mind-maps", "speckit-export"] }
+      - { id: "xyflow", name: "XYFlow C4 & ER Engine", transport: "mcp", binary: "node", cost_weight: 0.0, capabilities: ["c4-map", "er-lineage", "dot-grid"] }
+      - { id: "d2", name: "D2 / Mermaid Compiler", transport: "cli", binary: "d2", cost_weight: 0.05, capabilities: ["diagram-as-code", "svg"] }
+      - { id: "typst", name: "Typst / Quarto Publisher", transport: "cli", binary: "typst", cost_weight: 0.05, capabilities: ["pdf-specs", "handbook"] }

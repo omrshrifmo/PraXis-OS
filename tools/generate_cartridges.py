@@ -1,5 +1,6 @@
-import yaml
 from pathlib import Path
+
+import yaml
 
 cartridges_dir = Path("/home/omrshrifmo/PraXis-OS/cartridges")
 cartridges_dir.mkdir(parents=True, exist_ok=True)

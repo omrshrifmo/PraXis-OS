@@ -1,20 +1,20 @@
 # PraXis OS Architectural Walkthrough & Verification Summary
-> **Version:** 3.0.1  
-> **Timestamp:** 2026-11-19 22:55:52 UTC  
+> **Version:** 4.0.0  
+> **Timestamp:** 2026-11-24 22:14:09 UTC  
 
 ## 1. Executive Summary
 PraXis OS is the Autonomous Software Civilization: a fully self-contained, zero-bloat runtime
 executing from natural language intent directly to verified, living production software.
 
 ## 2. Verified Subsystems
-1. **PraXis OS Spine:** 20 SQLite WAL tables, dual-sync persistence, 76 native MCP tools.
-2. **PraXis Mind:** 4-Tier Bifrost router, 12 WebChat platforms, <1ms FTS5 knowledge vault.
-3. **PraXis Forge:** 22 subagent genomes, 11 peer coding engines (including Hermes), parallel worktree manager.
-4. **PraXis Sentinel:** 12-Gate Proof-of-Done, Z3 SMT mathematical theorem proving.
-5. **PraXis Aegis:** 24/7 daemon, 5 lifecycle hooks, RTK token compression, 64MB cgroups.
-6. **PraXis Genesis:** BMAD product discovery, market validator, Stripe/Paymob monetization.
-7. **PraXis Command:** Focus/Pro dual cockpit, native Tauri desktop shell, Android APK, real-time AG-UI SSE stream.
-8. **PraXis Silicon:** Substrate profiler, energy & latency optimizer, RISC-V simulator.
+1. **PraXis OS Spine:** 26 SQLite WAL tables, dual-sync persistence, 76 native MCP tools, 3 MCP Apps resources.
+2. **PraXis Mind:** 4-Tier Bifrost router (`p99 <= 1.4ms`), OR-Tools CP-SAT scheduler, Tarjan SCC repo graph, <1ms FTS5 knowledge vault.
+3. **PraXis Forge:** 22 subagent genomes, Universal 12-Slot Tool Hub, 11 peer coding engines (including Hermes), parallel worktree manager.
+4. **PraXis Sentinel:** 12-Gate Proof-of-Done, CycloneDX 1.5 SBOM, SLSA-3 provenance, Z3 SMT mathematical theorem proving.
+5. **PraXis Aegis:** 24/7 daemon, 5 lifecycle hooks, OTel bounded ring-buffer, RTK token compression, 64MB cgroups.
+6. **PraXis Genesis:** BMAD product discovery, bidirectional visual compiler, Stripe/Paymob monetization.
+7. **PraXis Command:** Onyx Command Cockpit (React 19 + Tauri v2), Mobile Companion PWA/Android APK, real-time `/ws/ag-ui` WebSocket & SSE streams.
+8. **PraXis Silicon:** Hardware Studio MCU pinout solver (`ESP32-S3`, `Zephyr`, `RISC-V`), ISR waveform analyzer, energy/latency optimizer.
 
 ## 3. Human Experience & Cockpit Architecture (`command_cockpit.html`)
 The PraXis Command UI (`src/praxis_command/web_suite/command_cockpit.html`) provides a human-centered control plane:

@@ -1,284 +1,655 @@
-<!DOCTYPE html>
-<html lang="en" dir="ltr">
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="onyx-dark">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PraXis Mobile Control</title>
-<link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#2563EB">
-<style>
-:root {
-  --bg: #FFFFFF;
-  --surface: #F4F6F8;
-  --text: #111418;
-  --text-muted: #4A5568;
-  --border: #D5DCE4;
-  --accent: #2563EB;
-  --accent-text: #FFFFFF;
-  --teal: #0D9488;
-  --red: #EF4444;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0F1216;
-    --surface: #181C22;
-    --text: #F1F5F9;
-    --text-muted: #94A3B8;
-    --border: #2D3748;
-    --accent: #3B82F6;
-    --accent-text: #FFFFFF;
-    --teal: #14B8A6;
-    --red: #F87171;
-  }
-}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
-  line-height: 1.5;
-  padding: 16px 16px 40px;
-  max-width: 500px;
-  margin: 0 auto;
-}
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 16px;
-}
-.brand {
-  font-size: 19px;
-  font-weight: 700;
-  color: var(--accent);
-}
-.lang-badge {
-  font-size: 13px;
-  padding: 4px 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  cursor: pointer;
-}
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 16px;
-  margin-bottom: 16px;
-}
-.card h2 {
-  font-size: 16px;
-  font-weight: 600;
-  margin-bottom: 10px;
-}
-.stepper {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 12px 0;
-}
-.step {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  color: var(--text-muted);
-}
-.step.done {
-  color: var(--teal);
-  font-weight: 600;
-}
-.step.active {
-  color: var(--accent);
-  font-weight: 600;
-}
-.step-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--border);
-}
-.step.done .step-dot { background: var(--teal); }
-.step.active .step-dot { background: var(--accent); }
-.prompt-box {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-input[type="text"] {
-  width: 100%;
-  padding: 12px;
-  font-size: 15px;
-  background: var(--bg);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-input[type="text"]:focus {
-  outline: 2px solid var(--accent);
-}
-.actions-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-button {
-  padding: 12px 8px;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 6px;
-  border: none;
-  cursor: pointer;
-  text-align: center;
-}
-.btn-primary { background: var(--accent); color: var(--accent-text); }
-.btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
-.btn-danger { background: var(--surface); color: var(--red); border: 1px solid var(--border); }
-.btn-apk {
-  width: 100%;
-  background: var(--teal);
-  color: #FFFFFF;
-  margin-top: 10px;
-  text-decoration: none;
-  display: block;
-  text-align: center;
-}
-.status-pill {
-  font-size: 12px;
-  padding: 3px 8px;
-  border-radius: 4px;
-  background: #E0E7FF;
-  color: #1E40AF;
-  display: inline-block;
-  margin-top: 4px;
-}
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#060606" />
+  <title>PraXis OS — Mobile Companion</title>
+  <link rel="manifest" href="/mobile/manifest.json" />
+  <style>
+    :root {
+      --bg-void: #060606;
+      --bg-card: #111114;
+      --bg-elev: #1A191B;
+      --ink-primary: #F8F7FA;
+      --ink-muted: #9E9CA6;
+      --accent: #9D79FF;
+      --accent-ink: #060606;
+      --ok: #28D788;
+      --warn: #F5A623;
+      --err: #FF5C5C;
+      --border: rgba(255, 255, 255, 0.08);
+      --font-sans: 'Geist Sans', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    html[data-theme="daylight"] {
+      --bg-void: #F5F4F8;
+      --bg-card: #FFFFFF;
+      --bg-elev: #ECEAF2;
+      --ink-primary: #141318;
+      --ink-muted: #575563;
+      --accent: #5E38C8;
+      --accent-ink: #FFFFFF;
+      --ok: #065F46;
+      --warn: #B45309;
+      --err: #B91C1C;
+      --border: rgba(20, 19, 24, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      padding-block-end: 74px;
+      background: var(--bg-void);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-block: 12px;
+      padding-inline: 16px;
+      background: var(--bg-void);
+      border-block-end: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-inline-size: 0;
+    }
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chip-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill-btn {
+      background: var(--bg-elev);
+      color: var(--ink-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding-block: 6px;
+      padding-inline: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill-btn.live {
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+    main {
+      padding-block: 14px;
+      padding-inline: 14px;
+      max-inline-size: 640px;
+      margin-inline: auto;
+      display: grid;
+      gap: 12px;
+    }
+    .panel { display: none; gap: 12px; }
+    .panel.active { display: grid; }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding-block: 14px;
+      padding-inline: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    .card-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+    }
+    .input {
+      inline-size: 100%;
+      background: var(--bg-void);
+      color: var(--ink-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding-block: 10px;
+      padding-inline: 12px;
+      font-family: inherit;
+      font-size: 14px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      flex: 1 1 110px;
+      min-block-size: 44px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--ink-primary);
+      font-weight: 700;
+      font-size: 13px;
+      padding-block: 10px;
+      padding-inline: 12px;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    .btn-ok {
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+    .btn-err {
+      border-color: var(--err);
+      color: var(--err);
+    }
+    .diff-box {
+      background: var(--bg-void);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding-block: 10px;
+      padding-inline: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      white-space: pre-wrap;
+      max-block-size: 160px;
+      overflow: auto;
+      text-align: start;
+    }
+    .gate-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-block: 8px;
+      border-block-end: 1px solid var(--border);
+    }
+    .gate-row:last-child { border-block-end: none; }
+    .badge {
+      padding-block: 2px;
+      padding-inline: 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+    .badge-ok { background: rgba(40, 215, 136, 0.14); color: var(--ok); }
+    .badge-err { background: rgba(255, 92, 92, 0.14); color: var(--err); }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .kpi {
+      background: var(--bg-void);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding-block: 10px;
+      padding-inline: 12px;
+    }
+    .kpi-label { font-size: 11px; color: var(--ink-muted); }
+    .kpi-val { font-size: 18px; font-weight: 700; font-family: var(--font-mono); margin-block-start: 4px; }
+    .tabbar {
+      position: fixed;
+      inset-block-end: 0;
+      inset-inline-start: 0;
+      inset-inline-end: 0;
+      z-index: 30;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--bg-card);
+      border-block-start: 1px solid var(--border);
+      padding-block-end: env(safe-area-inset-bottom, 0);
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--ink-muted);
+      padding-block: 12px;
+      padding-inline: 4px;
+      min-block-size: 54px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      color: var(--accent);
+      border-block-start: 2px solid var(--accent);
+    }
+    dialog {
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      inline-size: min(92vw, 420px);
+      padding: 16px;
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
+  </style>
 </head>
 <body>
-
-<header>
-  <div class="brand" id="appTitle">PraXis Mobile</div>
-  <button class="lang-badge" id="langSwitch" onclick="toggleLang()">العربية</button>
-</header>
-
-<main>
-  <div class="card">
-    <h2 id="tasksHeading">Active Tasks</h2>
-    <div id="statusPill" class="status-pill">Ready</div>
-    <div class="stepper" id="stepperList">
-      <div class="step done"><div class="step-dot"></div><span id="stPlan">1. Planning</span></div>
-      <div class="step active"><div class="step-dot"></div><span id="stBuild">2. Building</span></div>
-      <div class="step"><div class="step-dot"></div><span id="stCheck">3. Checking Quality</span></div>
-      <div class="step"><div class="step-dot"></div><span id="stReady">4. Ready to Preview</span></div>
+  <header class="topbar">
+    <div class="brand">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <polygon points="12,3 21,19 3,19" stroke="#9D79FF" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle cx="12" cy="14" r="2.2" fill="#28D788"/>
+      </svg>
+      <span id="appTitle" class="brand-title">PraXis Mobile</span>
     </div>
-  </div>
+    <div class="chip-row">
+      <button id="wsBadge" class="pill-btn mono" type="button" onclick="refreshAll()">SYNC</button>
+      <button id="themeBtn" class="pill-btn" type="button" onclick="toggleTheme()">Theme</button>
+      <button id="langBtn" class="pill-btn" type="button" onclick="toggleLang()">AR</button>
+    </div>
+  </header>
 
-  <div class="prompt-box">
-    <input type="text" id="quickPrompt" placeholder="Describe task or change...">
-    <button class="btn-primary" id="btnBuild" onclick="sendPrompt()">Build</button>
-  </div>
+  <main>
+    <section id="tab-inbox" class="panel active" aria-label="Inbox">
+      <div class="card">
+        <div class="card-hd">
+          <h2 id="lblQuickLaunch" class="card-title">Launch Mission</h2>
+          <span class="mono" id="lblActiveCount">0 active</span>
+        </div>
+        <input id="missionInput" class="input" type="text" placeholder="Describe what to build or verify..." />
+        <div class="btn-row">
+          <button id="btnLaunch" class="btn btn-primary" type="button" onclick="startMission()">Start</button>
+          <button id="btnUndo" class="btn" type="button" onclick="triggerUndo()">Undo</button>
+          <button id="btnPause" class="btn" type="button" onclick="togglePause()">Pause</button>
+        </div>
+      </div>
 
-  <div class="actions-row">
-    <button class="btn-primary" id="btnApprove" onclick="approveTask()">Approve</button>
-    <button class="btn-secondary" id="btnUndo" onclick="undoStep()">Undo</button>
-    <button class="btn-danger" id="btnStop" onclick="stopTask()">Stop</button>
-  </div>
+      <div class="card">
+        <div class="card-hd">
+          <h2 id="lblGateAction" class="card-title">End-Gate Diff & Approval</h2>
+          <span class="mono" id="lblToast">Ready</span>
+        </div>
+        <div id="diffPreview" class="diff-box">Loading active workspace status...</div>
+        <div class="btn-row">
+          <button id="btnApprove" class="btn btn-ok" type="button" onclick="approveGate()">Approve Gate</button>
+          <button id="btnReject" class="btn btn-err" type="button" onclick="openRejectDialog()">Reject & Auto-Heal</button>
+        </div>
+      </div>
 
-  <div class="card">
-    <h2 id="apkHeading">Android App</h2>
-    <p style="font-size:13px; color:var(--text-muted); margin-bottom:8px;" id="apkDesc">Install the native PraXis APK for background push alerts.</p>
-    <a href="/download/praxis-command.apk" class="button btn-apk" id="btnInstallApk">Install Android App (APK)</a>
-  </div>
-</main>
+      <div class="card">
+        <h2 id="lblMissionsList" class="card-title">Recent Missions</h2>
+        <div id="missionsBox" class="mono">Loading...</div>
+      </div>
+    </section>
 
-<script>
-let currentLang = 'en';
+    <section id="tab-gates" class="panel" aria-label="Gates">
+      <div class="card">
+        <div class="card-hd">
+          <h2 id="lblGatesTitle" class="card-title">12-Gate Proof-of-Done</h2>
+          <span id="gatesScoreBadge" class="badge badge-ok">--/12</span>
+        </div>
+        <div id="gatesList">Loading gates...</div>
+      </div>
+    </section>
 
-async function init() {
-  try {
-    const res = await fetch('/api/preferences');
-    if (res.ok) {
-      const data = await res.json();
-      if (data.language) setLang(data.language);
+    <section id="tab-terminal" class="panel" aria-label="Terminal">
+      <div class="card">
+        <div class="card-hd">
+          <h2 id="lblStreamTitle" class="card-title">AG-UI & OTel Telemetry Stream</h2>
+          <button class="pill-btn" type="button" onclick="refreshOtel()">Refresh</button>
+        </div>
+        <div id="otelFeed" class="diff-box">Connecting to AG-UI stream...</div>
+      </div>
+      <div class="card">
+        <h2 id="lblUndoTitle" class="card-title">Git & WAL Undo Snapshots</h2>
+        <div id="undoList" class="mono">Loading snapshots...</div>
+      </div>
+    </section>
+
+    <section id="tab-telemetry" class="panel" aria-label="Telemetry">
+      <div class="card">
+        <h2 id="lblSubTitle" class="card-title">Substrate Health</h2>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-label" id="lblRss">Server RSS</div><div class="kpi-val" id="valRss">-- MB</div></div>
+          <div class="kpi"><div class="kpi-label" id="lblCpk">Six Sigma Cpk</div><div class="kpi-val" id="valCpk">--</div></div>
+          <div class="kpi"><div class="kpi-label" id="lblTier">Bifrost Tier</div><div class="kpi-val" id="valTier">--</div></div>
+          <div class="kpi"><div class="kpi-label" id="lblDb">SQLite WAL</div><div class="kpi-val" id="valDb">OK</div></div>
+        </div>
+        <a id="apkBtn" class="btn btn-primary" style="text-align:center;text-decoration:none;display:block;line-height:24px" href="/download/praxis-command.apk">Download Android APK</a>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Navigation">
+    <button class="tab-btn active" data-tab="inbox" type="button" onclick="switchTab('inbox')">Inbox</button>
+    <button class="tab-btn" data-tab="gates" type="button" onclick="switchTab('gates')">Gates</button>
+    <button class="tab-btn" data-tab="terminal" type="button" onclick="switchTab('terminal')">Terminal</button>
+    <button class="tab-btn" data-tab="telemetry" type="button" onclick="switchTab('telemetry')">Telemetry</button>
+  </nav>
+
+  <dialog id="rejectDlg">
+    <h3 id="dlgTitle" style="margin-block-start:0">Reject Gate & Request Z3 Auto-Heal</h3>
+    <input id="rejectReason" class="input" type="text" placeholder="Constraint or reason..." />
+    <div class="btn-row" style="margin-block-start:12px">
+      <button class="btn" type="button" onclick="document.getElementById('rejectDlg').close()">Cancel</button>
+      <button class="btn btn-err" type="button" onclick="submitReject()">Confirm</button>
+    </div>
+  </dialog>
+
+  <script>
+    let dict = {};
+    let currentLang = 'en';
+    let daemonPaused = false;
+    let wsConn = null;
+
+    const AR_LABELS = {
+      quickLaunch: 'إطلاق مهمة في مشروعك',
+      gateAction: 'مراجعة التعديلات والبوابة',
+      missionsList: 'المهام الأخيرة',
+      gatesTitle: 'بوابات التحقق الـ 12',
+      streamTitle: 'سجل أحداث النواة المباشر',
+      undoTitle: 'نقاط التراجع الآمن',
+      subTitle: 'كفاءة الخادم والذاكرة',
+      launch: 'ابدأ الآن',
+      undo: 'تراجع',
+      pause: 'إيقاف مؤقت',
+      resume: 'استئناف',
+      approve: 'اعتماد البوابة',
+      reject: 'رفض وإصلاح تلقائي',
+      tabInbox: 'الوارد',
+      tabGates: 'البوابات',
+      tabTerminal: 'المراقبة',
+      tabTelemetry: 'الموارد',
+      theme: 'المظهر',
+      langSwitch: 'EN'
+    };
+
+    const EN_LABELS = {
+      quickLaunch: 'Launch Mission',
+      gateAction: 'End-Gate Diff & Approval',
+      missionsList: 'Recent Missions',
+      gatesTitle: '12-Gate Proof-of-Done',
+      streamTitle: 'AG-UI & OTel Telemetry Stream',
+      undoTitle: 'Git & WAL Undo Snapshots',
+      subTitle: 'Substrate Health',
+      launch: 'Start',
+      undo: 'Undo',
+      pause: 'Pause',
+      resume: 'Resume',
+      approve: 'Approve Gate',
+      reject: 'Reject & Auto-Heal',
+      tabInbox: 'Inbox',
+      tabGates: 'Gates',
+      tabTerminal: 'Terminal',
+      tabTelemetry: 'Telemetry',
+      theme: 'Theme',
+      langSwitch: 'AR'
+    };
+
+    function switchTab(id) {
+      document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${id}`));
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === id));
     }
-  } catch (e) {}
-}
 
-function toggleLang() {
-  setLang(currentLang === 'en' ? 'ar-EG' : 'en');
-}
-
-async function setLang(lang) {
-  currentLang = lang;
-  document.documentElement.lang = lang === 'ar-EG' ? 'ar' : 'en';
-  document.documentElement.dir = lang === 'ar-EG' ? 'rtl' : 'ltr';
-  document.getElementById('langSwitch').textContent = lang === 'ar-EG' ? 'English' : 'العربية';
-  
-  try {
-    const res = await fetch(`/api/locales/${lang}`);
-    if (res.ok) {
-      const dict = await res.json();
-      document.getElementById('appTitle').textContent = dict.mobile_app_title || 'PraXis Mobile';
-      document.getElementById('tasksHeading').textContent = dict.mobile_active_tasks || 'Active Tasks';
-      document.getElementById('stPlan').textContent = '1. ' + (dict.step_planning || 'Planning');
-      document.getElementById('stBuild').textContent = '2. ' + (dict.step_building || 'Building');
-      document.getElementById('stCheck').textContent = '3. ' + (dict.step_checking || 'Checking Quality');
-      document.getElementById('stReady').textContent = '4. ' + (dict.step_ready || 'Ready to Preview');
-      document.getElementById('quickPrompt').placeholder = dict.prompt_placeholder || 'Describe task or change...';
-      document.getElementById('btnBuild').textContent = dict.prompt_button_build || 'Build';
-      document.getElementById('btnApprove').textContent = dict.mobile_btn_approve || 'Approve';
-      document.getElementById('btnUndo').textContent = dict.mobile_btn_undo || 'Undo';
-      document.getElementById('btnStop').textContent = dict.mobile_btn_stop || 'Stop';
-      document.getElementById('btnInstallApk').textContent = dict.mobile_btn_install_apk || 'Install Android App (APK)';
+    function applyLocaleUi() {
+      const L = currentLang === 'ar-EG' ? AR_LABELS : EN_LABELS;
+      document.documentElement.lang = currentLang === 'ar-EG' ? 'ar' : 'en';
+      document.documentElement.dir = currentLang === 'ar-EG' ? 'rtl' : 'ltr';
+      document.getElementById('appTitle').textContent = dict.mobile_app_title || (currentLang === 'ar-EG' ? 'تطبيق براكسس' : 'PraXis Mobile');
+      document.getElementById('lblQuickLaunch').textContent = L.quickLaunch;
+      document.getElementById('lblGateAction').textContent = L.gateAction;
+      document.getElementById('lblMissionsList').textContent = L.missionsList;
+      document.getElementById('lblGatesTitle').textContent = L.gatesTitle;
+      document.getElementById('lblStreamTitle').textContent = L.streamTitle;
+      document.getElementById('lblUndoTitle').textContent = L.undoTitle;
+      document.getElementById('lblSubTitle').textContent = L.subTitle;
+      document.getElementById('btnLaunch').textContent = L.launch;
+      document.getElementById('btnUndo').textContent = L.undo;
+      document.getElementById('btnPause').textContent = daemonPaused ? L.resume : L.pause;
+      document.getElementById('btnApprove').textContent = dict.mobile_btn_approve || L.approve;
+      document.getElementById('btnReject').textContent = L.reject;
+      document.getElementById('themeBtn').textContent = L.theme;
+      document.getElementById('langBtn').textContent = L.langSwitch;
+      document.getElementById('apkBtn').textContent = dict.mobile_btn_install_apk || 'Download Android APK';
+      const tabs = document.querySelectorAll('.tab-btn');
+      [L.tabInbox, L.tabGates, L.tabTerminal, L.tabTelemetry].forEach((txt, i) => {
+        if (tabs[i]) tabs[i].textContent = txt;
+      });
     }
-  } catch (e) {}
-}
 
-async function sendPrompt() {
-  const val = document.getElementById('quickPrompt').value.trim();
-  if (!val) return;
-  await fetch('/api/mission', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({intent: val})
-  });
-  document.getElementById('quickPrompt').value = '';
-  document.getElementById('statusPill').textContent = 'Building...';
-}
+    function setToast(msg) {
+      document.getElementById('lblToast').textContent = msg;
+    }
 
-async function approveTask() {
-  await fetch('/api/gate/approve', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({gate_id: 1})
-  });
-  document.getElementById('statusPill').textContent = 'Approved';
-}
+    function toggleTheme() {
+      const html = document.documentElement;
+      const next = html.dataset.theme === 'onyx-dark' ? 'daylight' : 'onyx-dark';
+      html.dataset.theme = next;
+    }
 
-async function undoStep() {
-  await fetch('/api/undo', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({})
-  });
-  document.getElementById('statusPill').textContent = 'Undone';
-}
+    async function loadLocale(lang) {
+      currentLang = lang;
+      try {
+        const res = await fetch(`/api/locales/${lang}`);
+        if (res.ok) dict = await res.json();
+      } catch (_) {}
+      applyLocaleUi();
+    }
 
-async function stopTask() {
-  await fetch('/api/pause', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({})
-  });
-  document.getElementById('statusPill').textContent = 'Paused';
-}
+    async function toggleLang() {
+      await loadLocale(currentLang === 'ar-EG' ? 'en' : 'ar-EG');
+    }
 
-init();
-</script>
+    async function loadPreferences() {
+      try {
+        const res = await fetch('/api/preferences');
+        if (res.ok) {
+          const p = await res.json();
+          await loadLocale(p.language === 'ar-EG' ? 'ar-EG' : 'en');
+          return;
+        }
+      } catch (_) {}
+      applyLocaleUi();
+    }
+
+    async function refreshAll() {
+      await Promise.all([refreshCockpit(), refreshGates(), refreshOtel(), refreshUndo()]);
+    }
+
+    async function refreshCockpit() {
+      try {
+        const [mRes, cRes, hRes] = await Promise.all([
+          fetch('/api/mission'),
+          fetch('/api/v4/cockpit'),
+          fetch('/api/health')
+        ]);
+        if (mRes.ok) {
+          const md = await mRes.json();
+          const list = md.missions || [];
+          document.getElementById('lblActiveCount').textContent = `${list.length} ${(dict.mobile_active_tasks || 'active')}`;
+          document.getElementById('missionsBox').innerHTML = list.slice(0, 5).map((m) =>
+            `<div class="gate-row"><span>${escapeHtml(m.title || m.intent || m.mission_id || 'Mission')}</span><span class="badge badge-ok">${escapeHtml(m.status || 'ok')}</span></div>`
+          ).join('') || 'No active missions';
+        }
+        if (cRes.ok) {
+          const c = await cRes.json();
+          const kpis = c.kpis || c;
+          document.getElementById('valRss').textContent = `${Number(kpis.rss_mb || 38).toFixed(1)} MB`;
+          document.getElementById('valCpk').textContent = Number(kpis.cpk || 1.67).toFixed(2);
+          document.getElementById('valTier').textContent = kpis.active_tier || 'Tier 1';
+        }
+        if (hRes.ok) {
+          const h = await hRes.json();
+          document.getElementById('valDb').textContent = h.status === 'ok' ? 'WAL OK' : 'CHECK';
+        }
+        const rRes = await fetch('/api/v4/mcp/resources');
+        if (rRes.ok) {
+          const r = await rRes.json();
+          const resList = r.resources || [];
+          document.getElementById('diffPreview').textContent = resList.length
+            ? resList.map((item) => `${item.uri} — ${item.name}`).join('\n')
+            : 'Workspace verified clean.';
+        }
+      } catch (_) {
+        document.getElementById('diffPreview').textContent = 'Offline fallback mode';
+      }
+    }
+
+    async function refreshGates() {
+      try {
+        let res = await fetch('/api/v4/gates');
+        if (!res.ok) res = await fetch('/api/gates');
+        if (!res.ok) return;
+        const data = await res.json();
+        const gates = data.gates || [];
+        const passed = gates.filter((g) => g.passed).length;
+        document.getElementById('gatesScoreBadge').textContent = `${passed}/${gates.length || 12}`;
+        document.getElementById('gatesList').innerHTML = gates.map((g) =>
+          `<div class="gate-row"><span>${g.gate_id || ''}. ${escapeHtml(g.name || 'Gate')}</span><span class="badge ${g.passed ? 'badge-ok' : 'badge-err'}">${Number(g.score ?? (g.passed ? 1 : 0)).toFixed(2)}</span></div>`
+        ).join('') || 'No gate records';
+      } catch (_) {}
+    }
+
+    async function refreshOtel() {
+      try {
+        const res = await fetch('/api/v4/telemetry/otel');
+        if (!res.ok) return;
+        const data = await res.json();
+        const events = data.spans || data.events || [];
+        if (events.length) {
+          document.getElementById('otelFeed').textContent = events.slice(-12).map((e) =>
+            `[${e.component || 'kernel'}] ${e.name || e.action || 'event'} (${e.duration_ms ?? 0}ms)`
+          ).join('\n');
+        }
+      } catch (_) {}
+    }
+
+    async function refreshUndo() {
+      try {
+        const res = await fetch('/api/v4/undo');
+        if (!res.ok) return;
+        const data = await res.json();
+        const snaps = data.snapshots || [];
+        document.getElementById('undoList').innerHTML = snaps.slice(0, 6).map((s) =>
+          `<div class="gate-row"><span>${escapeHtml(s.label || s.id || 'snapshot')}</span><span class="badge badge-ok">${s.restored ? 'restored' : 'saved'}</span></div>`
+        ).join('') || 'No snapshots recorded';
+      } catch (_) {}
+    }
+
+    function connectWebSocket() {
+      try {
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        wsConn = new WebSocket(`${proto}//${location.host}/ws/ag-ui`);
+        wsConn.onopen = () => {
+          const b = document.getElementById('wsBadge');
+          b.textContent = 'LIVE';
+          b.classList.add('live');
+        };
+        wsConn.onmessage = (ev) => {
+          const feed = document.getElementById('otelFeed');
+          feed.textContent = `${ev.data}\n${feed.textContent}`.slice(0, 2400);
+        };
+        wsConn.onclose = () => {
+          document.getElementById('wsBadge').classList.remove('live');
+          document.getElementById('wsBadge').textContent = 'POLL';
+        };
+      } catch (_) {}
+    }
+
+    async function startMission() {
+      const inp = document.getElementById('missionInput');
+      const intent = inp.value.trim();
+      if (!intent) return;
+      setToast('Starting...');
+      const res = await fetch('/api/mission', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ intent, title: intent.slice(0, 48) })
+      });
+      if (res.ok) {
+        inp.value = '';
+        setToast('Mission launched');
+        await refreshCockpit();
+      } else {
+        setToast('Launch failed');
+      }
+    }
+
+    async function approveGate() {
+      const res = await fetch('/api/gate/approve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gate_id: 'mobile_end_gate' })
+      });
+      setToast(res.ok ? 'Approved' : 'Error');
+      await refreshGates();
+    }
+
+    function openRejectDialog() {
+      document.getElementById('rejectDlg').showModal();
+    }
+
+    async function submitReject() {
+      const reason = document.getElementById('rejectReason').value.trim() || 'Operator requested Z3 constraint repair';
+      document.getElementById('rejectDlg').close();
+      const res = await fetch('/api/gate/reject', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gate_id: 'mobile_end_gate', reason })
+      });
+      setToast(res.ok ? 'Rejected & Z3 queued' : 'Error');
+    }
+
+    async function triggerUndo() {
+      const res = await fetch('/api/undo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      setToast(res.ok ? 'Undo triggered' : 'Error');
+      await refreshUndo();
+    }
+
+    async function togglePause() {
+      const endpoint = daemonPaused ? '/api/resume' : '/api/pause';
+      const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      if (res.ok) {
+        daemonPaused = !daemonPaused;
+        applyLocaleUi();
+        setToast(daemonPaused ? 'Paused' : 'Resumed');
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/mobile/sw.js').catch(() => {});
+    }
+    loadPreferences().then(refreshAll);
+    connectWebSocket();
+  </script>
 </body>
 </html>

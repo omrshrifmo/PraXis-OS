@@ -1,5 +1,5 @@
 mission: PraXis OS Civilization
-version: "3.0.1"
+version: "4.0.0"
 tagline: "Intelligence, made real."
 core_promise: "From intent to living software."
 category: "The Autonomous Software Civilization"
@@ -13,7 +13,7 @@ modules:
   - id: praxis_os
     name: "PraXis OS"
     tagline: "The Autonomous Kernel"
-    description: "Core kernel: 76 MCP tools, 16-table SQLite WAL, CLI, stdio JSON-RPC 2.0 server."
+    description: "Core kernel: 76 MCP tools, 26-table SQLite WAL, CLI, stdio JSON-RPC 2.0 server, AG-UI WebSocket."
     path: src/praxis_os/
     color: "#00F0FF"
 

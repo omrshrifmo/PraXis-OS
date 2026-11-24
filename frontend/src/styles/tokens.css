@@ -1,0 +1,161 @@
+@import '@fontsource/archivo-narrow/600.css';
+@import '@fontsource/geist-sans/400.css';
+@import '@fontsource/geist-sans/500.css';
+@import '@fontsource/geist-mono/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/600.css';
+@import '@fontsource/cairo/400.css';
+@import '@fontsource/cairo/600.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+[data-theme='onyx-dark'] {
+  --canvas: #060606;
+  --surface-1: #141315;
+  --surface-2: #1a191b;
+  --surface-3: #212023;
+  --surface-elevated: #2b292c;
+  --border-subtle: #2a292d;
+  --border-strong: #3d3b42;
+  --ink-primary: #f8f7fa;
+  --ink-secondary: #aeadb1;
+  --ink-muted: #9e9ca6;
+  --primary: #9d79ff;
+  --primary-hover: #b296ff;
+  --on-primary: #120b24;
+  --primary-soft: #2c2249;
+  --secondary: #f356da;
+  --on-secondary: #2b0024;
+  --tertiary: #bdc45b;
+  --on-tertiary: #1d2000;
+  --success: #61df84;
+  --success-bg: rgba(97, 223, 132, 0.12);
+  --warning: #ffc047;
+  --warning-bg: rgba(255, 192, 71, 0.12);
+  --danger: #ff676f;
+  --danger-bg: rgba(255, 103, 111, 0.12);
+  --info: #60a5fa;
+  --info-bg: rgba(96, 165, 250, 0.12);
+}
+
+[data-theme='slate-obsidian'] {
+  --canvas: #0b111b;
+  --surface-1: #111827;
+  --surface-2: #182234;
+  --surface-3: #1f2c42;
+  --surface-elevated: #283852;
+  --border-subtle: #263449;
+  --border-strong: #3b4e6b;
+  --ink-primary: #f1f5f9;
+  --ink-secondary: #cbd5e1;
+  --ink-muted: #94a3b8;
+  --primary: #818cf8;
+  --primary-hover: #a5b4fc;
+  --on-primary: #0f172a;
+  --primary-soft: #1e2749;
+  --secondary: #f472b6;
+  --on-secondary: #310b1f;
+  --tertiary: #a3e635;
+  --on-tertiary: #1a2e05;
+  --success: #34d399;
+  --success-bg: rgba(52, 211, 153, 0.12);
+  --warning: #fbbf24;
+  --warning-bg: rgba(251, 191, 36, 0.12);
+  --danger: #fb7185;
+  --danger-bg: rgba(251, 113, 133, 0.12);
+  --info: #38bdf8;
+  --info-bg: rgba(56, 189, 248, 0.12);
+}
+
+[data-theme='hc-terminal'] {
+  --canvas: #000000;
+  --surface-1: #0a0a0a;
+  --surface-2: #121212;
+  --surface-3: #1c1c1c;
+  --surface-elevated: #262626;
+  --border-subtle: #52525b;
+  --border-strong: #a1a1aa;
+  --ink-primary: #ffffff;
+  --ink-secondary: #e4e4e7;
+  --ink-muted: #d4d4d8;
+  --primary: #e2ea7c;
+  --primary-hover: #f4fa9c;
+  --on-primary: #000000;
+  --primary-soft: #2b2d0f;
+  --secondary: #ff7ae5;
+  --on-secondary: #000000;
+  --tertiary: #7dd3fc;
+  --on-tertiary: #000000;
+  --success: #4ade80;
+  --success-bg: rgba(74, 222, 128, 0.18);
+  --warning: #facc15;
+  --warning-bg: rgba(250, 204, 21, 0.18);
+  --danger: #ff5c6c;
+  --danger-bg: rgba(255, 92, 108, 0.18);
+  --info: #60a5fa;
+  --info-bg: rgba(96, 165, 250, 0.18);
+}
+
+[data-theme='daylight-light'] {
+  --canvas: #f8fafc;
+  --surface-1: #ffffff;
+  --surface-2: #f1f5f9;
+  --surface-3: #e2e8f0;
+  --surface-elevated: #ffffff;
+  --border-subtle: #cbd5e1;
+  --border-strong: #94a3b8;
+  --ink-primary: #0f172a;
+  --ink-secondary: #334155;
+  --ink-muted: #475569;
+  --primary: #4338ca;
+  --primary-hover: #3730a3;
+  --on-primary: #ffffff;
+  --primary-soft: #eef2ff;
+  --secondary: #c026d3;
+  --on-secondary: #ffffff;
+  --tertiary: #4d7c0f;
+  --on-tertiary: #ffffff;
+  --success: #065f46;
+  --success-bg: rgba(6, 95, 70, 0.10);
+  --warning: #92400e;
+  --warning-bg: rgba(146, 64, 14, 0.10);
+  --danger: #9f1239;
+  --danger-bg: rgba(159, 18, 57, 0.10);
+  --info: #1e40af;
+  --info-bg: rgba(30, 64, 175, 0.10);
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--canvas);
+    color: var(--ink-primary);
+    font-family: 'Geist', 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
+  }
+
+  [dir='rtl'] body,
+  [dir='rtl'] {
+    font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Geist', sans-serif;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.praxis-dot-grid {
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.font-display-header {
+  font-family: 'Archivo Narrow', 'IBM Plex Sans Arabic', sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}

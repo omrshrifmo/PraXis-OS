@@ -24,7 +24,7 @@ from rich.console import Console
 from rich.table import Table
 
 console = Console()
-VERSION = "3.0.1"
+VERSION = "4.0.0"
 
 STAGES = [
     ("doctor", "System health & environment diagnostic check"),
@@ -56,6 +56,11 @@ def _generate_backup_manifest(root: Path, write_files: bool = True) -> dict[str,
         "src/praxis_command/mobile/**/*.html",
         "src/praxis_command/locales/*.json",
         "src/praxis_command/desktop/**/*",
+        "frontend/src/**/*",
+        "frontend/*.json",
+        "src-tauri/Cargo.toml",
+        "src-tauri/tauri.conf.json",
+        "src-tauri/src/*.rs",
         "*.md",
         "*.yaml",
         "pyproject.toml",
@@ -346,7 +351,9 @@ def _generate_grand_audit(root: Path, all_gates: list[Any], z3_res: dict) -> dic
             "subagent_genomes": 22,
             "mcp_tools": 76,
             "domain_cartridges": 16,
-            "sqlite_wal_tables": 20,
+            "sqlite_wal_tables": 26,
+            "capability_slots": 12,
+            "peer_engines": 11,
         },
     }
 
@@ -357,12 +364,12 @@ def _generate_release_notes() -> str:
 > **Tag:** `v{VERSION}`  
 
 ### Highlights
-- **Dynamic Master Engineering Handbook:** `MASTER_HANDBOOK.md` programmatically introspects all 76 MCP tools, 20 SQLite WAL tables, 22 subagent genomes, 10 peer coding engines, 12 Sentinel gates, and 16 domain cartridges.
-- **Full Telemetry Logging:** Every native MCP tool, Sentinel gate evaluation, and ship stage logs real-time latency and RSS memory to `telemetry_events` in dual-sync SQLite WAL databases.
+- **Onyx Command Cockpit & Spatial Frontend (`frontend/`, `src-tauri/`):** React 19 + TypeScript + Tauri v2 desktop & web shell with 4 accessible themes, strict `en` / `ar-EG` i18n, and Playwright/axe-core WCAG 2.1 AA verification.
+- **Universal 12-Slot Hub & 11 Peer Engines:** `config/capability_slots.yaml` + `PEER_ENGINES` (including Hermes) integrated with `<5ms` host probes and Auto/Pin SQLite WAL state.
+- **Dynamic Master Engineering Handbook:** `MASTER_HANDBOOK.md` programmatically introspects all 76 MCP tools, 26 SQLite WAL tables, 22 subagent genomes, 11 peer coding engines, 12 Sentinel gates, and 16 domain cartridges.
+- **CycloneDX 1.5 SBOM & SLSA-3 Provenance:** Gate 8 & Gate 9 generate multi-ecosystem CycloneDX 1.5 SBOMs (`config/sbom.cdx.json`) and in-toto SLSA-3 provenance attestations (`config/slsa_provenance.json`).
 - **64+ File SHA-256 Ecosystem Manifest:** Atomic SHA-256 backup manifest generated across all core repository files (`manifest.sha256.json`).
-- **16 Canonical Domain Cartridges:** Validated UTF-8 Egyptian Arabic (`شغلك`, `مشروعك`, `شركتك`) with strict `بيزنسك` blocking across all domain cartridges.
 - **16-Stage Autonomous Ship Pipeline:** `praxis ship` command executes end-to-end verification and produces all certified release deliverables.
-- **Fish Shell Completions:** Complete tab completions installed in `~/.config/fish/completions/praxis.fish`.
 """
 
 
@@ -387,14 +394,14 @@ PraXis OS is the Autonomous Software Civilization: a fully self-contained, zero-
 executing from natural language intent directly to verified, living production software.
 
 ## 2. Verified Subsystems
-1. **PraXis OS Spine:** 20 SQLite WAL tables, dual-sync persistence, 76 native MCP tools.
-2. **PraXis Mind:** 4-Tier Bifrost router, 12 WebChat platforms, <1ms FTS5 knowledge vault.
-3. **PraXis Forge:** 22 subagent genomes, 11 peer coding engines (including Hermes), parallel worktree manager.
-4. **PraXis Sentinel:** 12-Gate Proof-of-Done, Z3 SMT mathematical theorem proving.
-5. **PraXis Aegis:** 24/7 daemon, 5 lifecycle hooks, RTK token compression, 64MB cgroups.
-6. **PraXis Genesis:** BMAD product discovery, market validator, Stripe/Paymob monetization.
-7. **PraXis Command:** Focus/Pro dual cockpit, native Tauri desktop shell, Android APK, real-time AG-UI SSE stream.
-8. **PraXis Silicon:** Substrate profiler, energy & latency optimizer, RISC-V simulator.
+1. **PraXis OS Spine:** 26 SQLite WAL tables, dual-sync persistence, 76 native MCP tools, 3 MCP Apps resources.
+2. **PraXis Mind:** 4-Tier Bifrost router (`p99 <= 1.4ms`), OR-Tools CP-SAT scheduler, Tarjan SCC repo graph, <1ms FTS5 knowledge vault.
+3. **PraXis Forge:** 22 subagent genomes, Universal 12-Slot Tool Hub, 11 peer coding engines (including Hermes), parallel worktree manager.
+4. **PraXis Sentinel:** 12-Gate Proof-of-Done, CycloneDX 1.5 SBOM, SLSA-3 provenance, Z3 SMT mathematical theorem proving.
+5. **PraXis Aegis:** 24/7 daemon, 5 lifecycle hooks, OTel bounded ring-buffer, RTK token compression, 64MB cgroups.
+6. **PraXis Genesis:** BMAD product discovery, bidirectional visual compiler, Stripe/Paymob monetization.
+7. **PraXis Command:** Onyx Command Cockpit (React 19 + Tauri v2), Mobile Companion PWA/Android APK, real-time `/ws/ag-ui` WebSocket & SSE streams.
+8. **PraXis Silicon:** Hardware Studio MCU pinout solver (`ESP32-S3`, `Zephyr`, `RISC-V`), ISR waveform analyzer, energy/latency optimizer.
 
 ## 3. Human Experience & Cockpit Architecture (`command_cockpit.html`)
 The PraXis Command UI (`src/praxis_command/web_suite/command_cockpit.html`) provides a human-centered control plane:

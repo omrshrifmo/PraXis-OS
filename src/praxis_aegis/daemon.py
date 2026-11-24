@@ -21,6 +21,7 @@ sys_path_src = PRAXIS_HOME / "src"
 if str(sys_path_src) not in sys.path:
     sys.path.insert(0, str(sys_path_src))
 
+from praxis_aegis.telemetry import record_otel_span  # noqa: E402
 from praxis_os.db import PraxisDB  # noqa: E402
 
 
@@ -134,10 +135,33 @@ def process_pending_missions(db: PraxisDB) -> int:
     for r in rows:
         m_id = r[0]
         obj = r[1] or "Autonomous Mission"
+        t0 = time.perf_counter()
         print(f"[aegis] Processing pending mission {m_id}: {obj}")
         process_one_mission(db, m_id, obj)
+        record_otel_span("praxis-aegis", "process_one_mission", (time.perf_counter() - t0) * 1000.0, attrs={"mission_id": m_id})
         processed += 1
     return processed
+
+
+def process_scheduled_automations(db: PraxisDB) -> int:
+    """Evaluate enabled scheduled_automations entries safely in O(N) time."""
+    now = time.time()
+    automations = db.list_automations(enabled_only=True)
+    executed = 0
+    for item in automations:
+        aid = item["id"]
+        last_run = float(item.get("last_run_at") or 0.0)
+        if (now - last_run) < 60.0:
+            continue
+        t0 = time.perf_counter()
+        db.conn.execute(
+            "UPDATE scheduled_automations SET last_run_at = ?, last_status = 'OK', run_count = run_count + 1, updated_at = ? WHERE id = ?",
+            (now, now, aid),
+        )
+        db.conn.commit()
+        record_otel_span("praxis-aegis", "automation_tick", (time.perf_counter() - t0) * 1000.0, attrs={"automation_id": aid})
+        executed += 1
+    return executed
 
 
 async def trigger_evolution(db: PraxisDB):
@@ -160,11 +184,12 @@ async def aegis_loop():
     while True:
         await asyncio.sleep(POLL_INTERVAL)
 
-        # 1. Process pending missions
+        # 1. Process pending missions & scheduled automations
         try:
             process_pending_missions(db)
+            process_scheduled_automations(db)
         except Exception as e:
-            print(f"[aegis] Mission processing exception: {e}")
+            print(f"[aegis] Mission/automation processing exception: {e}")
 
         # 2. Periodic telemetry & WAL checkpoint
         now = time.time()

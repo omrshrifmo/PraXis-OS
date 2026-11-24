@@ -483,7 +483,7 @@ class TestSubstrateAndServerInvariants:
             assert response.status == 200
             data = json.loads(response.read().decode())
             assert data.get("status") == "ok"
-            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0", "1.4.0", "2.0.0", "2.1.0", "2.2.0", "2.3.0", "3.0.0", "3.0.1")
+            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0", "1.4.0", "2.0.0", "2.1.0", "2.2.0", "2.3.0", "3.0.0", "3.0.1", "4.0.0")
 
     def test_https_endpoint_health(self):
         ctx = ssl.create_default_context()
@@ -907,7 +907,7 @@ class TestZeroClampAdversarial:
         assert 'usesCleartextTraffic="true"' in manifest_xml
 
         build_gradle = (PRAXIS_ROOT / "src/praxis_command/mobile/android/app/build.gradle").read_text(encoding="utf-8")
-        assert 'versionName "3.0.1"' in build_gradle
+        assert 'versionName "4.0.0"' in build_gradle
 
 
 

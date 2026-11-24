@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 
-def generate_handbook(root: Path, version: str = "3.0.1") -> str:
+def generate_handbook(root: Path, version: str = "4.0.0") -> str:
     """Generate the comprehensive 425+ line (>= 50 KB) Master Operations Handbook."""
     lines: list[str] = []
 

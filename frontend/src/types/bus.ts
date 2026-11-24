@@ -75,8 +75,10 @@ class AGUIEventBus {
       return;
     }
     try {
-      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const host = window.location.host || '127.0.0.1:8420';
+      const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+      const isTauri = !isHttp || window.location.hostname.endsWith('tauri.localhost');
+      const proto = window.location.protocol === 'https:' && !isTauri ? 'wss:' : 'ws:';
+      const host = isTauri ? '127.0.0.1:8420' : window.location.host || '127.0.0.1:8420';
       const sock = new WebSocket(`${proto}//${host}/ws/ag-ui`);
       sock.onmessage = (evt: MessageEvent<string>) => {
         try {

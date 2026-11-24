@@ -6,7 +6,7 @@ import sys
 import time
 import urllib.request
 
-URL = "http://127.0.0.1:8420/web/command_cockpit.html"
+URL = "http://127.0.0.1:8420/"
 
 def check_server() -> bool:
     try:

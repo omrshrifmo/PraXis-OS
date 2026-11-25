@@ -20,7 +20,7 @@ export function SettingsView() {
   const [hwSummary, setHwSummary] = useState<string>('');
   const [backups, setBackups] = useState<{ name: string; size_kb: number; created_at: number }[]>([]);
   const [backupMsg, setBackupMsg] = useState('');
-  const [updateMsg, setUpdateMsg] = useState('v5.1.0 (Current)');
+  const [updateMsg, setUpdateMsg] = useState('Checking current version...');
 
   async function loadBackups() {
     try {
@@ -49,6 +49,12 @@ export function SettingsView() {
         if (p?.hardware) setHwSummary(`${p.hardware.cpu_cores ?? 2} cores · ${p.hardware.ram_total_gb ?? 8} GB RAM`);
       })
       .catch(() => {});
+    void fetch('/api/health')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((h: { version?: string } | null) => {
+        setUpdateMsg(h?.version ? `v${h.version} (Current)` : 'Unknown version');
+      })
+      .catch(() => setUpdateMsg('Offline'));
   }, []);
 
   async function selectProfile(profileId: string) {
@@ -80,15 +86,24 @@ export function SettingsView() {
   async function checkForUpdates() {
     setUpdateMsg('Checking GitHub Releases...');
     try {
-      const resp = await fetch('https://api.github.com/repos/omrshrifmo/PraXis-OS/releases/latest');
-      if (resp.ok) {
-        const d = (await resp.json()) as { tag_name?: string };
-        setUpdateMsg(d.tag_name ? `Latest Release: ${d.tag_name}` : 'Up to date (v5.1.0)');
+      const [healthResp, ghResp] = await Promise.all([
+        fetch('/api/health'),
+        fetch('https://api.github.com/repos/omrshrifmo/PraXis-OS/releases/latest'),
+      ]);
+      const local = healthResp.ok ? ((await healthResp.json()) as { version?: string }).version : null;
+      const localTag = local ? `v${local}` : 'unknown';
+      if (ghResp.ok) {
+        const d = (await ghResp.json()) as { tag_name?: string };
+        const latest = d.tag_name ?? localTag;
+        setUpdateMsg(latest === localTag ? `Up to date (${localTag})` : `Update available: ${latest} (running ${localTag})`);
       } else {
-        setUpdateMsg('Up to date (v5.1.0)');
+        setUpdateMsg(`Up to date (${localTag})`);
       }
     } catch {
-      setUpdateMsg('Offline — running v5.1.0');
+      void fetch('/api/health')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((h: { version?: string } | null) => setUpdateMsg(`Offline — running v${h?.version ?? '?'}`))
+        .catch(() => setUpdateMsg('Offline'));
     }
   }
 

@@ -5,6 +5,13 @@ All notable changes to the PraXis OS Civilization project will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.2.2] - 2026-11-25
+
+### Fixed & Hardened (Single-Source Versioning, Team Approval Security & Android CI Accuracy)
+- **Single-Source Versioning (`src/praxis_os/_version.py`):** Eliminated 4-way version drift by importing `__version__ = "5.2.2"` dynamically in `cli.py`, `mcp_server.py`, `ship_pipeline.py`, `server.py`, and `kernel_facade.py` (`get_cockpit_snapshot()`), synced across `pyproject.toml`, `MISSION.yaml`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `frontend/package.json`, and `build.gradle` (`versionCode 7`), and updated `SettingsView.tsx` to read live `/api/health` version dynamically.
+- **Team Mode Approval Hardening (`src/praxis_os/kernel_facade.py`):** Removed the `approved_by_lead` boolean bypass and `owner_local` fallback when `mode == "team"` and `approval_policy == "require_lead_approval"`, requiring an active `owner`, `admin`, or `lead` actor in `workspace_members`.
+- **Android CI Build Accuracy (`.github/workflows/build-android-apk.yml`):** Separated release keystore signing vs. debug APK builds and artifact naming (`BUILD_TYPE=release` vs `debug`).
+
 ## [5.2.1] - 2026-11-25
 
 ### Fixed & Polished (Portfolio UI Context Parity & Custom-Protocol Desktop Sync)

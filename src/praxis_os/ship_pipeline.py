@@ -23,8 +23,9 @@ from typing import Any
 from rich.console import Console
 from rich.table import Table
 
+from praxis_os._version import __version__ as VERSION
+
 console = Console()
-VERSION = "5.2.1"
 
 STAGES = [
     ("doctor", "System health & environment diagnostic check"),

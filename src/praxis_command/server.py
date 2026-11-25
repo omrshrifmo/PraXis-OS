@@ -25,6 +25,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from praxis_os._version import __version__ as VERSION
+
 # Enforce ultra-low-RAM thread stacks (256 KB vs 8 MB default) to prevent glibc arena bloat
 try:
     threading.stack_size(256 * 1024)
@@ -43,7 +45,6 @@ ASSETS_ROOT = PRAXIS_ROOT / "assets"
 TLS_CERT = Path("/cache/praxis/tls/praxis.pem")
 TLS_KEY = Path("/cache/praxis/tls/praxis.key")
 START_TIME = time.time()
-VERSION = "4.0.0"
 
 # Global in-memory pairing pin storage: pin -> data
 ACTIVE_PAIRING_PINS: dict[str, dict[str, Any]] = {}

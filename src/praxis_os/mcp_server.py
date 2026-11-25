@@ -15,8 +15,9 @@ import time
 from pathlib import Path
 from typing import Any
 
+from praxis_os._version import __version__ as VERSION
+
 PRAXIS_ROOT = Path(__file__).parent.parent.parent
-VERSION = "5.2.1"
 
 MCP_APP_RESOURCES: dict[str, dict[str, Any]] = {
     "ui://praxis/diff-card": {

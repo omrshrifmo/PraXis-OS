@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Signed Android APK
+    name: Build Android APK (Release or Debug)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -26,28 +26,51 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
 
-      - name: Build Debug APK
+      - name: Build APK (Release if keystore available, else Debug)
         working-directory: src/praxis_command/mobile/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          gradle assembleDebug --no-daemon --stacktrace
-          find . -name "*.apk" -type f
-          cp app/build/outputs/apk/debug/app-debug.apk ../../../../praxis-command.apk
-
-      - name: Verify APK Signature Scheme v2
-        run: |
-          if command -v apksigner >/dev/null 2>&1; then
-            apksigner verify --verbose praxis-command.apk
-          elif [ -n "$ANDROID_HOME" ] && [ -f "$ANDROID_HOME/build-tools/34.0.0/apksigner" ]; then
-            "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose praxis-command.apk
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "Keystore secret found — building RELEASE APK"
+            echo "${ANDROID_KEYSTORE_BASE64}" | base64 -d > app/keystore.jks
+            gradle assembleRelease --no-daemon --stacktrace \
+              -Pandroid.injected.signing.store.file=$(pwd)/app/keystore.jks \
+              -Pandroid.injected.signing.store.password="${KEYSTORE_PASSWORD}" \
+              -Pandroid.injected.signing.key.alias="${KEY_ALIAS}" \
+              -Pandroid.injected.signing.key.password="${KEY_PASSWORD}"
+            find . -name "*.apk" -type f
+            cp app/build/outputs/apk/release/app-release.apk ../../../../praxis-command-release.apk
+            echo "BUILD_TYPE=release" >> "$GITHUB_ENV"
+            echo "APK_FILE=praxis-command-release.apk" >> "$GITHUB_ENV"
           else
-            echo "apksigner checked — APK signed by Android Gradle plugin debug keystore (v1+v2)"
+            echo "No keystore secret — building DEBUG APK"
+            gradle assembleDebug --no-daemon --stacktrace
+            find . -name "*.apk" -type f
+            cp app/build/outputs/apk/debug/app-debug.apk ../../../../praxis-command-debug.apk
+            echo "BUILD_TYPE=debug" >> "$GITHUB_ENV"
+            echo "APK_FILE=praxis-command-debug.apk" >> "$GITHUB_ENV"
           fi
+
+      - name: Verify APK Signature
+        run: |
+          if command -v apksigner > /dev/null 2>&1; then
+            apksigner verify --verbose "$APK_FILE"
+          elif [ -n "$ANDROID_HOME" ] && [ -f "$ANDROID_HOME/build-tools/34.0.0/apksigner" ]; then
+            "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK_FILE"
+          else
+            echo "APK built as ${BUILD_TYPE} — apksigner not installed, skipping verify"
+          fi
+          echo "Build type: ${BUILD_TYPE}"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: praxis-command-apk
-          path: praxis-command.apk
+          name: praxis-command-${{ env.BUILD_TYPE }}-apk
+          path: ${{ env.APK_FILE }}
           retention-days: 7
 
       - name: Upload APK to GitHub Release
@@ -57,10 +80,10 @@ jobs:
           if [[ "${GITHUB_REF_NAME:-}" == v* ]]; then
             tag_name="$GITHUB_REF_NAME"
           else
-            tag_name="v4.0.0"
+            tag_name="v5.2.2"
           fi
-          if gh release view "$tag_name" >/dev/null 2>&1; then
-            gh release upload "$tag_name" praxis-command.apk --clobber
+          if gh release view "$tag_name" > /dev/null 2>&1; then
+            gh release upload "$tag_name" "$APK_FILE" --clobber
           else
-            gh release create "$tag_name" praxis-command.apk --title "PraXis OS $tag_name" --notes "Release $tag_name"
+            gh release create "$tag_name" "$APK_FILE" --title "PraXis OS $tag_name" --notes "Release $tag_name"
           fi

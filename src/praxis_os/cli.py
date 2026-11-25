@@ -14,9 +14,10 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
+from praxis_os._version import __version__ as VERSION
+
 console = Console()
 PRAXIS_ROOT = Path(__file__).parent.parent.parent
-VERSION = "5.2.1"
 
 
 @click.group()

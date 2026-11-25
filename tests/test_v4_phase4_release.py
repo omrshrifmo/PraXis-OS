@@ -38,15 +38,26 @@ def test_cyclonedx_sbom_and_slsa3_provenance() -> None:
 
 
 def test_v4_version_alignment_across_manifests() -> None:
-    """All core manifests, binaries, and CI files consistently target v5.2.1."""
-    assert 'version = "5.2.1"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'version: "5.2.1"' in (ROOT / "MISSION.yaml").read_text(encoding="utf-8")
-    assert 'VERSION = "5.2.1"' in (ROOT / "src/praxis_os/cli.py").read_text(encoding="utf-8")
-    assert 'VERSION = "5.2.1"' in (ROOT / "src/praxis_os/ship_pipeline.py").read_text(encoding="utf-8")
-    assert 'VERSION = "5.2.1"' in (ROOT / "src/praxis_os/mcp_server.py").read_text(encoding="utf-8")
-    assert 'version = "5.2.1"' in (ROOT / "src-tauri/Cargo.toml").read_text(encoding="utf-8")
+    """All core manifests, binaries, and CI files consistently match single-source _version."""
+    from praxis_os._version import __version__
+    from praxis_os.db import PraxisDB
+    from praxis_os.kernel_facade import get_cockpit_snapshot
+
+    assert __version__ == "5.2.2"
+    assert f'version = "{__version__}"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert f'version: "{__version__}"' in (ROOT / "MISSION.yaml").read_text(encoding="utf-8")
+    assert "from praxis_os._version import __version__" in (ROOT / "src/praxis_os/cli.py").read_text(encoding="utf-8")
+    assert "from praxis_os._version import __version__" in (ROOT / "src/praxis_os/ship_pipeline.py").read_text(encoding="utf-8")
+    assert "from praxis_os._version import __version__" in (ROOT / "src/praxis_os/mcp_server.py").read_text(encoding="utf-8")
+    assert "from praxis_os._version import __version__" in (ROOT / "src/praxis_command/server.py").read_text(encoding="utf-8")
+    assert f'version = "{__version__}"' in (ROOT / "src-tauri/Cargo.toml").read_text(encoding="utf-8")
     tauri_conf = json.loads((ROOT / "src-tauri/tauri.conf.json").read_text(encoding="utf-8"))
-    assert tauri_conf["version"] == "5.2.1"
+    assert tauri_conf["version"] == __version__
+    pkg_json = json.loads((ROOT / "frontend/package.json").read_text(encoding="utf-8"))
+    assert pkg_json["version"] == __version__
+    gradle_text = (ROOT / "src/praxis_command/mobile/android/app/build.gradle").read_text(encoding="utf-8")
+    assert f'versionName "{__version__}"' in gradle_text
+    assert get_cockpit_snapshot(PraxisDB())["version"] == __version__
 
     desktop_ci = (ROOT / ".github/workflows/build-desktop.yml").read_text(encoding="utf-8")
     assert "projectPath: src-tauri" in desktop_ci
@@ -75,7 +86,9 @@ def test_mobile_companion_pwa_and_android_sync() -> None:
     main_java = (
         ROOT / "src/praxis_command/mobile/android/app/src/main/java/com/praxis/command/MainActivity.java"
     ).read_text(encoding="utf-8")
-    assert 'versionName "4.0.0"' in gradle
+    from praxis_os._version import __version__
+
+    assert f'versionName "{__version__}"' in gradle
     assert 'android:versionName="4.0.0"' in android_manifest
     assert "PraXis-Command-Android/4.0.0" in main_java
     assert 'parseColor("#060606")' in main_java

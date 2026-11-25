@@ -369,7 +369,7 @@ def get_cockpit_snapshot(db: PraxisDB | None = None) -> dict[str, Any]:
     ]
 
     return {
-        "version": "4.1.0",
+        "version": __import__("praxis_os._version", fromlist=["__version__"]).__version__,
         "ram_rss_mb": rss_mb,
         "ram_ceiling_mb": 64.0,
         "gates_passed": len(gates_summary),
@@ -1033,17 +1033,23 @@ def handle_v5_write(
             from praxis_os.portfolio_engine import get_team_config, record_audit
             rid = urllib.parse.unquote(m.group(1))
             cfg = get_team_config(store)
-            actor_id = str(payload.get("actor_id") or "owner_local")
+            actor_id = str(payload.get("actor_id") or "")
             if cfg.get("mode") == "team" and cfg.get("approval_policy") == "require_lead_approval":
-                member_rows = store.conn.execute(
-                    "SELECT role FROM workspace_members WHERE id = ?", (actor_id,)
-                ).fetchall()
-                role = str(member_rows[0]["role"]) if member_rows else ""
-                if role not in ("owner", "admin", "lead") and not bool(payload.get("approved_by_lead", False)):
+                if not actor_id:
                     return 403, {
                         "status": "error",
                         "ok": False,
-                        "error": "Team Mode policy 'require_lead_approval' requires Owner, Admin, or Lead approval.",
+                        "error": "actor_id required in team mode",
+                    }
+                member_rows = store.conn.execute(
+                    "SELECT role, status FROM workspace_members WHERE id = ?", (actor_id,)
+                ).fetchall()
+                member = dict(member_rows[0]) if member_rows else {}
+                if member.get("status") != "active" or member.get("role") not in ("owner", "admin", "lead"):
+                    return 403, {
+                        "status": "error",
+                        "ok": False,
+                        "error": "Insufficient role for approval — requires active Owner, Admin, or Lead",
                     }
             res = FactoryRunner(db=store, ai_infer_fn=execute_inference).approve_and_run(rid)
             if res.get("ok"):

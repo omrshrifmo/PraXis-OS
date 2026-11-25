@@ -1,7 +1,7 @@
 {
   "name": "praxis-os-cockpit",
   "private": true,
-  "version": "4.0.0",
+  "version": "5.2.2",
   "type": "module",
   "scripts": {
     "dev": "vite",

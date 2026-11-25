@@ -220,3 +220,54 @@ def test_cross_company_shared_scope_and_team_governance(tmp_path: Path, monkeypa
         assert any(a["action"] == "factory.approve" for a in audit["audit_log"])
     finally:
         db.close()
+
+
+def test_team_mode_approval_security_hardening(tmp_path: Path, monkeypatch: Any) -> None:
+    monkeypatch.setenv("PRAXIS_FACTORY_DIR", str(tmp_path / "workspaces"))
+    monkeypatch.setattr("praxis_forge.factory_runner._detect_peer_coding_cli", lambda: None)
+    monkeypatch.setattr(
+        "praxis_mind.router.execute_inference",
+        lambda prompt, sys_prompt="": {
+            "provider": "mock",
+            "text": '{"files": [{"path": "main.py", "content": "def ok(): return True\\n"}, '
+            '{"path": "test_main.py", "content": "from main import ok\\ndef test_ok(): assert ok()\\n"}]}',
+        },
+    )
+    db = PraxisDB(tmp_path / "praxis_team_sec.db")
+    try:
+        handle_v5_write("POST", "/api/v4/team/config", {"mode": "team", "approval_policy": "require_lead_approval"}, db=db)
+        eng_res = handle_v5_write("POST", "/api/v4/team/members", {"display_name": "Dev", "role": "engineer"}, db=db)
+        assert eng_res is not None
+        eng_id = eng_res[1]["member"]["id"]
+
+        lead_res = handle_v5_write("POST", "/api/v4/team/members", {"display_name": "Lead", "role": "lead"}, db=db)
+        assert lead_res is not None
+        lead_id = lead_res[1]["member"]["id"]
+
+        run_res = handle_v5_write("POST", "/api/v4/factory/runs", {"title": "Hardened App", "intent": "Build CLI"}, db=db)
+        assert run_res is not None
+        run_id = run_res[1]["run"]["id"]
+
+        # (a) Omitting actor_id -> 403
+        res_no_actor = handle_v5_write("POST", f"/api/v4/factory/runs/{run_id}/approve", {}, db=db)
+        assert res_no_actor is not None and res_no_actor[0] == 403
+
+        # (b) Non-lead actor_id -> 403
+        res_eng = handle_v5_write("POST", f"/api/v4/factory/runs/{run_id}/approve", {"actor_id": eng_id}, db=db)
+        assert res_eng is not None and res_eng[0] == 403
+
+        # (c) Spoofing approved_by_lead=True as non-lead -> 403
+        res_spoof = handle_v5_write(
+            "POST",
+            f"/api/v4/factory/runs/{run_id}/approve",
+            {"actor_id": eng_id, "approved_by_lead": True},
+            db=db,
+        )
+        assert res_spoof is not None and res_spoof[0] == 403
+
+        # (d) Active lead -> 200
+        res_lead = handle_v5_write("POST", f"/api/v4/factory/runs/{run_id}/approve", {"actor_id": lead_id}, db=db)
+        assert res_lead is not None and res_lead[0] == 200
+        assert res_lead[1]["ok"] is True
+    finally:
+        db.close()

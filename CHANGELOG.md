@@ -5,6 +5,12 @@ All notable changes to the PraXis OS Civilization project will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.2.1] - 2026-11-25
+
+### Fixed & Polished (Portfolio UI Context Parity & Custom-Protocol Desktop Sync)
+- **Cross-App Org/Brand Filtering (`KnowledgeStudioView.tsx`, `AegisOpsView.tsx`):** Wired `activeOrgId` and `activeBrandId` query filtering into Knowledge and Automations views.
+- **Brand Studio & Team Scope (`CompaniesBrandsView.tsx`):** Added Display/Mono typography inputs, Brand Website URL, and Team Member `scope_type` (`global` / `org` / `brand` / `product`).
+
 ## [5.2.0] - 2026-11-25
 
 ### Added (Multi-Company, Sister-Company, Brand & Team Portfolio Engine)

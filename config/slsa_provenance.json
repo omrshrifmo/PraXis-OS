@@ -4,8 +4,8 @@
     {
       "name": "praxis-os",
       "digest": {
-        "gitCommit": "7412ff64304f8670d9a7131b17c0e3debc197529",
-        "sbomSha256": "8507d835d784017d1bfb4e04c507350d7aa73e09faaa2386283057cebe310451"
+        "gitCommit": "41a927d35932f3505c0ac8173582cdcfdeae5ba5",
+        "sbomSha256": "a039c8091deba6da185a74f5f91d25960ea78bc79691930a9d0371615280035a"
       }
     }
   ],
@@ -23,11 +23,11 @@
         "id": "praxis-sentinel-slsa3-builder"
       },
       "metadata": {
-        "invocationId": "slsa3_1795626182",
-        "startedOn": "2026-11-25T17:03:02Z"
+        "invocationId": "slsa3_1795630266",
+        "startedOn": "2026-11-25T18:11:06Z"
       }
     }
   },
   "slsa_level": 3,
-  "attestation_sha256": "sha256:f027214d69dc0ca195ada018efedb6864fb0149c4aff59178da709bc91e354ad"
+  "attestation_sha256": "sha256:84ff6dd44f9b6c69b1434ac00a90c519ac4113e64b2cf651715ebfe9e8d384eb"
 }

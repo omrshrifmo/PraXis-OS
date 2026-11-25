@@ -24,7 +24,7 @@ from rich.console import Console
 from rich.table import Table
 
 console = Console()
-VERSION = "5.2.0"
+VERSION = "5.2.1"
 
 STAGES = [
     ("doctor", "System health & environment diagnostic check"),

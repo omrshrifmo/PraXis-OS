@@ -148,8 +148,15 @@ def handle_v4_get(handler: Any, path: str, query_str: str) -> bool:
     if path == "/api/v4/cockpit":
         handler._send_json(200, {"status": "ok", **get_cockpit_snapshot(db=db)})
     elif path == "/api/v4/projects":
+        org_id = qs.get("org_id", [""])[0]
+        brand_id = qs.get("brand_id", [""])[0]
         snap = get_cockpit_snapshot(db=db)
-        handler._send_json(200, {"status": "ok", "projects": snap["missions"], "count": len(snap["missions"])})
+        projects = snap["missions"]
+        if org_id:
+            projects = [p for p in projects if p.get("org_id") == org_id or p.get("shared_scope") in ("holding_group", "company")]
+        if brand_id:
+            projects = [p for p in projects if p.get("brand_id") == brand_id or p.get("shared_scope") in ("holding_group", "brand")]
+        handler._send_json(200, {"status": "ok", "projects": projects, "count": len(projects)})
     elif re.match(r"^/api/v4/projects/([^/]+)$", path):
         mid = urllib.parse.unquote(path.split("/")[4])
         m = db.get_mission(mid)
@@ -214,8 +221,10 @@ def handle_v4_get(handler: Any, path: str, query_str: str) -> bool:
         q = qs.get("q", [""])[0]
         kind = qs.get("kind", [""])[0] or None
         limit = int(qs.get("limit", ["20"])[0] or 20)
+        org_id = qs.get("org_id", [""])[0]
+        brand_id = qs.get("brand_id", [""])[0]
         q_t0 = time.perf_counter()
-        items = db.search_knowledge_items(query=q, kind=kind, limit=limit)
+        items = db.search_knowledge_items(query=q, kind=kind, limit=limit, org_id=org_id, brand_id=brand_id)
         q_ms = round((time.perf_counter() - q_t0) * 1000.0, 3)
         notebooks = db.list_notebooks(limit=limit)
         handler._send_json(200, {"status": "ok", "query": q, "query_ms": q_ms, "items": items, "notebooks": notebooks})
@@ -230,7 +239,9 @@ def handle_v4_get(handler: Any, path: str, query_str: str) -> bool:
         else:
             handler._send_json(200, {"status": "ok", "notebook": nb})
     elif path == "/api/v4/automations":
-        handler._send_json(200, {"status": "ok", "automations": db.list_automations()})
+        org_id = qs.get("org_id", [""])[0]
+        brand_id = qs.get("brand_id", [""])[0]
+        handler._send_json(200, {"status": "ok", "automations": db.list_automations(org_id=org_id, brand_id=brand_id)})
     elif path == "/api/v4/telemetry/otel":
         subsystem = qs.get("subsystem", [""])[0] or None
         limit = int(qs.get("limit", ["50"])[0] or 50)

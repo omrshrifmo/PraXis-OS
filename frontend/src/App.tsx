@@ -9,6 +9,9 @@ import { useCockpitStore } from './store/useCockpitStore';
 const MyProductsHomeView = lazy(() =>
   import('./components/l0-decision/MyProductsHomeView').then((m) => ({ default: m.MyProductsHomeView })),
 );
+const CompaniesBrandsView = lazy(() =>
+  import('./components/l0-decision/CompaniesBrandsView').then((m) => ({ default: m.CompaniesBrandsView })),
+);
 const ProductWorkspaceView = lazy(() =>
   import('./components/l0-decision/ProductWorkspaceView').then((m) => ({ default: m.ProductWorkspaceView })),
 );
@@ -93,6 +96,7 @@ export function App() {
       <ReleaseCompleteModal />
       <Suspense fallback={<div className="p-6 font-mono text-xs text-ink-muted">Loading PraXis view...</div>}>
         {route === 'my-products' && <MyProductsHomeView />}
+        {route === 'companies' && <CompaniesBrandsView />}
         {route === 'product-workspace' && <ProductWorkspaceView />}
         {route === 'factory-floor' && <FactoryFloorView />}
         {route === 'projects' &&

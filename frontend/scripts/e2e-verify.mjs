@@ -52,8 +52,10 @@ async function main() {
       throw new Error(`WCAG AA violations in onyx-dark: ${JSON.stringify(axeOnyx)}`);
     }
 
-    // Verify Focus Mode calm product navigation first
+    // Verify Focus Mode calm product & companies navigation first
     await page.getByRole('button', { name: /My Products/i }).click();
+    await page.waitForTimeout(250);
+    await page.getByRole('button', { name: /Companies & Brands/i }).click();
     await page.waitForTimeout(250);
 
     // Enable Pro Mode to verify all L1/L2/L3 & subsystem routes mount cleanly

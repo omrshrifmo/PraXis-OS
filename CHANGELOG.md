@@ -5,6 +5,14 @@ All notable changes to the PraXis OS Civilization project will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.2.0] - 2026-11-25
+
+### Added (Multi-Company, Sister-Company, Brand & Team Portfolio Engine)
+- **37-Table SQLite WAL Portfolio Schema (`src/praxis_os/db.py`, `src/praxis_os/portfolio_engine.py`):** Added `organizations` (Holding -> Mother -> Subsidiary -> Sister -> Studio), `org_relationships` (`sister_of`, `shared_services`, `spin_off`, `parent_of`), `brands` (sanitized inline SVG logos, color tokens, typography, per-brand `voice_tone_json`), `workspace_members`, `org_memberships`, and `portfolio_audit_log`, plus idempotent `org_id`, `brand_id`, and `shared_scope` linking across products, missions, knowledge, ecosystem items, and automations.
+- **Brand-Aware Factory & Linter (`src/praxis_forge/factory_runner.py`, `src/praxis_sentinel/brand_linter.py`):** Injects brand identity tokens and banned copy rules into `PRODUCT_SPEC.json` and AI synthesis prompts, and enforces per-brand `extra_banned_terms`.
+- **Team Governance & Cross-Company Filtering (`src/praxis_os/kernel_facade.py`, `src/praxis_command/api_v4.py`):** Added `/api/v4/portfolio/tree`, `/api/v4/orgs`, `/api/v4/orgs/relationships`, `/api/v4/brands`, `/api/v4/team/*`, `?org_id=...&brand_id=...` cross-company `shared_scope` filtering, and Team Mode `require_lead_approval` enforcement.
+- **Companies & Brands Control Plane (`frontend/src/components/l0-decision/CompaniesBrandsView.tsx`, `AppShell.tsx`, `MyProductsHomeView.tsx`, `OnboardingWizard.tsx`):** Added Global Company/Brand Context Switcher, 3-tab Companies/Brands/Team Studio, product org/brand badges, and optional first-company onboarding with 203/203 `en`/`ar-EG` i18n parity.
+
 ## [5.1.1] - 2026-11-25
 
 ### Fixed (Runtime Keyring Inference, Full Sidecar Aegis Loop & Signed Updater)

@@ -38,15 +38,15 @@ def test_cyclonedx_sbom_and_slsa3_provenance() -> None:
 
 
 def test_v4_version_alignment_across_manifests() -> None:
-    """All core manifests, binaries, and CI files consistently target v5.1.1."""
-    assert 'version = "5.1.1"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'version: "5.1.1"' in (ROOT / "MISSION.yaml").read_text(encoding="utf-8")
-    assert 'VERSION = "5.1.1"' in (ROOT / "src/praxis_os/cli.py").read_text(encoding="utf-8")
-    assert 'VERSION = "5.1.1"' in (ROOT / "src/praxis_os/ship_pipeline.py").read_text(encoding="utf-8")
-    assert 'VERSION = "5.1.1"' in (ROOT / "src/praxis_os/mcp_server.py").read_text(encoding="utf-8")
-    assert 'version = "5.1.1"' in (ROOT / "src-tauri/Cargo.toml").read_text(encoding="utf-8")
+    """All core manifests, binaries, and CI files consistently target v5.2.0."""
+    assert 'version = "5.2.0"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'version: "5.2.0"' in (ROOT / "MISSION.yaml").read_text(encoding="utf-8")
+    assert 'VERSION = "5.2.0"' in (ROOT / "src/praxis_os/cli.py").read_text(encoding="utf-8")
+    assert 'VERSION = "5.2.0"' in (ROOT / "src/praxis_os/ship_pipeline.py").read_text(encoding="utf-8")
+    assert 'VERSION = "5.2.0"' in (ROOT / "src/praxis_os/mcp_server.py").read_text(encoding="utf-8")
+    assert 'version = "5.2.0"' in (ROOT / "src-tauri/Cargo.toml").read_text(encoding="utf-8")
     tauri_conf = json.loads((ROOT / "src-tauri/tauri.conf.json").read_text(encoding="utf-8"))
-    assert tauri_conf["version"] == "5.1.1"
+    assert tauri_conf["version"] == "5.2.0"
 
     desktop_ci = (ROOT / ".github/workflows/build-desktop.yml").read_text(encoding="utf-8")
     assert "projectPath: src-tauri" in desktop_ci

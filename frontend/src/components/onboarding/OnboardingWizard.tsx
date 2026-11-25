@@ -32,6 +32,7 @@ export function OnboardingWizard() {
   // Step 4: Mobile & Quick Starters
   const [pairPin, setPairPin] = useState<string>('');
   const [pairUrl, setPairUrl] = useState<string>('');
+  const [companyName, setCompanyName] = useState<string>('');
   const t = (k: TranslationKey) => translate(locale, k);
 
   useEffect(() => {
@@ -343,6 +344,16 @@ export function OnboardingWizard() {
 
       {step === 4 && (
         <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-medium text-ink-secondary">{t('onb_company_optional')}</label>
+            <input
+              type="text"
+              value={companyName}
+              onChange={(e) => setCompanyName(e.target.value)}
+              placeholder="e.g. Nile Studio or Holding Group"
+              className="px-3 py-2 rounded bg-surface-1 border border-border-subtle text-sm text-ink-primary"
+            />
+          </div>
           <div className="flex items-center gap-2 text-primary font-medium text-sm">
             <Rocket size={18} />
             <span>{t('onb_starters_heading')}</span>
@@ -408,6 +419,13 @@ export function OnboardingWizard() {
           <button
             type="button"
             onClick={() => {
+              if (companyName.trim()) {
+                void fetch('/api/v4/orgs', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ name: companyName.trim(), org_type: 'studio' }),
+                }).catch(() => {});
+              }
               completeOnboarding();
               setRoute('my-products');
             }}

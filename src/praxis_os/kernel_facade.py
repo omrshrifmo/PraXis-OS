@@ -814,7 +814,40 @@ def handle_v5_get(path: str, qs: dict[str, list[str]], db: PraxisDB | None = Non
         return 200, {"status": "ok", **list_backups()}
 
     if path == "/api/v4/factory/runs":
-        return 200, {"status": "ok", "runs": store.list_factory_runs()}
+        org_id = (qs.get("org_id") or [""])[0]
+        brand_id = (qs.get("brand_id") or [""])[0]
+        return 200, {"status": "ok", "runs": store.list_factory_runs(org_id=org_id, brand_id=brand_id)}
+
+    # --- v5.2 Portfolio, Orgs, Brands & Team Endpoints (GET) ---
+    if path == "/api/v4/portfolio/tree":
+        from praxis_os.portfolio_engine import get_portfolio_tree
+        return 200, {"status": "ok", **get_portfolio_tree(store)}
+    if path == "/api/v4/orgs":
+        from praxis_os.portfolio_engine import list_orgs
+        return 200, {"status": "ok", "organizations": list_orgs(store)}
+    if path == "/api/v4/orgs/relationships":
+        from praxis_os.portfolio_engine import list_org_relationships
+        return 200, {"status": "ok", "relationships": list_org_relationships(store)}
+    if path == "/api/v4/brands":
+        from praxis_os.portfolio_engine import list_brands
+        oid = (qs.get("org_id") or [""])[0]
+        return 200, {"status": "ok", "brands": list_brands(store, org_id=oid)}
+    if m := re.match(r"^/api/v4/brands/([^/]+)/tokens$", path):
+        from praxis_os.portfolio_engine import get_brand_tokens
+        toks = get_brand_tokens(store, urllib.parse.unquote(m.group(1)))
+        if toks is None:
+            return 404, {"status": "error", "error": "Brand not found"}
+        return 200, {"status": "ok", **toks}
+    if path == "/api/v4/team/members":
+        from praxis_os.portfolio_engine import get_team_config, list_members
+        return 200, {"status": "ok", "members": list_members(store), "team_config": get_team_config(store)}
+    if path == "/api/v4/team/config":
+        from praxis_os.portfolio_engine import get_team_config
+        return 200, {"status": "ok", **get_team_config(store)}
+    if path == "/api/v4/team/audit":
+        from praxis_os.portfolio_engine import list_audit_log
+        oid = (qs.get("org_id") or [""])[0]
+        return 200, {"status": "ok", "audit_log": list_audit_log(store, org_id=oid)}
     if m := re.match(r"^/api/v4/factory/runs/([^/]+)$", path):
         from praxis_forge.factory_runner import FactoryRunner
         rid = urllib.parse.unquote(m.group(1))
@@ -899,6 +932,14 @@ def handle_v5_write(
 
     if path == "/api/v4/factory/runs" and method == "POST":
         from praxis_forge.factory_runner import FactoryRunner
+        from praxis_os.portfolio_engine import get_brand_tokens, record_audit
+        org_id = str(payload.get("org_id") or "")
+        brand_id = str(payload.get("brand_id") or "")
+        brand_ctx = get_brand_tokens(store, brand_id) if brand_id else None
+        if brand_ctx and not org_id:
+            b_row = store.conn.execute("SELECT org_id FROM brands WHERE id = ?", (brand_id,)).fetchone()
+            if b_row:
+                org_id = str(b_row["org_id"] or "")
         res = FactoryRunner(db=store).create_and_plan_run(
             intent=str(payload.get("intent") or ""),
             title=str(payload.get("title") or ""),
@@ -906,8 +947,80 @@ def handle_v5_write(
             target_dir=str(payload.get("target_dir") or ""),
             stack_hint=str(payload.get("stack_hint") or ""),
             max_heal_attempts=int(payload.get("max_heal_attempts") or 5),
+            org_id=org_id,
+            brand_id=brand_id,
+            shared_scope=str(payload.get("shared_scope") or "private"),
+            brand_context=brand_ctx,
         )
+        if res.get("ok"):
+            record_audit(
+                store,
+                actor_id=str(payload.get("actor_id") or "owner_local"),
+                action="create_product_run",
+                entity_type="factory_run",
+                entity_id=res["run"]["id"],
+                org_id=org_id,
+                brand_id=brand_id,
+                summary=f"Planned product '{res['run']['title']}'",
+            )
         return (201 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+
+    # --- v5.2 Portfolio, Orgs, Brands & Team Endpoints (POST/PUT/PATCH/DELETE) ---
+    if path == "/api/v4/orgs" and method == "POST":
+        from praxis_os.portfolio_engine import upsert_org
+        org = upsert_org(store, payload, actor_id=str(payload.get("actor_id") or "owner_local"))
+        return 201, {"status": "ok", "organization": org}
+    if m := re.match(r"^/api/v4/orgs/([^/]+)$", path):
+        from praxis_os.portfolio_engine import delete_org, upsert_org
+        oid = urllib.parse.unquote(m.group(1))
+        if oid != "relationships":
+            if method in ("PUT", "PATCH"):
+                return 200, {"status": "ok", "organization": upsert_org(store, payload, org_id=oid)}
+            if method == "DELETE":
+                ok = delete_org(store, oid)
+                return (200 if ok else 404), {"status": "ok" if ok else "error", "deleted": ok, "id": oid}
+    if path == "/api/v4/orgs/relationships" and method == "POST":
+        from praxis_os.portfolio_engine import create_org_relationship
+        rel = create_org_relationship(
+            store,
+            source_org_id=str(payload.get("source_org_id") or ""),
+            target_org_id=str(payload.get("target_org_id") or ""),
+            relation_type=str(payload.get("relation_type") or "sister_of"),
+            notes=str(payload.get("notes") or ""),
+        )
+        return 201, {"status": "ok", "relationship": rel}
+    if m := re.match(r"^/api/v4/orgs/relationships/([^/]+)$", path):
+        if method == "DELETE":
+            from praxis_os.portfolio_engine import delete_org_relationship
+            ok = delete_org_relationship(store, urllib.parse.unquote(m.group(1)))
+            return (200 if ok else 404), {"status": "ok" if ok else "error", "deleted": ok}
+    if path == "/api/v4/brands" and method == "POST":
+        from praxis_os.portfolio_engine import upsert_brand
+        b = upsert_brand(store, payload, actor_id=str(payload.get("actor_id") or "owner_local"))
+        return 201, {"status": "ok", "brand": b}
+    if m := re.match(r"^/api/v4/brands/([^/]+)$", path):
+        from praxis_os.portfolio_engine import delete_brand, upsert_brand
+        bid = urllib.parse.unquote(m.group(1))
+        if method in ("PUT", "PATCH"):
+            return 200, {"status": "ok", "brand": upsert_brand(store, payload, brand_id=bid)}
+        if method == "DELETE":
+            ok = delete_brand(store, bid)
+            return (200 if ok else 404), {"status": "ok" if ok else "error", "deleted": ok, "id": bid}
+    if path == "/api/v4/team/members" and method == "POST":
+        from praxis_os.portfolio_engine import upsert_member
+        mbr = upsert_member(store, payload)
+        return 201, {"status": "ok", "member": mbr}
+    if m := re.match(r"^/api/v4/team/members/([^/]+)$", path):
+        from praxis_os.portfolio_engine import delete_member, upsert_member
+        mid = urllib.parse.unquote(m.group(1))
+        if method in ("PUT", "PATCH"):
+            return 200, {"status": "ok", "member": upsert_member(store, payload, member_id=mid)}
+        if method == "DELETE":
+            ok = delete_member(store, mid)
+            return (200 if ok else 404), {"status": "ok" if ok else "error", "deleted": ok, "id": mid}
+    if path == "/api/v4/team/config" and method in ("POST", "PUT", "PATCH"):
+        from praxis_os.portfolio_engine import set_team_config
+        return 200, {"status": "ok", **set_team_config(str(payload.get("mode") or "solo"), str(payload.get("approval_policy") or "solo_instant"), store)}
     if m := re.match(r"^/api/v4/factory/runs/([^/]+)$", path):
         if method == "DELETE":
             rid = urllib.parse.unquote(m.group(1))
@@ -917,9 +1030,33 @@ def handle_v5_write(
         if method == "POST":
             from praxis_forge.factory_runner import FactoryRunner
             from praxis_mind.router import execute_inference
-            res = FactoryRunner(db=store, ai_infer_fn=execute_inference).approve_and_run(
-                urllib.parse.unquote(m.group(1))
-            )
+            from praxis_os.portfolio_engine import get_team_config, record_audit
+            rid = urllib.parse.unquote(m.group(1))
+            cfg = get_team_config(store)
+            actor_id = str(payload.get("actor_id") or "owner_local")
+            if cfg.get("mode") == "team" and cfg.get("approval_policy") == "require_lead_approval":
+                member_rows = store.conn.execute(
+                    "SELECT role FROM workspace_members WHERE id = ?", (actor_id,)
+                ).fetchall()
+                role = str(member_rows[0]["role"]) if member_rows else ""
+                if role not in ("owner", "admin", "lead") and not bool(payload.get("approved_by_lead", False)):
+                    return 403, {
+                        "status": "error",
+                        "ok": False,
+                        "error": "Team Mode policy 'require_lead_approval' requires Owner, Admin, or Lead approval.",
+                    }
+            res = FactoryRunner(db=store, ai_infer_fn=execute_inference).approve_and_run(rid)
+            if res.get("ok"):
+                record_audit(
+                    store,
+                    actor_id=actor_id,
+                    action="factory.approve",
+                    entity_type="factory_run",
+                    entity_id=rid,
+                    org_id=str(res.get("org_id") or ""),
+                    brand_id=str(res.get("brand_id") or ""),
+                    summary=f"Approved build for product run '{rid}'",
+                )
             return (200 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
     if m := re.match(r"^/api/v4/factory/runs/([^/]+)/ship$", path):
         if method == "POST":

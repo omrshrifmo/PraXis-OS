@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Activity,
   Bot,
   Brain,
+  Building2,
   Compass,
   Cpu,
   Database,
@@ -36,6 +37,7 @@ interface NavEntry {
 
 const NAV_ITEMS: NavEntry[] = [
   { id: 'my-products', labelKey: 'nav_my_products', code: 'PRX-00', icon: FolderKanban },
+  { id: 'companies', labelKey: 'nav_companies', code: 'PRX-00B', icon: Building2 },
   { id: 'factory-floor', labelKey: 'nav_factory_floor', code: 'PRX-01', icon: Activity },
   { id: 'projects', labelKey: 'nav_projects', code: 'PRX-02', icon: FolderKanban, proOnly: true },
   { id: 'architecture', labelKey: 'nav_architecture', code: 'PRX-03', icon: Layers, proOnly: true },
@@ -70,6 +72,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     gatesTotal,
     activeProvider,
     failoverActive,
+    activeOrgId,
+    activeBrandId,
     setRoute,
     setZoom,
     setUIMode,
@@ -77,7 +81,26 @@ export function AppShell({ children }: { children: ReactNode }) {
     setLocale,
     setPaletteOpen,
     setInspectorOpen,
+    setPortfolioContext,
   } = useCockpitStore();
+
+  const [orgs, setOrgs] = useState<{ id: string; name: string }[]>([]);
+  const [brands, setBrands] = useState<{ id: string; org_id: string; name: string }[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    void fetch('/api/v4/portfolio/tree')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { organizations?: { id: string; name: string }[]; brands?: { id: string; org_id: string; name: string }[] } | null) => {
+        if (!active || !d) return;
+        setOrgs(d.organizations ?? []);
+        setBrands(d.brands ?? []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [route]);
 
   const t = (k: TranslationKey) => translate(locale, k);
 
@@ -208,6 +231,35 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </button>
               ))}
             </div>
+
+            <select
+              aria-label={t('portfolio_all_companies')}
+              data-testid="portfolio-context-select"
+              value={activeBrandId ? `brand:${activeBrandId}` : activeOrgId ? `org:${activeOrgId}` : ''}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (!v) setPortfolioContext(null, null);
+                else if (v.startsWith('org:')) setPortfolioContext(v.slice(4), null);
+                else if (v.startsWith('brand:')) {
+                  const bid = v.slice(6);
+                  const b = brands.find((x) => x.id === bid);
+                  setPortfolioContext(b?.org_id ?? activeOrgId, bid);
+                }
+              }}
+              className="hidden lg:block px-2 py-1 rounded bg-surface-2 border border-border-subtle text-xs text-ink-primary max-w-[170px]"
+            >
+              <option value="">{t('portfolio_all_companies')}</option>
+              {orgs.map((o) => (
+                <option key={o.id} value={`org:${o.id}`}>
+                  {o.name}
+                </option>
+              ))}
+              {brands.map((b) => (
+                <option key={b.id} value={`brand:${b.id}`}>
+                  ↳ {b.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">

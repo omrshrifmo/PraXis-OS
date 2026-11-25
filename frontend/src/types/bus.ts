@@ -5,6 +5,7 @@ export type AutonomyTier = 'guided' | 'balanced' | 'autopilot';
 
 export type RouteId =
   | 'my-products'
+  | 'companies'
   | 'product-workspace'
   | 'factory-floor'
   | 'projects'

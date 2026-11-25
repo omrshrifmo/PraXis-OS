@@ -51,7 +51,10 @@ interface CockpitState {
   selectedProjectId: string | null;
   selectedRunId: string | null;
   releaseModalMissionId: string | null;
+  activeOrgId: string | null;
+  activeBrandId: string | null;
   setSelectedRunId: (id: string | null) => void;
+  setPortfolioContext: (orgId: string | null, brandId: string | null) => void;
   ramMb: number;
   latencyMs: number;
   isrUs: number;
@@ -78,6 +81,7 @@ interface CockpitState {
 
 const ROUTE_TO_ZOOM: Record<RouteId, ZoomLevel> = {
   'my-products': 'L0',
+  companies: 'L0',
   'product-workspace': 'L0',
   'factory-floor': 'L0',
   projects: 'L0',
@@ -146,7 +150,14 @@ export const useCockpitStore = create<CockpitState>((set, get) => ({
   selectedProjectId: null,
   selectedRunId: null,
   releaseModalMissionId: null,
+  activeOrgId: safeGetStorage('praxis.active_org_id') || null,
+  activeBrandId: safeGetStorage('praxis.active_brand_id') || null,
   setSelectedRunId: (id) => set({ selectedRunId: id }),
+  setPortfolioContext: (activeOrgId, activeBrandId) => {
+    safeSetStorage('praxis.active_org_id', activeOrgId ?? '');
+    safeSetStorage('praxis.active_brand_id', activeBrandId ?? '');
+    set({ activeOrgId, activeBrandId });
+  },
   ramMb: 46.2,
   latencyMs: 0.14,
   isrUs: 11.4,

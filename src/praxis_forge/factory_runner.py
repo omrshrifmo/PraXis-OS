@@ -316,9 +316,24 @@ def _synthesize_project_files(
     prefer_cli: bool = True,
 ) -> tuple[list[str], str, list[str] | None, list[str] | None]:
     """3-Tier Synthesis Waterfall: Peer Coding CLI -> BifrostRouter JSON -> Offline Scaffold."""
+    brand = spec.get("brand") if isinstance(spec.get("brand"), dict) else None
+    brand_block = ""
+    if brand:
+        voice = brand.get("voice_tone") if isinstance(brand.get("voice_tone"), dict) else {}
+        banned = ", ".join(str(b) for b in (voice.get("banned_terms") or []))
+        typo = brand.get("typography") if isinstance(brand.get("typography"), dict) else {}
+        brand_block = (
+            f"\nBrand Identity: name={brand.get('name', '')}, tagline={brand.get('tagline', '')}, "
+            f"primary_color={brand.get('primary_color', '#3BA1E3')}, "
+            f"accent_color={brand.get('accent_color', '#8B5CF6')}, "
+            f"fonts={json.dumps(typo)}, github_org={brand.get('github_org', '')}, "
+            f"hf_org={brand.get('hf_org', '')}"
+            + (f", banned_copy_terms=[{banned}]" if banned else "")
+            + "\nApply these brand colors, typography, tagline, and voice constraints to UI/docs."
+        )
     prompt = (
         f"Generate a complete runnable {stack} software product titled '{title}'.\n"
-        f"Intent: {intent}\n"
+        f"Intent: {intent}{brand_block}\n"
         f"Spec JSON: {json.dumps(spec)}\n"
         'Return ONLY valid JSON: {"files": [{"path": "relative/path.py", "content": "..."}], '
         '"test_command": "pytest -q", "preview_command": ""}'
@@ -510,6 +525,10 @@ class FactoryRunner:
         target_dir: str = "",
         stack_hint: str = "",
         max_heal_attempts: int = 5,
+        org_id: str = "",
+        brand_id: str = "",
+        shared_scope: str = "private",
+        brand_context: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         run_id = f"run_{int(time.time())}_{uuid.uuid4().hex[:6]}"
         clean_title = title.strip() or intent.strip()[:48] or f"Product {run_id}"
@@ -538,6 +557,10 @@ class FactoryRunner:
             "runtime_profile": profile["active_profile"],
             "max_parallel_workers": profile["spec"]["max_parallel_workers"],
             "test_command": " ".join(_detect_test_command(workspace)),
+            "org_id": org_id or None,
+            "brand_id": brand_id or None,
+            "shared_scope": shared_scope or "private",
+            "brand": brand_context or {},
             "user_stories": [
                 f"As a user, I can run {clean_title} locally on low-spec hardware",
                 "Automated health endpoint and test suite pass with zero failures",
@@ -557,6 +580,9 @@ class FactoryRunner:
                 "status": "awaiting_approval",
                 "spec": spec,
                 "max_heal_attempts": max_heal_attempts,
+                "org_id": org_id or None,
+                "brand_id": brand_id or None,
+                "shared_scope": shared_scope or "private",
             }
         )
         self.db.add_factory_step(

@@ -351,6 +351,92 @@ CREATE TABLE IF NOT EXISTS factory_artifacts (
     created_at REAL
 );
 
+-- PraXis OS v5.2 Multi-Company, Sister-Company, Brand & Team Portfolio Tables
+CREATE TABLE IF NOT EXISTS organizations (
+    id TEXT PRIMARY KEY,
+    parent_org_id TEXT DEFAULT NULL,
+    org_type TEXT NOT NULL DEFAULT 'mother',
+    slug TEXT UNIQUE NOT NULL,
+    name TEXT NOT NULL,
+    description TEXT DEFAULT '',
+    legal_entity TEXT DEFAULT '',
+    domain TEXT DEFAULT '',
+    github_org TEXT DEFAULT '',
+    hf_org TEXT DEFAULT '',
+    billing_currency TEXT DEFAULT 'USD',
+    status TEXT NOT NULL DEFAULT 'active',
+    metadata_json TEXT DEFAULT '{}',
+    created_at REAL,
+    updated_at REAL
+);
+
+CREATE TABLE IF NOT EXISTS org_relationships (
+    id TEXT PRIMARY KEY,
+    source_org_id TEXT NOT NULL,
+    target_org_id TEXT NOT NULL,
+    relation_type TEXT NOT NULL DEFAULT 'sister_of',
+    notes TEXT DEFAULT '',
+    created_at REAL
+);
+
+CREATE TABLE IF NOT EXISTS brands (
+    id TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL,
+    slug TEXT UNIQUE NOT NULL,
+    name TEXT NOT NULL,
+    tagline TEXT DEFAULT '',
+    logo_svg TEXT DEFAULT '',
+    primary_color TEXT DEFAULT '#00F0FF',
+    accent_color TEXT DEFAULT '#3BA1E3',
+    typography_json TEXT DEFAULT '{}',
+    voice_tone_json TEXT DEFAULT '{}',
+    website_url TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'active',
+    created_at REAL,
+    updated_at REAL
+);
+
+CREATE TABLE IF NOT EXISTS workspace_members (
+    id TEXT PRIMARY KEY,
+    display_name TEXT NOT NULL,
+    handle TEXT NOT NULL,
+    email TEXT DEFAULT '',
+    github_username TEXT DEFAULT '',
+    role TEXT NOT NULL DEFAULT 'owner',
+    scope_type TEXT NOT NULL DEFAULT 'global',
+    scope_id TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'active',
+    created_at REAL,
+    updated_at REAL
+);
+
+CREATE TABLE IF NOT EXISTS org_memberships (
+    id TEXT PRIMARY KEY,
+    member_id TEXT NOT NULL,
+    org_id TEXT NOT NULL,
+    brand_id TEXT DEFAULT '',
+    role TEXT NOT NULL DEFAULT 'engineer',
+    created_at REAL
+);
+
+CREATE TABLE IF NOT EXISTS portfolio_audit_log (
+    id TEXT PRIMARY KEY,
+    actor_id TEXT NOT NULL,
+    actor_name TEXT DEFAULT '',
+    action TEXT NOT NULL,
+    entity_type TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    org_id TEXT DEFAULT '',
+    brand_id TEXT DEFAULT '',
+    summary TEXT DEFAULT '',
+    details_json TEXT DEFAULT '{}',
+    created_at REAL
+);
+
+CREATE INDEX IF NOT EXISTS idx_orgs_parent ON organizations(parent_org_id, org_type);
+CREATE INDEX IF NOT EXISTS idx_brands_org ON brands(org_id, status);
+CREATE INDEX IF NOT EXISTS idx_audit_created ON portfolio_audit_log(created_at);
+
 CREATE INDEX IF NOT EXISTS idx_ecosystem_category ON ecosystem_items(category, updated_at);
 CREATE INDEX IF NOT EXISTS idx_missions_status ON missions(status, updated_at);
 CREATE INDEX IF NOT EXISTS idx_knowledge_items_kind ON knowledge_items(kind, updated_at);
@@ -394,6 +480,19 @@ class PraxisDB:
             if col_name not in cols:
                 conn.execute(f"ALTER TABLE missions ADD COLUMN {col_name} {col_def};")
 
+    def _apply_v52_migrations(self, conn: sqlite3.Connection) -> None:
+        """Idempotently add nullable org_id, brand_id, shared_scope to portfolio-linked tables."""
+        v52_cols = {
+            "org_id": "TEXT DEFAULT NULL",
+            "brand_id": "TEXT DEFAULT NULL",
+            "shared_scope": "TEXT DEFAULT 'private'",
+        }
+        for tbl in ("factory_runs", "missions", "knowledge_items", "ecosystem_items", "scheduled_automations"):
+            existing = {row[1] for row in conn.execute(f"PRAGMA table_info({tbl})").fetchall()}
+            for col_name, col_def in v52_cols.items():
+                if col_name not in existing:
+                    conn.execute(f"ALTER TABLE {tbl} ADD COLUMN {col_name} {col_def};")
+
     def connect(self) -> sqlite3.Connection:
         if self._conn is None:
             # If primary does not exist but cache does, copy cache to primary
@@ -407,6 +506,7 @@ class PraxisDB:
             self._conn.execute("PRAGMA busy_timeout=30000;")
             self._conn.executescript(DDL)
             self._apply_v4_migrations(self._conn)
+            self._apply_v52_migrations(self._conn)
             self._conn.commit()
 
         return self._conn
@@ -795,15 +895,32 @@ class PraxisDB:
         query: str,
         kind: str | None = None,
         limit: int = 20,
+        org_id: str = "",
+        brand_id: str = "",
     ) -> list[dict[str, Any]]:
         """Perform sub-millisecond FTS5 lookup over knowledge_items."""
         clean_q = "".join(c if c.isalnum() or c in " _-" else " " for c in query).strip()
+        scope_clauses: list[str] = []
+        scope_params: list[Any] = []
+        if org_id:
+            scope_clauses.append("(org_id = ? OR shared_scope IN ('holding_group', 'company'))")
+            scope_params.append(org_id)
+        if brand_id:
+            scope_clauses.append("(brand_id = ? OR shared_scope IN ('holding_group', 'brand'))")
+            scope_params.append(brand_id)
+
         if not clean_q:
-            sql = "SELECT id, notebook_id, kind, title, content, source, tags, updated_at FROM knowledge_items"
-            params: list[Any] = []
+            sql = (
+                "SELECT id, notebook_id, kind, title, content, source, tags, "
+                "org_id, brand_id, shared_scope, updated_at FROM knowledge_items"
+            )
+            where: list[str] = list(scope_clauses)
+            params: list[Any] = list(scope_params)
             if kind:
-                sql += " WHERE kind = ?"
+                where.append("kind = ?")
                 params.append(kind)
+            if where:
+                sql += " WHERE " + " AND ".join(where)
             sql += " ORDER BY updated_at DESC LIMIT ?"
             params.append(limit)
             return [dict(r) for r in self.conn.execute(sql, params).fetchall()]
@@ -812,7 +929,8 @@ class PraxisDB:
         fts_expr = " OR ".join(terms) if terms else f'"{clean_q}"'
         try:
             sql = (
-                "SELECT ki.id, ki.notebook_id, ki.kind, ki.title, ki.content, ki.source, ki.tags, ki.updated_at "
+                "SELECT ki.id, ki.notebook_id, ki.kind, ki.title, ki.content, ki.source, ki.tags, "
+                "ki.org_id, ki.brand_id, ki.shared_scope, ki.updated_at "
                 "FROM knowledge_items ki "
                 "JOIN fts_knowledge_items fts ON ki.rowid = fts.rowid "
                 "WHERE fts_knowledge_items MATCH ?"
@@ -821,15 +939,24 @@ class PraxisDB:
             if kind:
                 sql += " AND ki.kind = ?"
                 params.append(kind)
+            if org_id:
+                sql += " AND (ki.org_id = ? OR ki.shared_scope IN ('holding_group', 'company'))"
+                params.append(org_id)
+            if brand_id:
+                sql += " AND (ki.brand_id = ? OR ki.shared_scope IN ('holding_group', 'brand'))"
+                params.append(brand_id)
             sql += " LIMIT ?"
             params.append(limit)
             return [dict(r) for r in self.conn.execute(sql, params).fetchall()]
         except Exception:
             sql = (
-                "SELECT id, notebook_id, kind, title, content, source, tags, updated_at "
+                "SELECT id, notebook_id, kind, title, content, source, tags, "
+                "org_id, brand_id, shared_scope, updated_at "
                 "FROM knowledge_items WHERE (title LIKE ? OR content LIKE ?)"
             )
-            params = [f"%{query}%", f"%{query}%"]
+            params = [f"%{query}%", f"%{query}%", *scope_params]
+            for cl in scope_clauses:
+                sql += f" AND {cl}"
             if kind:
                 sql += " AND kind = ?"
                 params.append(kind)
@@ -932,16 +1059,26 @@ class PraxisDB:
             "updated_at": now,
         }
 
-    def list_automations(self, enabled_only: bool = False) -> list[dict[str, Any]]:
+    def list_automations(self, enabled_only: bool = False, org_id: str = "", brand_id: str = "") -> list[dict[str, Any]]:
         """List registered automations sorted by updated_at desc."""
         sql = (
             "SELECT id, name, trigger_type, trigger_expr, mission_template, enabled, "
-            "last_run_at, last_status, run_count, created_at, updated_at FROM scheduled_automations"
+            "last_run_at, last_status, run_count, org_id, brand_id, shared_scope, created_at, updated_at FROM scheduled_automations"
         )
+        where: list[str] = []
+        params: list[Any] = []
         if enabled_only:
-            sql += " WHERE enabled = 1"
+            where.append("enabled = 1")
+        if org_id:
+            where.append("(org_id = ? OR shared_scope IN ('holding_group', 'company'))")
+            params.append(org_id)
+        if brand_id:
+            where.append("(brand_id = ? OR shared_scope IN ('holding_group', 'brand'))")
+            params.append(brand_id)
+        if where:
+            sql += " WHERE " + " AND ".join(where)
         sql += " ORDER BY updated_at DESC"
-        rows = self.conn.execute(sql).fetchall()
+        rows = self.conn.execute(sql, params).fetchall()
         out = []
         for r in rows:
             d = dict(r)
@@ -1125,8 +1262,8 @@ class PraxisDB:
                (id, title, intent, repo_url, workspace_path, branch_name, stage, status,
                 spec_json, preview_url, preview_port, diff_summary, test_summary,
                 error_message, heal_attempts, max_heal_attempts, github_repo, hf_space,
-                created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                org_id, brand_id, shared_scope, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT(id) DO UPDATE SET
                  title = excluded.title,
                  intent = excluded.intent,
@@ -1145,6 +1282,9 @@ class PraxisDB:
                  max_heal_attempts = excluded.max_heal_attempts,
                  github_repo = excluded.github_repo,
                  hf_space = excluded.hf_space,
+                 org_id = COALESCE(excluded.org_id, factory_runs.org_id),
+                 brand_id = COALESCE(excluded.brand_id, factory_runs.brand_id),
+                 shared_scope = COALESCE(excluded.shared_scope, factory_runs.shared_scope),
                  updated_at = excluded.updated_at""",
             (
                 str(run["id"]),
@@ -1165,6 +1305,9 @@ class PraxisDB:
                 int(run.get("max_heal_attempts") or 5),
                 str(run.get("github_repo") or ""),
                 str(run.get("hf_space") or ""),
+                run.get("org_id") or None,
+                run.get("brand_id") or None,
+                str(run.get("shared_scope") or "private"),
                 float(run.get("created_at") or now),
                 now,
             ),
@@ -1183,9 +1326,19 @@ class PraxisDB:
             d["spec"] = {}
         return d
 
-    def list_factory_runs(self, limit: int = 50) -> list[dict[str, Any]]:
+    def list_factory_runs(self, limit: int = 50, org_id: str = "", brand_id: str = "") -> list[dict[str, Any]]:
+        clauses: list[str] = []
+        params: list[Any] = []
+        if org_id:
+            clauses.append("(org_id = ? OR shared_scope = 'holding_group')")
+            params.append(org_id)
+        if brand_id:
+            clauses.append("(brand_id = ? OR shared_scope IN ('company', 'holding_group'))")
+            params.append(brand_id)
+        where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+        params.append(int(limit))
         rows = self.conn.execute(
-            "SELECT * FROM factory_runs ORDER BY updated_at DESC LIMIT ?", (int(limit),)
+            f"SELECT * FROM factory_runs{where} ORDER BY updated_at DESC LIMIT ?", tuple(params)
         ).fetchall()
         out: list[dict[str, Any]] = []
         for r in rows:

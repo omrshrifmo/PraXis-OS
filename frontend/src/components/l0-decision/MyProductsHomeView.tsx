@@ -15,6 +15,13 @@ interface FactoryRun {
   github_repo?: string;
   hf_space?: string;
   test_summary?: string;
+  org_id?: string | null;
+  brand_id?: string | null;
+}
+
+interface PortfolioRef {
+  organizations?: { id: string; name: string }[];
+  brands?: { id: string; org_id: string; name: string; primary_color?: string }[];
 }
 
 interface SystemProfile {
@@ -26,32 +33,49 @@ interface SystemProfile {
 const STAGES = ['plan', 'build', 'preview', 'ship', 'maintain'] as const;
 
 export function MyProductsHomeView() {
-  const { locale, setRoute, setSelectedRunId } = useCockpitStore();
+  const { locale, activeOrgId, activeBrandId, setRoute, setSelectedRunId } = useCockpitStore();
   const t = (k: TranslationKey) => translate(locale, k);
   const [runs, setRuns] = useState<FactoryRun[]>([]);
+  const [orgs, setOrgs] = useState<{ id: string; name: string }[]>([]);
+  const [brands, setBrands] = useState<{ id: string; org_id: string; name: string; primary_color?: string }[]>([]);
   const [profile, setProfile] = useState<SystemProfile | null>(null);
   const [showNew, setShowNew] = useState(false);
   const [title, setTitle] = useState('');
   const [intent, setIntent] = useState('');
   const [repoUrl, setRepoUrl] = useState('');
   const [stackHint, setStackHint] = useState('python-web');
+  const [newOrgId, setNewOrgId] = useState(activeOrgId ?? '');
+  const [newBrandId, setNewBrandId] = useState(activeBrandId ?? '');
   const [creating, setCreating] = useState(false);
 
   const loadAll = useCallback(async () => {
     try {
-      const [rResp, pResp] = await Promise.all([fetch('/api/v4/factory/runs'), fetch('/api/v4/system/profile')]);
+      const qs = new URLSearchParams();
+      if (activeOrgId) qs.set('org_id', activeOrgId);
+      if (activeBrandId) qs.set('brand_id', activeBrandId);
+      const runsUrl = qs.toString() ? `/api/v4/factory/runs?${qs.toString()}` : '/api/v4/factory/runs';
+      const [rResp, pResp, tResp] = await Promise.all([
+        fetch(runsUrl),
+        fetch('/api/v4/system/profile'),
+        fetch('/api/v4/portfolio/tree'),
+      ]);
       if (rResp.ok) {
         const d = (await rResp.json()) as { runs?: FactoryRun[] };
         setRuns(d.runs ?? []);
       }
       if (pResp.ok) {
         const p = (await pResp.json()) as SystemProfile;
-        setProfile(p);
+        if (p?.active_profile && p?.hardware && p?.spec) setProfile(p);
+      }
+      if (tResp.ok) {
+        const td = (await tResp.json()) as PortfolioRef;
+        setOrgs(td.organizations ?? []);
+        setBrands(td.brands ?? []);
       }
     } catch {
       // Ignore offline errors
     }
-  }, []);
+  }, [activeOrgId, activeBrandId]);
 
   useEffect(() => {
     void loadAll();
@@ -70,6 +94,8 @@ export function MyProductsHomeView() {
           intent: intent.trim(),
           repo_url: repoUrl.trim(),
           stack_hint: stackHint,
+          org_id: (newOrgId || activeOrgId) ?? '',
+          brand_id: (newBrandId || activeBrandId) ?? '',
         }),
       });
       if (resp.ok) {
@@ -157,6 +183,34 @@ export function MyProductsHomeView() {
               className="px-3 py-2 rounded bg-surface-1 border border-border-subtle font-mono text-xs text-ink-primary"
             />
           </div>
+          {(orgs.length > 0 || brands.length > 0) && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <select
+                value={newOrgId}
+                onChange={(e) => setNewOrgId(e.target.value)}
+                className="px-3 py-2 rounded bg-surface-1 border border-border-subtle text-xs text-ink-primary"
+              >
+                <option value="">{t('portfolio_all_companies')}</option>
+                {orgs.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={newBrandId}
+                onChange={(e) => setNewBrandId(e.target.value)}
+                className="px-3 py-2 rounded bg-surface-1 border border-border-subtle text-xs text-ink-primary"
+              >
+                <option value="">{t('portfolio_all_brands')}</option>
+                {brands.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <textarea
             rows={3}
             value={intent}
@@ -208,6 +262,20 @@ export function MyProductsHomeView() {
                     <div dir="ltr" className="font-mono text-[11px] text-ink-muted mt-0.5">
                       {run.branch_name} · {run.status}
                     </div>
+                    {(run.org_id || run.brand_id) && (
+                      <div className="flex flex-wrap gap-1.5 mt-1">
+                        {run.org_id && (
+                          <span className="px-1.5 py-0.5 rounded bg-surface-3 text-[10px] font-mono text-ink-secondary">
+                            {orgs.find((o) => o.id === run.org_id)?.name ?? run.org_id}
+                          </span>
+                        )}
+                        {run.brand_id && (
+                          <span className="px-1.5 py-0.5 rounded bg-primary-soft text-[10px] font-mono text-primary">
+                            {brands.find((b) => b.id === run.brand_id)?.name ?? run.brand_id}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <button
                     type="button"

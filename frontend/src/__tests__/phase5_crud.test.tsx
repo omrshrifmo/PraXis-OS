@@ -16,8 +16,10 @@ import { RemoteFleetView } from '../components/subsystems/RemoteFleetView';
 import { GatesVerificationView } from '../components/l3-inspector/GatesVerificationView';
 import { OnboardingWizard } from '../components/onboarding/OnboardingWizard';
 import { MyProductsHomeView } from '../components/l0-decision/MyProductsHomeView';
+import { CompaniesBrandsView } from '../components/l0-decision/CompaniesBrandsView';
 import { ProductWorkspaceView } from '../components/l0-decision/ProductWorkspaceView';
 import { SettingsView } from '../components/settings/SettingsView';
+import { AppShell } from '../components/shell/AppShell';
 import { useCockpitStore } from '../store/useCockpitStore';
 
 function mockFetch(payload: unknown = {}) {
@@ -413,5 +415,120 @@ describe('PraXis OS v4.1 Phase 5 Views & Interactive CRUD', () => {
     fireEvent.click(screen.getByRole('button', { name: /Next/i }));
     expect(screen.getByRole('button', { name: /My Web App/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /REST API Service/i })).toBeTruthy();
+  });
+
+  it('33. CompaniesBrandsView Tree tab renders company hierarchy and creates a new company', async () => {
+    const fetchSpy = mockFetch({
+      tree: [{ id: 'org_1', name: 'Nile Holding', org_type: 'holding', product_count: 2, brands: [], children: [] }],
+      organizations: [{ id: 'org_1', name: 'Nile Holding', org_type: 'holding' }],
+      relationships: [],
+      brands: [],
+      team_config: { mode: 'solo', approval_policy: 'solo_instant' },
+      totals: { organizations: 1, brands: 0, relationships: 0, products: 2 },
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+    render(<CompaniesBrandsView />);
+    await waitFor(() => expect(screen.getByText('Nile Holding')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /New Company/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Company name/i), { target: { value: 'Delta Labs' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save/i }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith('/api/v4/orgs', expect.anything()));
+  });
+
+  it('34. CompaniesBrandsView Brand Studio creates a brand with inline SVG preview', async () => {
+    const fetchSpy = mockFetch({
+      tree: [],
+      organizations: [{ id: 'org_1', name: 'Nile Holding', org_type: 'holding' }],
+      relationships: [],
+      brands: [{ id: 'br_1', org_id: 'org_1', name: 'NilePay', tagline: 'Fast', primary_color: '#3BA1E3', accent_color: '#8B5CF6', logo_svg: '<svg></svg>' }],
+      team_config: { mode: 'solo', approval_policy: 'solo_instant' },
+      totals: { organizations: 1, brands: 1, relationships: 0, products: 0 },
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+    render(<CompaniesBrandsView />);
+    fireEvent.click(screen.getByRole('button', { name: /Brand Identity Studio/i }));
+    await waitFor(() => expect(screen.getByText('NilePay')).toBeTruthy());
+    fireEvent.change(screen.getByPlaceholderText('Brand Name'), { target: { value: 'NileCloud' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save/i }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith('/api/v4/brands', expect.anything()));
+  });
+
+  it('35. CompaniesBrandsView Team tab toggles Solo/Team mode and adds members', async () => {
+    const fetchSpy = mockFetch({
+      tree: [],
+      organizations: [],
+      relationships: [],
+      brands: [],
+      team_config: { mode: 'solo', approval_policy: 'solo_instant' },
+      members: [{ id: 'owner_local', display_name: 'Founder', role: 'owner', status: 'active' }],
+      audit_log: [],
+      totals: { organizations: 0, brands: 0, relationships: 0, products: 0 },
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+    render(<CompaniesBrandsView />);
+    fireEvent.click(screen.getByRole('button', { name: /Team & Governance/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Team Mode$/i }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith('/api/v4/team/config', expect.anything()));
+    fireEvent.change(screen.getByPlaceholderText('Member name'), { target: { value: 'Lead Engineer' } });
+    fireEvent.click(screen.getByRole('button', { name: /Add Member/i }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith('/api/v4/team/members', expect.anything()));
+  });
+
+  it('36. AppShell Global Context Switcher updates activeOrgId & activeBrandId', async () => {
+    vi.stubGlobal(
+      'fetch',
+      mockFetch({
+        organizations: [{ id: 'org_x', name: 'Org X' }],
+        brands: [{ id: 'br_x', org_id: 'org_x', name: 'Brand X' }],
+      }),
+    );
+    render(
+      <AppShell>
+        <div>Body</div>
+      </AppShell>,
+    );
+    const select = await screen.findByTestId('portfolio-context-select');
+    await waitFor(() => expect(screen.getByText('Org X')).toBeTruthy());
+    fireEvent.change(select, { target: { value: 'brand:br_x' } });
+    expect(useCockpitStore.getState().activeOrgId).toBe('org_x');
+    expect(useCockpitStore.getState().activeBrandId).toBe('br_x');
+  });
+
+  it('37. MyProductsHomeView renders Company & Brand badges and filters by activeOrgId', async () => {
+    useCockpitStore.setState({ activeOrgId: 'org_1', activeBrandId: null });
+    const fetchSpy = mockFetch({
+      runs: [
+        {
+          id: 'run_1',
+          title: 'Pay App',
+          intent: 'Payments',
+          stage: 'plan',
+          status: 'planned',
+          workspace_path: '/tmp/p',
+          branch_name: 'main',
+          org_id: 'org_1',
+          brand_id: 'br_1',
+        },
+      ],
+      organizations: [{ id: 'org_1', name: 'Nile Co' }],
+      brands: [{ id: 'br_1', org_id: 'org_1', name: 'NilePay' }],
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+    render(<MyProductsHomeView />);
+    await waitFor(() => expect(screen.getByText('Nile Co')).toBeTruthy());
+    expect(screen.getByText('NilePay')).toBeTruthy();
+    expect(fetchSpy).toHaveBeenCalledWith('/api/v4/factory/runs?org_id=org_1');
+  });
+
+  it('38. OnboardingWizard Step 4 submits optional company name on Finish', async () => {
+    const fetchSpy = mockFetch({ ok: true });
+    vi.stubGlobal('fetch', fetchSpy);
+    render(<OnboardingWizard />);
+    fireEvent.click(screen.getByRole('button', { name: /Next/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Next/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Next/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Nile Studio/i), { target: { value: 'Apex Studio' } });
+    fireEvent.click(screen.getByRole('button', { name: /Launch Cockpit/i }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith('/api/v4/orgs', expect.anything()));
   });
 });

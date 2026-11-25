@@ -36,6 +36,8 @@ from praxis_os.kernel_facade import (
     get_tool_slots_v4,
     get_tools_catalog_v4,
     get_webchats_v4,
+    handle_v5_get,
+    handle_v5_write,
     ide_handoff_v4,
     install_tool_v4,
     list_providers_v4,
@@ -252,6 +254,8 @@ def handle_v4_get(handler: Any, path: str, query_str: str) -> bool:
             handler._send_json(200, {"status": "ok", "resource": MCP_APP_RESOURCES[uri], "html": _render_mcp_app_resource(uri)})
         else:
             handler._send_json(200, {"status": "ok", "resources": list(MCP_APP_RESOURCES.values())})
+    elif (v5_res := handle_v5_get(path, qs, db=db)) is not None:
+        handler._send_json(v5_res[0], v5_res[1])
     else:
         return False
 
@@ -555,6 +559,8 @@ def handle_v4_write(handler: Any, method: str, path: str, payload: dict[str, Any
         handler._send_json(200, {"status": "ok", **explain_error_plain_language(str(payload.get("error") or payload.get("trace") or ""))})
     elif path == "/api/v4/ide/handoff" and method == "POST":
         handler._send_json(200, {"status": "ok", **ide_handoff_v4(ide=str(payload.get("ide") or "zed"), file_path=str(payload.get("file_path") or ""))})
+    elif (v5_res := handle_v5_write(method, path, payload, db=db)) is not None:
+        handler._send_json(v5_res[0], v5_res[1])
     else:
         return False
 

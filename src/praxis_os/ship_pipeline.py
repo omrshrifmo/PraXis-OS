@@ -24,7 +24,7 @@ from rich.console import Console
 from rich.table import Table
 
 console = Console()
-VERSION = "4.1.0"
+VERSION = "5.0.0"
 
 STAGES = [
     ("doctor", "System health & environment diagnostic check"),
@@ -351,7 +351,7 @@ def _generate_grand_audit(root: Path, all_gates: list[Any], z3_res: dict) -> dic
             "subagent_genomes": 22,
             "mcp_tools": 76,
             "domain_cartridges": 16,
-            "sqlite_wal_tables": 27,
+            "sqlite_wal_tables": 31,
             "capability_slots": 12,
             "peer_engines": 11,
         },

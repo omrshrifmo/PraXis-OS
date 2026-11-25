@@ -15,6 +15,9 @@ import { AegisOpsView } from '../components/subsystems/AegisOpsView';
 import { RemoteFleetView } from '../components/subsystems/RemoteFleetView';
 import { GatesVerificationView } from '../components/l3-inspector/GatesVerificationView';
 import { OnboardingWizard } from '../components/onboarding/OnboardingWizard';
+import { MyProductsHomeView } from '../components/l0-decision/MyProductsHomeView';
+import { ProductWorkspaceView } from '../components/l0-decision/ProductWorkspaceView';
+import { SettingsView } from '../components/settings/SettingsView';
 import { useCockpitStore } from '../store/useCockpitStore';
 
 function mockFetch(payload: unknown = {}) {
@@ -291,5 +294,62 @@ describe('PraXis OS v4.1 Phase 5 Views & Interactive CRUD', () => {
     await waitFor(() => expect(screen.getByDisplayValue('Ship Candidate')).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: /Ship/i }));
     expect(useCockpitStore.getState().releaseModalMissionId).toBe('m9');
+  });
+
+  it('23. MyProductsHomeView renders hardware profile pill and Build New Product flow', async () => {
+    vi.stubGlobal(
+      'fetch',
+      mockFetch({
+        runs: [{ id: 'run_1', title: 'Invoice App', intent: 'Build invoices', stage: 'preview', status: 'awaiting_ship', branch_name: 'praxis/run_1', workspace_path: '/tmp/inv' }],
+        active_profile: 'ultra_lite',
+        spec: { label: 'Ultra-Lite', daemon_ram_target_mb: 40, max_parallel_workers: 2 },
+        hardware: { cpu_cores: 2, ram_total_gb: 4 },
+      }),
+    );
+    render(<MyProductsHomeView />);
+    await waitFor(() => expect(screen.getByText('Invoice App')).toBeTruthy());
+    expect(screen.getByText(/ULTRA_LITE/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Build New Product/i }));
+    expect(screen.getByPlaceholderText(/InvoiceFlow API/i)).toBeTruthy();
+  });
+
+  it('24. ProductWorkspaceView renders 5-step studio, timeline, and live preview', async () => {
+    useCockpitStore.setState({ selectedRunId: 'run_1' });
+    vi.stubGlobal(
+      'fetch',
+      mockFetch({
+        run: { id: 'run_1', title: 'Studio App', intent: 'Demo', workspace_path: '/tmp/s', branch_name: 'praxis/run_1', stage: 'preview', status: 'awaiting_ship', preview_url: 'http://127.0.0.1:9999/' },
+        steps: [{ id: 's1', step_index: 1, stage: 'plan', title: 'Generated PRODUCT_SPEC.json', status: 'completed', detail: '', output_log: '', duration_ms: 5 }],
+        artifacts: [{ id: 'a1', kind: 'source', path: 'app/main.py', summary: 'main' }],
+        preview_alive: true,
+      }),
+    );
+    render(<ProductWorkspaceView />);
+    await waitFor(() => expect(screen.getByText('Studio App')).toBeTruthy());
+    expect(screen.getByTitle('Preview Studio App')).toBeTruthy();
+  });
+
+  it('25. IntegrationsHubView renders GitHub & Hugging Face hardware-aware tabs', async () => {
+    vi.stubGlobal(
+      'fetch',
+      mockFetch({
+        authenticated: false,
+        models: [{ id: 'Qwen/Qwen2.5-Coder-1.5B-GGUF', downloads: 100, est_ram_gb: 1.0, fits_hardware: true, recommendation: 'Fits local RAM' }],
+        budget_gb: 4.0,
+      }),
+    );
+    render(<IntegrationsHubView />);
+    expect(screen.getByRole('button', { name: /^GitHub$/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Hugging Face$/i }));
+    await waitFor(() => expect(screen.getByText(/Qwen2\.5-Coder-1\.5B-GGUF/i)).toBeTruthy());
+  });
+
+  it('26. SettingsView displays Hardware Adaptive Runtime Profile selector', async () => {
+    const fetchSpy = mockFetch({ active_profile: 'ultra_lite', hardware: { cpu_cores: 2, ram_total_gb: 4 } });
+    vi.stubGlobal('fetch', fetchSpy);
+    render(<SettingsView />);
+    const btn = await screen.findByRole('button', { name: /Ultra-Lite/i });
+    fireEvent.click(btn);
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith('/api/v4/system/profile', expect.anything()));
   });
 });

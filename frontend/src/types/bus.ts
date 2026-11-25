@@ -4,6 +4,8 @@ export type ThemeId = 'onyx-dark' | 'slate-obsidian' | 'hc-terminal' | 'daylight
 export type AutonomyTier = 'guided' | 'balanced' | 'autopilot';
 
 export type RouteId =
+  | 'my-products'
+  | 'product-workspace'
   | 'factory-floor'
   | 'projects'
   | 'architecture'

@@ -49,7 +49,9 @@ interface CockpitState {
   inspectorOpen: boolean;
   onboardingCompleted: boolean;
   selectedProjectId: string | null;
+  selectedRunId: string | null;
   releaseModalMissionId: string | null;
+  setSelectedRunId: (id: string | null) => void;
   ramMb: number;
   latencyMs: number;
   isrUs: number;
@@ -75,6 +77,8 @@ interface CockpitState {
 }
 
 const ROUTE_TO_ZOOM: Record<RouteId, ZoomLevel> = {
+  'my-products': 'L0',
+  'product-workspace': 'L0',
   'factory-floor': 'L0',
   projects: 'L0',
   onboarding: 'L0',
@@ -140,7 +144,9 @@ export const useCockpitStore = create<CockpitState>((set, get) => ({
   inspectorOpen: false,
   onboardingCompleted: safeGetStorage('praxis.onboarded') === '1',
   selectedProjectId: null,
+  selectedRunId: null,
   releaseModalMissionId: null,
+  setSelectedRunId: (id) => set({ selectedRunId: id }),
   ramMb: 46.2,
   latencyMs: 0.14,
   isrUs: 11.4,

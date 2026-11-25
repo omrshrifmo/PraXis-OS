@@ -6,6 +6,12 @@ import { FactoryFloorView } from './components/l0-decision/FactoryFloorView';
 import { ReleaseCompleteModal } from './components/l0-decision/ReleaseCompleteModal';
 import { useCockpitStore } from './store/useCockpitStore';
 
+const MyProductsHomeView = lazy(() =>
+  import('./components/l0-decision/MyProductsHomeView').then((m) => ({ default: m.MyProductsHomeView })),
+);
+const ProductWorkspaceView = lazy(() =>
+  import('./components/l0-decision/ProductWorkspaceView').then((m) => ({ default: m.ProductWorkspaceView })),
+);
 const ProjectsTableView = lazy(() =>
   import('./components/l0-decision/ProjectsTableView').then((m) => ({ default: m.ProjectsTableView })),
 );
@@ -86,6 +92,8 @@ export function App() {
       <ProInspectorDrawer />
       <ReleaseCompleteModal />
       <Suspense fallback={<div className="p-6 font-mono text-xs text-ink-muted">Loading PraXis view...</div>}>
+        {route === 'my-products' && <MyProductsHomeView />}
+        {route === 'product-workspace' && <ProductWorkspaceView />}
         {route === 'factory-floor' && <FactoryFloorView />}
         {route === 'projects' &&
           (selectedProjectId === '__new__' ? (

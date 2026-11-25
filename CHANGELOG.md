@@ -5,6 +5,14 @@ All notable changes to the PraXis OS Civilization project will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.0.0] - 2026-11-25
+
+### Added (Production Autonomous Factory, GitHub + Hugging Face & Low-Spec PC Mode)
+- **Real End-to-End Autonomous Factory Runner (`src/praxis_forge/factory_runner.py`):** Replaced simulated mission runs with a real 5-stage build loop (`Plan -> Build -> Verify & Self-Heal -> Live Preview -> Ship & Maintain`) persisted in SQLite WAL (`factory_runs`, `factory_steps`, `factory_artifacts`) and isolated Git branches (`praxis/<run_id>`), synthesizing runnable source + unit tests, running real `pytest`/`npm`/`cargo` test loops, serving live localhost previews on ephemeral ports, and shipping/rolling back cleanly.
+- **First-Class GitHub & Hugging Face Connectors + OS Keyring (`src/praxis_os/secrets_store.py`, `src/praxis_forge/connectors/github_hub.py`, `src/praxis_mind/connectors/huggingface_hub.py`):** Added Fernet-encrypted OS Keyring secret vault (`~/.config/praxis-os/secrets.enc`), GitHub OAuth Device Flow + `gh auth token` reuse + repos/clone/issues/PRs/Actions/Releases, and Hugging Face token auth + hardware-aware GGUF/ONNX model recommender + Serverless Inference router + Spaces deployment.
+- **Old & Low-Spec PC Adaptive Runtime Profiles (`src/praxis_os/hardware_profile.py`):** Auto-detects CPU, RAM, swap, GPU/VRAM, and disk space to configure `ultra_lite` (`<= 8 GB` RAM, `<= 40 MiB` daemon target, 2 parallel workers, cloud AI offload), `balanced`, or `full` mode.
+- **Human-Close Multi-Product Workspace (`MyProductsHomeView.tsx`, `ProductWorkspaceView.tsx`):** Added calm "My Products" portfolio cards and 5-Step Product Studio (`Plan`, `Build`, `Preview & Verify`, `Launch`, `Maintain`) in Focus Mode while tucking all 9 deep subsystems under Pro Mode.
+
 ## [4.1.0] - 2026-11-25
 
 ### Added & Remediated (Phase 5 Zero-Stubs Full-Stack Cockpit & Tray-Sleep)

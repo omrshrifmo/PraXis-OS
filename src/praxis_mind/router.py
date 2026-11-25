@@ -136,7 +136,7 @@ class BifrostRouter:
         {"id": "openrouter-free", "name": "OpenRouter", "env_key": "OPENROUTER_API_KEY", "endpoint": "https://openrouter.ai/api/v1/models", "model": "qwen/qwen-2.5-coder-32b-instruct:free", "category": "free_api", "protocol": "openai"},
         {"id": "together-ai", "name": "Together AI", "env_key": "TOGETHER_API_KEY", "endpoint": "https://api.together.xyz/v1/models", "model": "Qwen/Qwen2.5-Coder-32B-Instruct", "category": "cloud_gpu", "protocol": "openai"},
         {"id": "fireworks-ai", "name": "Fireworks AI", "env_key": "FIREWORKS_API_KEY", "endpoint": "https://api.fireworks.ai/inference/v1/models", "model": "accounts/fireworks/models/llama-v3p3-70b-instruct", "category": "cloud_gpu", "protocol": "openai"},
-        {"id": "huggingface-inference", "name": "Hugging Face Inference", "env_key": "HF_TOKEN", "endpoint": "https://api-inference.huggingface.co/models", "model": "Qwen/Qwen2.5-Coder-32B-Instruct", "category": "cloud_gpu", "protocol": "huggingface"},
+        {"id": "huggingface-inference", "name": "Hugging Face Inference", "env_key": "HF_TOKEN", "endpoint": "https://router.huggingface.co/v1/chat/completions", "model": "Qwen/Qwen2.5-Coder-7B-Instruct", "category": "cloud_gpu", "protocol": "huggingface"},
         {"id": "replicate", "name": "Replicate GPU", "env_key": "REPLICATE_API_TOKEN", "endpoint": "https://api.replicate.com/v1/models", "model": "meta/meta-llama-3-70b-instruct", "category": "cloud_gpu", "protocol": "replicate"},
         {"id": "runpod", "name": "RunPod Serverless GPU", "env_key": "RUNPOD_API_KEY", "endpoint": "https://api.runpod.ai/v2", "model": "vllm-worker", "category": "cloud_gpu", "protocol": "openai"},
         {"id": "modal", "name": "Modal Cloud GPU", "env_key": "MODAL_TOKEN_ID", "endpoint": "https://api.modal.com/v1", "model": "custom-gpu-fn", "category": "cloud_gpu", "protocol": "openai"},
@@ -753,6 +753,9 @@ def list_cloud_providers(custom_items: list[dict[str, Any]] | None = None) -> li
     for p in BifrostRouter.CLOUD_GPU_PROVIDERS:
         env_key = str(p.get("env_key", ""))
         has_env = bool(env_key and os.environ.get(env_key, "").strip())
+        if not has_env and p["id"] == "huggingface-inference":
+            from praxis_mind.connectors.huggingface_hub import resolve_hf_token
+            has_env = bool(resolve_hf_token()[0])
         out.append({**p, "configured": has_env, "source": "builtin", "status": "READY" if has_env else "KEY_NEEDED"})
         seen.add(p["id"])
     for c in custom_items or []:

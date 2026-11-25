@@ -785,3 +785,230 @@ def sync_skills_v4(db: PraxisDB | None = None) -> dict[str, Any]:
             )
             synced += 1
     return {"ok": True, "synced_count": synced, "skills": store.list_ecosystem_items(category="skill")}
+
+
+# --- PraXis OS v5.0 Production Factory, GitHub, Hugging Face & Hardware Profile ---
+
+
+def get_system_profile_v5(db: PraxisDB | None = None) -> dict[str, Any]:
+    from praxis_os.hardware_profile import get_runtime_profile
+    return get_runtime_profile(db=db or get_db())
+
+
+def set_system_profile_v5(profile_id: str, db: PraxisDB | None = None) -> dict[str, Any]:
+    from praxis_os.hardware_profile import set_runtime_profile
+    return set_runtime_profile(profile_id, db=db or get_db())
+
+
+def handle_v5_get(path: str, qs: dict[str, list[str]], db: PraxisDB | None = None) -> tuple[int, dict[str, Any]] | None:
+    """Dispatch v5.0 GET /api/v4/{factory,github,huggingface,system}/* endpoints."""
+    import re
+    import urllib.parse
+
+    store = db or get_db()
+
+    if path == "/api/v4/system/profile":
+        return 200, {"status": "ok", **get_system_profile_v5(db=store)}
+
+    if path == "/api/v4/factory/runs":
+        return 200, {"status": "ok", "runs": store.list_factory_runs()}
+    if m := re.match(r"^/api/v4/factory/runs/([^/]+)$", path):
+        from praxis_forge.factory_runner import FactoryRunner
+        rid = urllib.parse.unquote(m.group(1))
+        detail = FactoryRunner(db=store).get_run_detail(rid)
+        if detail is None:
+            return 404, {"status": "error", "error": f"Factory run not found: {rid}"}
+        return 200, {"status": "ok", **detail}
+    if m := re.match(r"^/api/v4/factory/runs/([^/]+)/preview$", path):
+        from praxis_forge.factory_runner import FactoryRunner
+        rid = urllib.parse.unquote(m.group(1))
+        detail = FactoryRunner(db=store).get_run_detail(rid)
+        if detail is None:
+            return 404, {"status": "error", "error": f"Factory run not found: {rid}"}
+        run = detail["run"]
+        return 200, {
+            "status": "ok",
+            "run_id": rid,
+            "preview_url": run.get("preview_url", ""),
+            "preview_port": run.get("preview_port", 0),
+            "preview_alive": detail["preview_alive"],
+            "diff_summary": run.get("diff_summary", ""),
+            "test_summary": run.get("test_summary", ""),
+            "steps": detail["steps"],
+        }
+
+    if path == "/api/v4/github/status":
+        from praxis_forge.connectors.github_hub import get_github_status
+        return 200, {"status": "ok", **get_github_status()}
+    if path == "/api/v4/github/repos":
+        from praxis_forge.connectors.github_hub import list_repos
+        return 200, {"status": "ok", **list_repos()}
+    if m := re.match(r"^/api/v4/github/repos/([^/]+)/([^/]+)/issues$", path):
+        from praxis_forge.connectors.github_hub import list_issues
+        return 200, {"status": "ok", **list_issues(urllib.parse.unquote(m.group(1)), urllib.parse.unquote(m.group(2)))}
+    if m := re.match(r"^/api/v4/github/repos/([^/]+)/([^/]+)/pulls$", path):
+        from praxis_forge.connectors.github_hub import list_pulls
+        return 200, {"status": "ok", **list_pulls(urllib.parse.unquote(m.group(1)), urllib.parse.unquote(m.group(2)))}
+    if m := re.match(r"^/api/v4/github/repos/([^/]+)/([^/]+)/actions$", path):
+        from praxis_forge.connectors.github_hub import list_actions
+        return 200, {"status": "ok", **list_actions(urllib.parse.unquote(m.group(1)), urllib.parse.unquote(m.group(2)))}
+
+    if path == "/api/v4/huggingface/status":
+        from praxis_mind.connectors.huggingface_hub import get_hf_status
+        return 200, {"status": "ok", **get_hf_status()}
+    if path == "/api/v4/huggingface/models/search":
+        from praxis_mind.connectors.huggingface_hub import search_models
+        q = (qs.get("q") or ["qwen2.5-coder"])[0]
+        max_ram = float((qs.get("max_ram_gb") or ["0"])[0] or 0.0)
+        return 200, {"status": "ok", **search_models(query=q, max_ram_gb=max_ram)}
+    if path == "/api/v4/huggingface/datasets":
+        from praxis_mind.connectors.huggingface_hub import list_datasets
+        q = (qs.get("q") or ["code"])[0]
+        return 200, {"status": "ok", **list_datasets(query=q)}
+    if path == "/api/v4/huggingface/spaces":
+        from praxis_mind.connectors.huggingface_hub import list_spaces
+        author = (qs.get("author") or [""])[0]
+        return 200, {"status": "ok", **list_spaces(author=author)}
+
+    return None
+
+
+def handle_v5_write(
+    method: str, path: str, payload: dict[str, Any], db: PraxisDB | None = None
+) -> tuple[int, dict[str, Any]] | None:
+    """Dispatch v5.0 POST/PUT/DELETE /api/v4/{factory,github,huggingface,system}/* endpoints."""
+    import re
+    import urllib.parse
+
+    store = db or get_db()
+
+    if path == "/api/v4/system/profile" and method in ("POST", "PUT", "PATCH"):
+        res = set_system_profile_v5(str(payload.get("profile_id") or payload.get("profile") or "balanced"), db=store)
+        return (200 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+
+    if path == "/api/v4/factory/runs" and method == "POST":
+        from praxis_forge.factory_runner import FactoryRunner
+        res = FactoryRunner(db=store).create_and_plan_run(
+            intent=str(payload.get("intent") or ""),
+            title=str(payload.get("title") or ""),
+            repo_url=str(payload.get("repo_url") or ""),
+            target_dir=str(payload.get("target_dir") or ""),
+            stack_hint=str(payload.get("stack_hint") or ""),
+            max_heal_attempts=int(payload.get("max_heal_attempts") or 5),
+        )
+        return (201 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+    if m := re.match(r"^/api/v4/factory/runs/([^/]+)$", path):
+        if method == "DELETE":
+            rid = urllib.parse.unquote(m.group(1))
+            deleted = store.delete_factory_run(rid)
+            return (200 if deleted else 404), {"status": "ok" if deleted else "error", "deleted": deleted, "id": rid}
+    if m := re.match(r"^/api/v4/factory/runs/([^/]+)/approve$", path):
+        if method == "POST":
+            from praxis_forge.factory_runner import FactoryRunner
+            res = FactoryRunner(db=store).approve_and_run(urllib.parse.unquote(m.group(1)))
+            return (200 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+    if m := re.match(r"^/api/v4/factory/runs/([^/]+)/ship$", path):
+        if method == "POST":
+            from praxis_forge.factory_runner import FactoryRunner
+            from praxis_mind.connectors.huggingface_hub import deploy_space
+            res = FactoryRunner(db=store).ship_run(
+                urllib.parse.unquote(m.group(1)),
+                tag_name=str(payload.get("tag_name") or "v0.1.0"),
+                github_repo=str(payload.get("github_repo") or ""),
+                create_github_release=bool(payload.get("create_github_release", False)),
+                hf_space=str(payload.get("hf_space") or ""),
+                hf_deploy_fn=deploy_space,
+            )
+            return (200 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+    if m := re.match(r"^/api/v4/factory/runs/([^/]+)/undo$", path):
+        if method == "POST":
+            from praxis_forge.factory_runner import FactoryRunner
+            res = FactoryRunner(db=store).undo_run(urllib.parse.unquote(m.group(1)))
+            return (200 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+    if m := re.match(r"^/api/v4/factory/runs/([^/]+)/(pause|resume|cancel)$", path):
+        if method == "POST":
+            from praxis_forge.factory_runner import FactoryRunner
+            res = FactoryRunner(db=store).set_run_state(urllib.parse.unquote(m.group(1)), m.group(2))
+            return (200 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+
+    if path == "/api/v4/github/auth/device" and method == "POST":
+        from praxis_forge.connectors.github_hub import start_device_flow
+        res = start_device_flow(str(payload.get("client_id") or ""))
+        return (200 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+    if path == "/api/v4/github/auth/poll" and method == "POST":
+        from praxis_forge.connectors.github_hub import poll_device_flow
+        res = poll_device_flow(str(payload.get("device_code") or ""), str(payload.get("client_id") or ""))
+        return 200, {"status": "ok" if res.get("ok") else "pending", **res}
+    if path == "/api/v4/github/auth/token" and method == "POST":
+        from praxis_forge.connectors.github_hub import save_github_token
+        res = save_github_token(str(payload.get("token") or ""))
+        return (200 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+    if path == "/api/v4/github/auth" and method == "DELETE":
+        from praxis_forge.connectors.github_hub import disconnect_github
+        return 200, {"status": "ok", **disconnect_github()}
+    if path == "/api/v4/github/repos" and method == "POST":
+        from praxis_forge.connectors.github_hub import create_repo
+        res = create_repo(
+            str(payload.get("name") or ""),
+            description=str(payload.get("description") or ""),
+            private=bool(payload.get("private", True)),
+        )
+        return (201 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+    if path == "/api/v4/github/repos/clone" and method == "POST":
+        from praxis_forge.connectors.github_hub import clone_repo
+        res = clone_repo(str(payload.get("repo") or payload.get("url") or ""), target_dir=str(payload.get("target_dir") or ""))
+        return (200 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+    if m := re.match(r"^/api/v4/github/repos/([^/]+)/([^/]+)/pulls$", path):
+        if method == "POST":
+            from praxis_forge.connectors.github_hub import create_pull
+            res = create_pull(
+                urllib.parse.unquote(m.group(1)),
+                urllib.parse.unquote(m.group(2)),
+                title=str(payload.get("title") or "Automated PR from PraXis"),
+                head=str(payload.get("head") or ""),
+                base=str(payload.get("base") or "main"),
+                body=str(payload.get("body") or ""),
+            )
+            return (201 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+    if m := re.match(r"^/api/v4/github/repos/([^/]+)/([^/]+)/releases$", path):
+        if method == "POST":
+            from praxis_forge.connectors.github_hub import create_release
+            res = create_release(
+                urllib.parse.unquote(m.group(1)),
+                urllib.parse.unquote(m.group(2)),
+                tag_name=str(payload.get("tag_name") or "v0.1.0"),
+                name=str(payload.get("name") or ""),
+                body=str(payload.get("body") or ""),
+                draft=bool(payload.get("draft", False)),
+                prerelease=bool(payload.get("prerelease", False)),
+            )
+            return (201 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+
+    if path == "/api/v4/huggingface/auth" and method == "POST":
+        from praxis_mind.connectors.huggingface_hub import save_hf_token
+        res = save_hf_token(str(payload.get("token") or ""))
+        return (200 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+    if path == "/api/v4/huggingface/auth" and method == "DELETE":
+        from praxis_mind.connectors.huggingface_hub import disconnect_hf
+        return 200, {"status": "ok", **disconnect_hf()}
+    if path == "/api/v4/huggingface/models/pull" and method == "POST":
+        from praxis_mind.connectors.huggingface_hub import pull_model
+        res = pull_model(str(payload.get("model_id") or ""))
+        return (200 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+    if path == "/api/v4/huggingface/inference/test" and method == "POST":
+        from praxis_mind.connectors.huggingface_hub import test_hf_inference
+        res = test_hf_inference(
+            model_id=str(payload.get("model_id") or "Qwen/Qwen2.5-Coder-7B-Instruct"),
+            prompt=str(payload.get("prompt") or "Reply OK"),
+        )
+        return (200 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+    if path == "/api/v4/huggingface/spaces/deploy" and method == "POST":
+        from praxis_mind.connectors.huggingface_hub import deploy_space
+        res = deploy_space(
+            space_name=str(payload.get("space_name") or ""),
+            sdk=str(payload.get("sdk") or "static"),
+            private=bool(payload.get("private", False)),
+        )
+        return (200 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+
+    return None

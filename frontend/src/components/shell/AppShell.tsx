@@ -31,25 +31,27 @@ interface NavEntry {
   code: string;
   icon: typeof Activity;
   badge?: string;
+  proOnly?: boolean;
 }
 
 const NAV_ITEMS: NavEntry[] = [
+  { id: 'my-products', labelKey: 'nav_my_products', code: 'PRX-00', icon: FolderKanban },
   { id: 'factory-floor', labelKey: 'nav_factory_floor', code: 'PRX-01', icon: Activity },
-  { id: 'projects', labelKey: 'nav_projects', code: 'PRX-02', icon: FolderKanban },
-  { id: 'architecture', labelKey: 'nav_architecture', code: 'PRX-03', icon: Layers },
-  { id: 'studio', labelKey: 'nav_visual_studio', code: 'PRX-04', icon: PenTool },
-  { id: 'hardware', labelKey: 'nav_hardware', code: 'PRX-05', icon: Cpu },
-  { id: 'workflows', labelKey: 'nav_workflows', code: 'PRX-06', icon: GitBranch },
-  { id: 'swarm', labelKey: 'nav_swarm', code: 'PRX-07', icon: Bot, badge: '22' },
+  { id: 'projects', labelKey: 'nav_projects', code: 'PRX-02', icon: FolderKanban, proOnly: true },
+  { id: 'architecture', labelKey: 'nav_architecture', code: 'PRX-03', icon: Layers, proOnly: true },
+  { id: 'studio', labelKey: 'nav_visual_studio', code: 'PRX-04', icon: PenTool, proOnly: true },
+  { id: 'hardware', labelKey: 'nav_hardware', code: 'PRX-05', icon: Cpu, proOnly: true },
+  { id: 'workflows', labelKey: 'nav_workflows', code: 'PRX-06', icon: GitBranch, proOnly: true },
+  { id: 'swarm', labelKey: 'nav_swarm', code: 'PRX-07', icon: Bot, badge: '22', proOnly: true },
   { id: 'tools', labelKey: 'nav_tool_hub', code: 'PRX-08', icon: Wrench, badge: '348' },
   { id: 'bifrost', labelKey: 'nav_bifrost', code: 'PRX-09', icon: Router },
   { id: 'integrations', labelKey: 'nav_integrations', code: 'PRX-10', icon: Plug },
   { id: 'knowledge', labelKey: 'nav_knowledge', code: 'PRX-11', icon: Database },
-  { id: 'mind', labelKey: 'nav_mind', code: 'PRX-12', icon: Brain },
-  { id: 'genesis', labelKey: 'nav_genesis', code: 'PRX-13', icon: Compass },
-  { id: 'aegis', labelKey: 'nav_aegis', code: 'PRX-14', icon: Shield },
-  { id: 'remote', labelKey: 'nav_remote', code: 'PRX-15', icon: Radio },
-  { id: 'gates', labelKey: 'nav_gates', code: 'PRX-16', icon: ShieldCheck, badge: '12/12' },
+  { id: 'mind', labelKey: 'nav_mind', code: 'PRX-12', icon: Brain, proOnly: true },
+  { id: 'genesis', labelKey: 'nav_genesis', code: 'PRX-13', icon: Compass, proOnly: true },
+  { id: 'aegis', labelKey: 'nav_aegis', code: 'PRX-14', icon: Shield, proOnly: true },
+  { id: 'remote', labelKey: 'nav_remote', code: 'PRX-15', icon: Radio, proOnly: true },
+  { id: 'gates', labelKey: 'nav_gates', code: 'PRX-16', icon: ShieldCheck, badge: '12/12', proOnly: true },
 ];
 
 const THEMES: ThemeId[] = ['onyx-dark', 'slate-obsidian', 'hc-terminal', 'daylight-light'];
@@ -99,7 +101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <nav aria-label="Main navigation" className="flex-1 overflow-y-auto p-2 flex flex-col gap-0.5">
-            {NAV_ITEMS.map((item) => {
+            {NAV_ITEMS.filter((item) => uiMode === 'pro' || !item.proOnly).map((item) => {
               const Icon = item.icon;
               const active = route === item.id;
               return (

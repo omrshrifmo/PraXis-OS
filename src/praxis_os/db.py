@@ -299,6 +299,58 @@ CREATE TABLE IF NOT EXISTS ecosystem_items (
     updated_at REAL
 );
 
+-- PraXis OS v5.0 Real Autonomous Factory Tables & System Settings
+CREATE TABLE IF NOT EXISTS system_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at REAL
+);
+
+CREATE TABLE IF NOT EXISTS factory_runs (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    intent TEXT NOT NULL,
+    repo_url TEXT DEFAULT '',
+    workspace_path TEXT NOT NULL,
+    branch_name TEXT NOT NULL,
+    stage TEXT NOT NULL DEFAULT 'plan',
+    status TEXT NOT NULL DEFAULT 'awaiting_approval',
+    spec_json TEXT DEFAULT '{}',
+    preview_url TEXT DEFAULT '',
+    preview_port INTEGER DEFAULT 0,
+    diff_summary TEXT DEFAULT '',
+    test_summary TEXT DEFAULT '',
+    error_message TEXT DEFAULT '',
+    heal_attempts INTEGER DEFAULT 0,
+    max_heal_attempts INTEGER DEFAULT 5,
+    github_repo TEXT DEFAULT '',
+    hf_space TEXT DEFAULT '',
+    created_at REAL,
+    updated_at REAL
+);
+
+CREATE TABLE IF NOT EXISTS factory_steps (
+    id TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL,
+    step_index INTEGER NOT NULL,
+    stage TEXT NOT NULL,
+    title TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    detail TEXT DEFAULT '',
+    output_log TEXT DEFAULT '',
+    duration_ms REAL DEFAULT 0.0,
+    created_at REAL
+);
+
+CREATE TABLE IF NOT EXISTS factory_artifacts (
+    id TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    path TEXT NOT NULL,
+    summary TEXT DEFAULT '',
+    created_at REAL
+);
+
 CREATE INDEX IF NOT EXISTS idx_ecosystem_category ON ecosystem_items(category, updated_at);
 CREATE INDEX IF NOT EXISTS idx_missions_status ON missions(status, updated_at);
 CREATE INDEX IF NOT EXISTS idx_knowledge_items_kind ON knowledge_items(kind, updated_at);
@@ -1050,6 +1102,168 @@ class PraxisDB:
         if self._conn:
             self._conn.close()
             self._conn = None
+
+    # --- PraXis OS v5.0 System Settings & Factory Run Helpers ---
+
+    def get_setting(self, key: str, default: str = "") -> str:
+        row = self.conn.execute("SELECT value FROM system_settings WHERE key = ?", (key,)).fetchone()
+        return str(row["value"]) if row else default
+
+    def set_setting(self, key: str, value: str) -> None:
+        self.conn.execute(
+            "INSERT INTO system_settings (key, value, updated_at) VALUES (?, ?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+            (key, value, time.time()),
+        )
+        self.conn.commit()
+
+    def upsert_factory_run(self, run: dict[str, Any]) -> dict[str, Any]:
+        now = time.time()
+        spec_json = json.dumps(run.get("spec") or {}) if isinstance(run.get("spec"), dict) else str(run.get("spec_json") or "{}")
+        self.conn.execute(
+            """INSERT INTO factory_runs
+               (id, title, intent, repo_url, workspace_path, branch_name, stage, status,
+                spec_json, preview_url, preview_port, diff_summary, test_summary,
+                error_message, heal_attempts, max_heal_attempts, github_repo, hf_space,
+                created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(id) DO UPDATE SET
+                 title = excluded.title,
+                 intent = excluded.intent,
+                 repo_url = excluded.repo_url,
+                 workspace_path = excluded.workspace_path,
+                 branch_name = excluded.branch_name,
+                 stage = excluded.stage,
+                 status = excluded.status,
+                 spec_json = excluded.spec_json,
+                 preview_url = excluded.preview_url,
+                 preview_port = excluded.preview_port,
+                 diff_summary = excluded.diff_summary,
+                 test_summary = excluded.test_summary,
+                 error_message = excluded.error_message,
+                 heal_attempts = excluded.heal_attempts,
+                 max_heal_attempts = excluded.max_heal_attempts,
+                 github_repo = excluded.github_repo,
+                 hf_space = excluded.hf_space,
+                 updated_at = excluded.updated_at""",
+            (
+                str(run["id"]),
+                str(run.get("title") or "Untitled Product"),
+                str(run.get("intent") or ""),
+                str(run.get("repo_url") or ""),
+                str(run.get("workspace_path") or ""),
+                str(run.get("branch_name") or "main"),
+                str(run.get("stage") or "plan"),
+                str(run.get("status") or "awaiting_approval"),
+                spec_json,
+                str(run.get("preview_url") or ""),
+                int(run.get("preview_port") or 0),
+                str(run.get("diff_summary") or ""),
+                str(run.get("test_summary") or ""),
+                str(run.get("error_message") or ""),
+                int(run.get("heal_attempts") or 0),
+                int(run.get("max_heal_attempts") or 5),
+                str(run.get("github_repo") or ""),
+                str(run.get("hf_space") or ""),
+                float(run.get("created_at") or now),
+                now,
+            ),
+        )
+        self.conn.commit()
+        return self.get_factory_run(str(run["id"])) or run
+
+    def get_factory_run(self, run_id: str) -> dict[str, Any] | None:
+        row = self.conn.execute("SELECT * FROM factory_runs WHERE id = ?", (run_id,)).fetchone()
+        if not row:
+            return None
+        d = dict(row)
+        try:
+            d["spec"] = json.loads(d.get("spec_json") or "{}")
+        except Exception:
+            d["spec"] = {}
+        return d
+
+    def list_factory_runs(self, limit: int = 50) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT * FROM factory_runs ORDER BY updated_at DESC LIMIT ?", (int(limit),)
+        ).fetchall()
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            d = dict(r)
+            try:
+                d["spec"] = json.loads(d.get("spec_json") or "{}")
+            except Exception:
+                d["spec"] = {}
+            out.append(d)
+        return out
+
+    def delete_factory_run(self, run_id: str) -> bool:
+        self.conn.execute("DELETE FROM factory_steps WHERE run_id = ?", (run_id,))
+        self.conn.execute("DELETE FROM factory_artifacts WHERE run_id = ?", (run_id,))
+        cur = self.conn.execute("DELETE FROM factory_runs WHERE id = ?", (run_id,))
+        self.conn.commit()
+        return cur.rowcount > 0
+
+    def add_factory_step(
+        self,
+        run_id: str,
+        step_index: int,
+        stage: str,
+        title: str,
+        status: str = "completed",
+        detail: str = "",
+        output_log: str = "",
+        duration_ms: float = 0.0,
+    ) -> dict[str, Any]:
+        import uuid
+        step_id = f"step_{run_id}_{step_index}_{uuid.uuid4().hex[:6]}"
+        now = time.time()
+        self.conn.execute(
+            """INSERT INTO factory_steps
+               (id, run_id, step_index, stage, title, status, detail, output_log, duration_ms, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (step_id, run_id, int(step_index), stage, title, status, detail, output_log, float(duration_ms), now),
+        )
+        self.conn.commit()
+        return {
+            "id": step_id,
+            "run_id": run_id,
+            "step_index": step_index,
+            "stage": stage,
+            "title": title,
+            "status": status,
+            "detail": detail,
+            "output_log": output_log,
+            "duration_ms": duration_ms,
+            "created_at": now,
+        }
+
+    def list_factory_steps(self, run_id: str) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT * FROM factory_steps WHERE run_id = ? ORDER BY step_index ASC, created_at ASC",
+            (run_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+    def add_factory_artifact(
+        self, run_id: str, kind: str, path: str, summary: str = ""
+    ) -> dict[str, Any]:
+        import uuid
+        art_id = f"art_{run_id}_{uuid.uuid4().hex[:6]}"
+        now = time.time()
+        self.conn.execute(
+            "INSERT INTO factory_artifacts (id, run_id, kind, path, summary, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (art_id, run_id, kind, path, summary, now),
+        )
+        self.conn.commit()
+        return {"id": art_id, "run_id": run_id, "kind": kind, "path": path, "summary": summary, "created_at": now}
+
+    def list_factory_artifacts(self, run_id: str) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT * FROM factory_artifacts WHERE run_id = ? ORDER BY created_at ASC",
+            (run_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
 
 
 _db_instance: PraxisDB | None = None

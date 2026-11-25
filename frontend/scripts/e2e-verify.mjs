@@ -52,6 +52,14 @@ async function main() {
       throw new Error(`WCAG AA violations in onyx-dark: ${JSON.stringify(axeOnyx)}`);
     }
 
+    // Verify Focus Mode calm product navigation first
+    await page.getByRole('button', { name: /My Products/i }).click();
+    await page.waitForTimeout(250);
+
+    // Enable Pro Mode to verify all L1/L2/L3 & subsystem routes mount cleanly
+    await page.getByRole('button', { name: /Pro Mode/i }).click();
+    await page.waitForTimeout(150);
+
     // Navigate through L1, L2, L3 & Phase 5 subsystem views to confirm lazy chunks mount cleanly
     for (const navLabel of [
       'Projects',
@@ -77,6 +85,10 @@ async function main() {
     await page.getByRole('button', { name: /Tool Hub/i }).click();
     await page.getByRole('button', { name: /Peer Coding Engines/i }).click();
     await page.waitForSelector('text=hermes', { timeout: 5000 });
+
+    // Switch back to Focus Mode (closes ProInspectorDrawer) before testing Factory Floor + RTL
+    await page.getByRole('button', { name: /Focus/i }).click();
+    await page.waitForTimeout(200);
 
     // Back to Factory Floor and test Daylight Light theme + WCAG AA
     await page.getByRole('button', { name: /Factory Floor/i }).click();

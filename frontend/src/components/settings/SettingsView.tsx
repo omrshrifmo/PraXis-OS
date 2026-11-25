@@ -16,6 +16,8 @@ export function SettingsView() {
   const { locale, theme, setLocale, setTheme, setRoute } = useCockpitStore();
   const t = (k: TranslationKey) => translate(locale, k);
   const [automations, setAutomations] = useState<AutomationRule[]>([]);
+  const [activeProfile, setActiveProfile] = useState<string>('balanced');
+  const [hwSummary, setHwSummary] = useState<string>('');
 
   useEffect(() => {
     void fetch('/api/v4/automations')
@@ -24,7 +26,23 @@ export function SettingsView() {
         if (d?.automations) setAutomations(d.automations);
       })
       .catch(() => {});
+    void fetch('/api/v4/system/profile')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p: { active_profile?: string; hardware?: { cpu_cores?: number; ram_total_gb?: number } } | null) => {
+        if (p?.active_profile) setActiveProfile(p.active_profile);
+        if (p?.hardware) setHwSummary(`${p.hardware.cpu_cores ?? 2} cores · ${p.hardware.ram_total_gb ?? 8} GB RAM`);
+      })
+      .catch(() => {});
   }, []);
+
+  async function selectProfile(profileId: string) {
+    setActiveProfile(profileId);
+    await fetch('/api/v4/system/profile', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ profile_id: profileId }),
+    });
+  }
 
   const themes: { id: ThemeId; key: TranslationKey }[] = [
     { id: 'onyx-dark', key: 'theme_onyx_dark' },
@@ -49,6 +67,37 @@ export function SettingsView() {
           <span>{t('nav_onboarding')}</span>
         </button>
       </div>
+
+      <section className="bg-surface-2 border border-border-subtle rounded-lg p-5 flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-medium text-ink-primary">{t('system_profile_label')}</h2>
+          {hwSummary && (
+            <span dir="ltr" className="font-mono text-xs text-ink-muted">
+              {hwSummary}
+            </span>
+          )}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {[
+            { id: 'ultra_lite', label: 'Ultra-Lite (<= 8 GB PC)' },
+            { id: 'balanced', label: 'Balanced (8-16 GB PC)' },
+            { id: 'full', label: 'Full Workstation (>= 16 GB)' },
+          ].map((prof) => (
+            <button
+              key={prof.id}
+              type="button"
+              onClick={() => void selectProfile(prof.id)}
+              className={`px-3 py-2 rounded border text-xs font-mono ${
+                activeProfile === prof.id
+                  ? 'bg-primary-soft border-primary text-primary'
+                  : 'bg-surface-1 border-border-subtle text-ink-secondary'
+              }`}
+            >
+              {prof.label}
+            </button>
+          ))}
+        </div>
+      </section>
 
       <section className="bg-surface-2 border border-border-subtle rounded-lg p-5 flex flex-col gap-4">
         <h2 className="text-sm font-medium text-ink-primary">{t('settings_language')}</h2>

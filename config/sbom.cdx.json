@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:ffc1f2ec-6e54-4062-b2db-815266201c49",
+  "serialNumber": "urn:uuid:3fce4614-f6f9-4d1f-8d87-f80957bff8f9",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-25T03:03:27Z",
+    "timestamp": "2026-11-25T04:51:08Z",
     "component": {
       "type": "application",
       "name": "praxis-os",
@@ -331,5 +331,5 @@
       "purl": "pkg:cargo/serde_json@1.0"
     }
   ],
-  "digest_sha256": "9c103ba7ba2796ea074c2e12b70cdc790cffd75a72b1fab0ad47fc0bf5d5f50b"
+  "digest_sha256": "76230333123c72daba755f36305e88fb11af3636eb591702aec92dc776e741fd"
 }

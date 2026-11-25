@@ -158,5 +158,18 @@
   "action_test": "Test",
   "action_run": "Run",
   "action_install": "Install",
-  "action_cancel": "Cancel"
+  "action_cancel": "Cancel",
+  "nav_my_products": "My Products",
+  "nav_product_workspace": "Product Studio",
+  "products_home_heading": "My Software & Hardware Products",
+  "products_home_subtitle": "Create, build, preview, launch, and maintain real products from one calm workspace.",
+  "products_new_btn": "Build New Product",
+  "product_stage_plan": "Plan",
+  "product_stage_build": "Build",
+  "product_stage_preview": "Preview & Verify",
+  "product_stage_launch": "Launch",
+  "product_stage_maintain": "Maintain",
+  "github_heading": "GitHub Integration",
+  "huggingface_heading": "Hugging Face Integration",
+  "system_profile_label": "Hardware Profile"
 }

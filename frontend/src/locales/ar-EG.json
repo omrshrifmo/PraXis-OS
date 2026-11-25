@@ -158,5 +158,18 @@
   "action_test": "اختبار",
   "action_run": "تشغيل",
   "action_install": "تثبيت",
-  "action_cancel": "إلغاء"
+  "action_cancel": "إلغاء",
+  "nav_my_products": "منتجاتي",
+  "nav_product_workspace": "استوديو المنتج",
+  "products_home_heading": "منتجاتي البرمجية والهاردوير",
+  "products_home_subtitle": "أنشئ وابنِ وعاين وأطلق وصُن منتجات حقيقية لمشروعك من مساحة عمل واحدة هادئة.",
+  "products_new_btn": "ابنِ منتج جديد",
+  "product_stage_plan": "تخطيط",
+  "product_stage_build": "بناء",
+  "product_stage_preview": "معاينة وفحص",
+  "product_stage_launch": "إطلاق",
+  "product_stage_maintain": "صيانة",
+  "github_heading": "ربط جيت هاب",
+  "huggingface_heading": "ربط هاجينج فيس",
+  "system_profile_label": "ملف عتاد الجهاز"
 }

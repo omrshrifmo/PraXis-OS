@@ -37,7 +37,7 @@ interface EcosystemRecord {
 type StudioTab = 'vault' | 'notebooks' | 'interpreter' | 'skills';
 
 export function KnowledgeStudioView() {
-  const { locale } = useCockpitStore();
+  const { locale, activeOrgId, activeBrandId } = useCockpitStore();
   const t = (k: TranslationKey) => translate(locale, k);
   const [tab, setTab] = useState<StudioTab>('vault');
 
@@ -82,7 +82,10 @@ export function KnowledgeStudioView() {
 
   const searchItems = useCallback(async (q: string) => {
     try {
-      const resp = await fetch(`/api/v4/knowledge?q=${encodeURIComponent(q)}&limit=30`);
+      const qs = new URLSearchParams({ q, limit: '30' });
+      if (activeOrgId) qs.set('org_id', activeOrgId);
+      if (activeBrandId) qs.set('brand_id', activeBrandId);
+      const resp = await fetch(`/api/v4/knowledge?${qs.toString()}`);
       if (resp.ok) {
         const data = (await resp.json()) as { query_ms?: number; items?: KnowledgeItem[] };
         setQueryMs(data.query_ms ?? 0.24);
@@ -91,7 +94,7 @@ export function KnowledgeStudioView() {
     } catch {
       // Ignore offline errors
     }
-  }, []);
+  }, [activeOrgId, activeBrandId]);
 
   const loadNotebooks = useCallback(async () => {
     try {

@@ -20,7 +20,7 @@ interface AegisHook {
 }
 
 export function AegisOpsView() {
-  const { locale } = useCockpitStore();
+  const { locale, activeOrgId, activeBrandId } = useCockpitStore();
   const t = (k: TranslationKey) => translate(locale, k);
   const [automations, setAutomations] = useState<AutomationItem[]>([]);
   const [hooks, setHooks] = useState<AegisHook[]>([]);
@@ -32,8 +32,12 @@ export function AegisOpsView() {
 
   const loadAll = useCallback(async () => {
     try {
+      const qs = new URLSearchParams();
+      if (activeOrgId) qs.set('org_id', activeOrgId);
+      if (activeBrandId) qs.set('brand_id', activeBrandId);
+      const autoUrl = qs.toString() ? `/api/v4/automations?${qs.toString()}` : '/api/v4/automations';
       const [aResp, hResp, oResp] = await Promise.all([
-        fetch('/api/v4/automations'),
+        fetch(autoUrl),
         fetch('/api/v4/aegis/hooks'),
         fetch('/api/v4/telemetry/otel'),
       ]);
@@ -52,7 +56,7 @@ export function AegisOpsView() {
     } catch {
       // Ignore offline errors
     }
-  }, []);
+  }, [activeOrgId, activeBrandId]);
 
   useEffect(() => {
     void loadAll();

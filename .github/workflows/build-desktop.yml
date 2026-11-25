@@ -52,7 +52,7 @@ jobs:
           pip install pyinstaller cryptography httpx pyyaml fastapi uvicorn aiohttp aiofiles websockets rich pydantic click
           pip install -e .
           python scripts/build_sidecar.py
-          ls -la src-tauri/binaries/
+          python -c "import os; print(os.listdir('src-tauri/binaries'))"
 
       - name: Install Linux System Dependencies
         if: matrix.platform == 'ubuntu-22.04'

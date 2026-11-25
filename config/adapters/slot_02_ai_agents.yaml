@@ -1,0 +1,477 @@
+slot_id: 2
+code: PRX-02
+domain: AI Coding & Agent Engines
+enforcement: Isolates in git worktrees, injects pre_tool/post_tool hooks & 64MB cgroup
+  ceiling
+adapters:
+- id: hermes
+  name: Hermes Agent
+  transport: cli
+  binary: hermes
+  cost_weight: 0.08
+  packages:
+    pypi: hermes-agent
+  capabilities:
+  - skills
+  - worktree
+- id: openhands
+  name: OpenHands / OpenDevin
+  transport: container
+  binary: openhands
+  cost_weight: 0.25
+  packages:
+    pypi: openhands-ai
+  capabilities:
+  - swe-sandbox
+  - autonomous
+- id: devin
+  name: Devin CLI
+  transport: http_api
+  binary: devin
+  cost_weight: 0.45
+  packages:
+    npm: devin-cli
+  capabilities:
+  - autonomous
+- id: claude
+  name: Claude Code
+  transport: cli
+  binary: claude
+  cost_weight: 0.4
+  packages:
+    npm: '@anthropic-ai/claude-code'
+  capabilities:
+  - deep-refactor
+  - mcp
+- id: codex
+  name: OpenAI Codex CLI
+  transport: cli
+  binary: codex
+  cost_weight: 0.4
+  packages:
+    npm: '@openai/codex'
+  capabilities:
+  - sandbox-patch
+  - mcp
+- id: gemini-cli
+  name: Gemini CLI
+  transport: cli
+  binary: gemini
+  cost_weight: 0.12
+  packages:
+    npm: '@google/gemini-cli'
+  capabilities:
+  - long-context
+  - mcp
+- id: amazon-q
+  name: Amazon Q Developer CLI
+  transport: cli
+  binary: q
+  cost_weight: 0.25
+  packages:
+    brew: amazon-q
+  capabilities:
+  - aws
+  - cli-ai
+- id: junie
+  name: JetBrains AI / Junie
+  transport: lsp
+  binary: junie
+  cost_weight: 0.3
+  packages:
+    default: jetbrains-junie
+  capabilities:
+  - jetbrains
+  - agent
+- id: jules
+  name: Google Jules
+  transport: http_api
+  binary: jules
+  cost_weight: 0.2
+  packages:
+    default: google-jules
+  capabilities:
+  - async-pr
+  - github
+- id: roo-code
+  name: Roo Code
+  transport: mcp
+  binary: roo
+  cost_weight: 0.15
+  packages:
+    npm: roo-code
+  capabilities:
+  - mcp
+  - vscode
+- id: kilo-code
+  name: Kilo Code
+  transport: mcp
+  binary: kilocode
+  cost_weight: 0.15
+  packages:
+    npm: kilocode
+  capabilities:
+  - mcp
+  - multi-mode
+- id: opencode
+  name: OpenCode
+  transport: acp
+  binary: opencode
+  cost_weight: 0.08
+  packages:
+    npm: opencode-ai
+  capabilities:
+  - acp
+  - multi-model
+- id: aider
+  name: Aider
+  transport: cli
+  binary: aider
+  cost_weight: 0.08
+  packages:
+    pypi: aider-chat
+  capabilities:
+  - git-diffs
+  - repo-map
+- id: cline
+  name: Cline CLI
+  transport: mcp
+  binary: cline
+  cost_weight: 0.15
+  packages:
+    npm: cline
+  capabilities:
+  - multi-step
+  - mcp
+- id: goose
+  name: Block Goose
+  transport: cli
+  binary: goose
+  cost_weight: 0.12
+  packages:
+    brew: goose-cli
+    pypi: goose-ai
+  capabilities:
+  - developer-ext
+  - mcp
+- id: mini-swe-agent
+  name: SWE-agent
+  transport: cli
+  binary: sweagent
+  cost_weight: 0.18
+  packages:
+    pypi: sweagent
+  capabilities:
+  - issue-triage
+  - swe-bench
+- id: swe-bench
+  name: SWE-bench Harness
+  transport: cli
+  binary: swebench
+  cost_weight: 0.15
+  packages:
+    pypi: swebench
+  capabilities:
+  - benchmark
+  - eval
+- id: autocoderover
+  name: AutoCodeRover
+  transport: cli
+  binary: autocoderover
+  cost_weight: 0.18
+  packages:
+    pypi: autocoderover
+  capabilities:
+  - ast-repair
+- id: smol-developer
+  name: Smol Developer
+  transport: cli
+  binary: smol-dev
+  cost_weight: 0.15
+  packages:
+    pypi: smol-dev
+  capabilities:
+  - codegen
+- id: gpt-engineer
+  name: GPT Engineer
+  transport: cli
+  binary: gpte
+  cost_weight: 0.15
+  packages:
+    pypi: gpt-engineer
+  capabilities:
+  - scaffolding
+- id: metagpt
+  name: MetaGPT
+  transport: cli
+  binary: metagpt
+  cost_weight: 0.2
+  packages:
+    pypi: metagpt
+  capabilities:
+  - multi-agent
+  - sop
+- id: crewai
+  name: CrewAI
+  transport: cli
+  binary: crewai
+  cost_weight: 0.18
+  packages:
+    pypi: crewai
+  capabilities:
+  - multi-agent
+  - orchestration
+- id: langchain
+  name: LangChain CLI
+  transport: cli
+  binary: langchain
+  cost_weight: 0.15
+  packages:
+    pypi: langchain-cli
+  capabilities:
+  - chains
+  - rag
+- id: llamaindex
+  name: LlamaIndex CLI
+  transport: cli
+  binary: llamaindex-cli
+  cost_weight: 0.15
+  packages:
+    pypi: llama-index-cli
+  capabilities:
+  - indexing
+  - rag
+- id: langgraph
+  name: LangGraph CLI
+  transport: cli
+  binary: langgraph
+  cost_weight: 0.15
+  packages:
+    pypi: langgraph-cli
+  capabilities:
+  - state-graph
+- id: autogen
+  name: Microsoft AutoGen
+  transport: cli
+  binary: autogenstudio
+  cost_weight: 0.18
+  packages:
+    pypi: autogenstudio
+  capabilities:
+  - multi-agent
+- id: semantic-kernel
+  name: Semantic Kernel
+  transport: cli
+  binary: sk
+  cost_weight: 0.18
+  packages:
+    pypi: semantic-kernel
+  capabilities:
+  - plugins
+- id: ollama
+  name: Ollama Local Inference
+  transport: http_api
+  binary: ollama
+  cost_weight: 0.0
+  packages:
+    pacman: ollama
+    brew: ollama
+  capabilities:
+  - local-llm
+  - zero-token
+  port: 11434
+- id: lmstudio
+  name: LM Studio
+  transport: http_api
+  binary: lms
+  cost_weight: 0.0
+  packages:
+    aur: lmstudio
+    brew: lm-studio
+  capabilities:
+  - local-llm
+  - openai-api
+  port: 1234
+- id: jan
+  name: Jan Local AI
+  transport: http_api
+  binary: jan
+  cost_weight: 0.0
+  packages:
+    aur: jan-bin
+    brew: jan
+  capabilities:
+  - local-llm
+  - offline
+  port: 1337
+- id: anythingllm
+  name: AnythingLLM
+  transport: http_api
+  binary: anythingllm
+  cost_weight: 0.05
+  packages:
+    flatpak: com.useanything.AnythingLLM
+  capabilities:
+  - rag
+  - local-llm
+  port: 3001
+- id: open-webui
+  name: Open WebUI
+  transport: http_api
+  binary: open-webui
+  cost_weight: 0.05
+  packages:
+    pypi: open-webui
+  capabilities:
+  - webchat
+  - ollama
+  port: 8080
+- id: bito
+  name: Bito AI CLI
+  transport: cli
+  binary: bito
+  cost_weight: 0.2
+  packages:
+    brew: bito-cli
+  capabilities:
+  - code-review
+- id: coderabbit
+  name: CodeRabbit CLI
+  transport: cli
+  binary: coderabbit
+  cost_weight: 0.2
+  packages:
+    npm: '@coderabbitai/cli'
+  capabilities:
+  - pr-review
+- id: codacy
+  name: Codacy Analysis CLI
+  transport: cli
+  binary: codacy-analysis-cli
+  cost_weight: 0.2
+  packages:
+    brew: codacy/tap/codacy-analysis-cli
+  capabilities:
+  - quality
+- id: deepsource
+  name: DeepSource CLI
+  transport: cli
+  binary: deepsource
+  cost_weight: 0.2
+  packages:
+    brew: deepsource/tap/cli
+  capabilities:
+  - autofix
+- id: snyk-code
+  name: Snyk Code CLI
+  transport: cli
+  binary: snyk
+  cost_weight: 0.2
+  packages:
+    npm: snyk
+    brew: snyk
+  capabilities:
+  - sast
+  - security
+- id: sonarqube-ai
+  name: SonarScanner CLI
+  transport: cli
+  binary: sonar-scanner
+  cost_weight: 0.2
+  packages:
+    pacman: sonar-scanner
+    brew: sonar-scanner
+  capabilities:
+  - analysis
+- id: meticulous
+  name: Meticulous AI QA
+  transport: cli
+  binary: meticulous
+  cost_weight: 0.25
+  packages:
+    npm: '@alwaysmeticulous/cli'
+  capabilities:
+  - visual-qa
+- id: mabl
+  name: Mabl CLI
+  transport: cli
+  binary: mabl
+  cost_weight: 0.25
+  packages:
+    npm: '@mablhq/mabl-cli'
+  capabilities:
+  - e2e-qa
+- id: carbonate
+  name: Carbonate QA
+  transport: cli
+  binary: carbonate
+  cost_weight: 0.2
+  packages:
+    npm: carbonate-cli
+  capabilities:
+  - browser-qa
+- id: agent-qa
+  name: Agent QA Runner
+  transport: cli
+  binary: agent-qa
+  cost_weight: 0.15
+  packages:
+    pypi: agent-qa
+  capabilities:
+  - verification
+- id: gitauto
+  name: GitAuto Agent
+  transport: http_api
+  binary: gitauto
+  cost_weight: 0.2
+  packages:
+    pypi: gitauto
+  capabilities:
+  - issue-to-pr
+- id: harness-ai
+  name: Harness CLI
+  transport: cli
+  binary: harness
+  cost_weight: 0.25
+  packages:
+    brew: harness
+  capabilities:
+  - ci-cd
+  - ai
+- id: kubiya
+  name: Kubiya DevOps Agent
+  transport: cli
+  binary: kubiya
+  cost_weight: 0.25
+  packages:
+    brew: kubiya
+  capabilities:
+  - devops-agent
+- id: pieces
+  name: Pieces OS CLI
+  transport: cli
+  binary: pieces
+  cost_weight: 0.12
+  packages:
+    pypi: pieces-cli
+  capabilities:
+  - context-memory
+- id: cody
+  name: Sourcegraph Cody CLI
+  transport: cli
+  binary: cody
+  cost_weight: 0.2
+  packages:
+    npm: '@sourcegraph/cody'
+  capabilities:
+  - repo-search
+  - mcp
+- id: open-interpreter
+  name: Open Interpreter
+  transport: cli
+  binary: interpreter
+  cost_weight: 0.15
+  packages:
+    pypi: open-interpreter
+  capabilities:
+  - local-exec

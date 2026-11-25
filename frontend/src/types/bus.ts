@@ -5,12 +5,20 @@ export type AutonomyTier = 'guided' | 'balanced' | 'autopilot';
 
 export type RouteId =
   | 'factory-floor'
+  | 'projects'
   | 'architecture'
   | 'studio'
   | 'hardware'
   | 'workflows'
+  | 'swarm'
   | 'tools'
+  | 'bifrost'
+  | 'integrations'
   | 'knowledge'
+  | 'mind'
+  | 'genesis'
+  | 'aegis'
+  | 'remote'
   | 'gates'
   | 'settings'
   | 'onboarding'
@@ -27,6 +35,8 @@ export type AGUIEventMap = {
   'tool:detected': { slotIndex: number; engineId: string };
   'tool:pinned': { slotIndex: number; engineId: string };
   'tool:enforcement_verified': { slotIndex: number; enforced: boolean };
+  'tool:install_log': { toolId: string; line: string };
+  'swarm:updated': { genomeId: string; action: string; status: string };
   'shell:zoom_changed': { level: ZoomLevel };
   'shell:mode_changed': { mode: UIMode };
   'shell:theme_changed': { theme: ThemeId };
@@ -117,6 +127,8 @@ const KNOWN_EVENTS: Record<keyof AGUIEventMap, true> = {
   'tool:detected': true,
   'tool:pinned': true,
   'tool:enforcement_verified': true,
+  'tool:install_log': true,
+  'swarm:updated': true,
   'shell:zoom_changed': true,
   'shell:mode_changed': true,
   'shell:theme_changed': true,

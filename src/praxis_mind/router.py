@@ -129,6 +129,50 @@ class BifrostRouter:
         "google-ai-studio-web",
     ]
 
+    CLOUD_GPU_PROVIDERS: list[dict[str, Any]] = [
+        {"id": "google-ai-studio", "name": "Gemini API (AI Studio)", "env_key": "GEMINI_API_KEY", "endpoint": "https://generativelanguage.googleapis.com/v1beta/models", "model": "gemini-2.5-flash", "category": "free_api", "protocol": "gemini"},
+        {"id": "groq-cloud", "name": "Groq Cloud", "env_key": "GROQ_API_KEY", "endpoint": "https://api.groq.com/openai/v1/models", "model": "llama-3.3-70b-versatile", "category": "free_api", "protocol": "openai"},
+        {"id": "cerebras-inference", "name": "Cerebras Inference", "env_key": "CEREBRAS_API_KEY", "endpoint": "https://api.cerebras.ai/v1/models", "model": "llama-3.3-70b", "category": "free_api", "protocol": "openai"},
+        {"id": "openrouter-free", "name": "OpenRouter", "env_key": "OPENROUTER_API_KEY", "endpoint": "https://openrouter.ai/api/v1/models", "model": "qwen/qwen-2.5-coder-32b-instruct:free", "category": "free_api", "protocol": "openai"},
+        {"id": "together-ai", "name": "Together AI", "env_key": "TOGETHER_API_KEY", "endpoint": "https://api.together.xyz/v1/models", "model": "Qwen/Qwen2.5-Coder-32B-Instruct", "category": "cloud_gpu", "protocol": "openai"},
+        {"id": "fireworks-ai", "name": "Fireworks AI", "env_key": "FIREWORKS_API_KEY", "endpoint": "https://api.fireworks.ai/inference/v1/models", "model": "accounts/fireworks/models/llama-v3p3-70b-instruct", "category": "cloud_gpu", "protocol": "openai"},
+        {"id": "huggingface-inference", "name": "Hugging Face Inference", "env_key": "HF_TOKEN", "endpoint": "https://api-inference.huggingface.co/models", "model": "Qwen/Qwen2.5-Coder-32B-Instruct", "category": "cloud_gpu", "protocol": "huggingface"},
+        {"id": "replicate", "name": "Replicate GPU", "env_key": "REPLICATE_API_TOKEN", "endpoint": "https://api.replicate.com/v1/models", "model": "meta/meta-llama-3-70b-instruct", "category": "cloud_gpu", "protocol": "replicate"},
+        {"id": "runpod", "name": "RunPod Serverless GPU", "env_key": "RUNPOD_API_KEY", "endpoint": "https://api.runpod.ai/v2", "model": "vllm-worker", "category": "cloud_gpu", "protocol": "openai"},
+        {"id": "modal", "name": "Modal Cloud GPU", "env_key": "MODAL_TOKEN_ID", "endpoint": "https://api.modal.com/v1", "model": "custom-gpu-fn", "category": "cloud_gpu", "protocol": "openai"},
+        {"id": "deepseek-api", "name": "DeepSeek API", "env_key": "DEEPSEEK_API_KEY", "endpoint": "https://api.deepseek.com/v1/models", "model": "deepseek-coder", "category": "cloud_gpu", "protocol": "openai"},
+        {"id": "mistral-studio", "name": "Mistral AI", "env_key": "MISTRAL_API_KEY", "endpoint": "https://api.mistral.ai/v1/models", "model": "codestral-latest", "category": "free_api", "protocol": "openai"},
+        {"id": "anthropic-api", "name": "Anthropic Claude", "env_key": "ANTHROPIC_API_KEY", "endpoint": "https://api.anthropic.com/v1/models", "model": "claude-sonnet-4-20250514", "category": "frontier", "protocol": "anthropic"},
+        {"id": "openai-api", "name": "OpenAI API", "env_key": "OPENAI_API_KEY", "endpoint": "https://api.openai.com/v1/models", "model": "gpt-4o-mini", "category": "frontier", "protocol": "openai"},
+        {"id": "cloudflare-workers-ai", "name": "Cloudflare Workers AI", "env_key": "CLOUDFLARE_API_KEY", "endpoint": "https://api.cloudflare.com/client/v4/user/tokens/verify", "model": "@cf/meta/llama-3.1-8b-instruct", "category": "free_api", "protocol": "openai"},
+        {"id": "nvidia-nim", "name": "NVIDIA NIM", "env_key": "NVIDIA_API_KEY", "endpoint": "https://integrate.api.nvidia.com/v1/models", "model": "meta/llama-3.1-70b-instruct", "category": "free_api", "protocol": "openai"},
+    ]
+
+    WEBCHAT_TARGETS: list[dict[str, str]] = [
+        {"id": "chatgpt", "name": "ChatGPT", "url": "https://chatgpt.com", "domain": "chatgpt.com"},
+        {"id": "claude", "name": "Claude", "url": "https://claude.ai", "domain": "claude.ai"},
+        {"id": "gemini", "name": "Gemini", "url": "https://gemini.google.com", "domain": "gemini.google.com"},
+        {"id": "deepseek", "name": "DeepSeek", "url": "https://chat.deepseek.com", "domain": "chat.deepseek.com"},
+        {"id": "perplexity", "name": "Perplexity", "url": "https://www.perplexity.ai", "domain": "perplexity.ai"},
+        {"id": "qwen", "name": "Qwen Chat", "url": "https://chat.qwen.ai", "domain": "qwen.ai"},
+        {"id": "grok", "name": "Grok", "url": "https://grok.com", "domain": "grok.com"},
+        {"id": "kimi", "name": "Kimi", "url": "https://kimi.moonshot.cn", "domain": "moonshot.cn"},
+        {"id": "mistral-le-chat", "name": "Mistral Le Chat", "url": "https://chat.mistral.ai", "domain": "chat.mistral.ai"},
+        {"id": "poe", "name": "Poe", "url": "https://poe.com", "domain": "poe.com"},
+        {"id": "huggingchat", "name": "HuggingChat", "url": "https://huggingface.co/chat", "domain": "huggingface.co"},
+        {"id": "meta-ai", "name": "Meta AI", "url": "https://www.meta.ai", "domain": "meta.ai"},
+    ]
+
+    LOCAL_AI_SERVERS: list[dict[str, Any]] = [
+        {"id": "ollama", "name": "Ollama", "port": 11434, "binary": "ollama", "models_url": "http://127.0.0.1:11434/api/tags", "kind": "ollama"},
+        {"id": "lmstudio", "name": "LM Studio", "port": 1234, "binary": "lms", "models_url": "http://127.0.0.1:1234/v1/models", "kind": "openai"},
+        {"id": "jan", "name": "Jan", "port": 1337, "binary": "jan", "models_url": "http://127.0.0.1:1337/v1/models", "kind": "openai"},
+        {"id": "llamacpp", "name": "llama.cpp Server", "port": 8080, "binary": "llama-server", "models_url": "http://127.0.0.1:8080/v1/models", "kind": "openai"},
+        {"id": "vllm", "name": "vLLM Server", "port": 8000, "binary": "vllm", "models_url": "http://127.0.0.1:8000/v1/models", "kind": "openai"},
+        {"id": "anythingllm", "name": "AnythingLLM", "port": 3001, "binary": "anythingllm", "models_url": "http://127.0.0.1:3001/api/ping", "kind": "custom"},
+        {"id": "open-webui", "name": "Open WebUI", "port": 3000, "binary": "open-webui", "models_url": "http://127.0.0.1:3000/health", "kind": "custom"},
+    ]
+
     def __init__(self, config_path: Path | None = None) -> None:
         """Initialize the Bifrost router with configuration."""
         self.config_path = config_path or DEFAULT_CONFIG_PATH
@@ -700,3 +744,177 @@ def execute_inference(prompt: str, system_prompt: str = "", timeout: float = 10.
 def route_request(task: str, requested_tier: int | None = None) -> dict[str, Any]:
     """Module-level dispatch helper for Bifrost routing."""
     return BifrostRouter().route_request(task=task, requested_tier=requested_tier)
+
+
+def list_cloud_providers(custom_items: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """Return built-in + custom Cloud AI / GPU API providers with env key detection (never exposing raw secrets)."""
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for p in BifrostRouter.CLOUD_GPU_PROVIDERS:
+        env_key = str(p.get("env_key", ""))
+        has_env = bool(env_key and os.environ.get(env_key, "").strip())
+        out.append({**p, "configured": has_env, "source": "builtin", "status": "READY" if has_env else "KEY_NEEDED"})
+        seen.add(p["id"])
+    for c in custom_items or []:
+        cfg = c.get("config", {})
+        cid = c["id"]
+        if cid in seen:
+            # Merge override
+            for item in out:
+                if item["id"] == cid:
+                    item.update({k: v for k, v in cfg.items() if k != "api_key" and v})
+                    if cfg.get("has_key") or cfg.get("api_key_env") and os.environ.get(cfg["api_key_env"], ""):
+                        item["configured"] = True
+                        item["status"] = "READY"
+            continue
+        out.append({
+            "id": cid,
+            "name": c.get("name", cid),
+            "env_key": cfg.get("env_key", "CUSTOM_API_KEY"),
+            "endpoint": cfg.get("endpoint", ""),
+            "model": cfg.get("model", "custom-model"),
+            "category": cfg.get("category", "custom"),
+            "protocol": cfg.get("protocol", "openai"),
+            "configured": bool(cfg.get("has_key") or os.environ.get(cfg.get("env_key", ""), "")),
+            "source": "custom",
+            "status": "READY" if cfg.get("has_key") else "CONFIGURED",
+        })
+    return out
+
+
+def test_cloud_provider(provider: dict[str, Any], timeout: float = 3.0) -> dict[str, Any]:
+    """Measure live HTTP reachability & latency for a Cloud AI / GPU API provider."""
+    endpoint = str(provider.get("endpoint") or "").strip()
+    env_key = str(provider.get("env_key") or "")
+    api_key = str(provider.get("api_key") or os.environ.get(env_key, "") or "").strip()
+    t0 = time.perf_counter()
+    if not endpoint.startswith("http"):
+        return {"ok": False, "latency_ms": 0.0, "status": "INVALID_URL", "error": "Endpoint must use HTTP/HTTPS"}
+    headers = {"User-Agent": "PraXis-Bifrost/4.1"}
+    if api_key and provider.get("protocol") != "gemini":
+        headers["Authorization"] = f"Bearer {api_key}"
+    url = f"{endpoint}?key={urllib.parse.quote(api_key)}" if (provider.get("protocol") == "gemini" and api_key) else endpoint
+    try:
+        req = urllib.request.Request(url, headers=headers, method="GET")
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            return {"ok": resp.status < 400, "http_status": resp.status, "latency_ms": ms, "status": "ONLINE"}
+    except urllib.error.HTTPError as err:
+        ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        # 401/403 proves TLS & API gateway reachable even without a key
+        reachable = err.code in (401, 403, 404, 405)
+        return {"ok": reachable, "http_status": err.code, "latency_ms": ms, "status": "AUTH_REQUIRED" if err.code in (401, 403) else f"HTTP_{err.code}"}
+    except Exception as exc:
+        ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        return {"ok": False, "http_status": 0, "latency_ms": ms, "status": "UNREACHABLE", "error": str(exc)[:120]}
+
+
+def probe_webchats_cdp(cdp_port: int = 9222) -> dict[str, Any]:
+    """Check Chrome/Chromium CDP :9222 and match open logged-in tabs against all 12 WebChat targets."""
+    tabs: list[dict[str, str]] = []
+    cdp_online = False
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{cdp_port}/json", timeout=0.6) as resp:
+            cdp_online = resp.status == 200
+            raw = json.loads(resp.read().decode("utf-8"))
+            if isinstance(raw, list):
+                tabs = [{"title": str(t.get("title", "")), "url": str(t.get("url", ""))} for t in raw]
+    except Exception:
+        cdp_online = False
+
+    targets_out: list[dict[str, Any]] = []
+    for wt in BifrostRouter.WEBCHAT_TARGETS:
+        domain = wt["domain"]
+        matched = [t for t in tabs if domain in t.get("url", "").lower()]
+        targets_out.append({
+            **wt,
+            "cdp_port": cdp_port,
+            "session_active": len(matched) > 0,
+            "open_tabs": len(matched),
+            "status": "SESSION_ACTIVE" if matched else ("CDP_READY" if cdp_online else "CDP_OFFLINE"),
+        })
+    return {
+        "cdp_port": cdp_port,
+        "cdp_online": cdp_online,
+        "total_tabs": len(tabs),
+        "active_sessions": sum(1 for x in targets_out if x["session_active"]),
+        "webchats": targets_out,
+    }
+
+
+def start_cdp_browser(cdp_port: int = 9222, url: str = "https://chatgpt.com") -> dict[str, Any]:
+    """Launch Chrome/Chromium with CDP debugging port enabled without blocking."""
+    probe = probe_webchats_cdp(cdp_port)
+    if probe["cdp_online"]:
+        return {"ok": True, "already_running": True, "cdp_port": cdp_port}
+    browser = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
+    if not browser:
+        return {"ok": False, "error": "No Chromium/Chrome binary found on host"}
+    user_dir = str(Path.home() / ".cache" / "praxis" / "cdp-profile")
+    Path(user_dir).mkdir(parents=True, exist_ok=True)
+    subprocess.Popen(
+        [browser, f"--remote-debugging-port={cdp_port}", f"--user-data-dir={user_dir}", "--no-first-run", url],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    return {"ok": True, "already_running": False, "browser": browser, "cdp_port": cdp_port}
+
+
+def scan_local_ai_servers() -> dict[str, Any]:
+    """Probe Ollama, LM Studio, Jan, llama.cpp, vLLM, AnythingLLM, and Open WebUI ports + loaded models."""
+    results: list[dict[str, Any]] = []
+    for srv in BifrostRouter.LOCAL_AI_SERVERS:
+        port = int(srv["port"])
+        bin_path = shutil.which(str(srv["binary"])) or ""
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.settimeout(0.05)
+        online = False
+        try:
+            online = s.connect_ex(("127.0.0.1", port)) == 0
+        except Exception:
+            online = False
+        finally:
+            try:
+                s.close()
+            except Exception:
+                pass
+        models: list[str] = []
+        if online:
+            try:
+                with urllib.request.urlopen(str(srv["models_url"]), timeout=0.6) as r:
+                    payload = json.loads(r.read().decode("utf-8"))
+                    if isinstance(payload.get("models"), list):
+                        models = [str(m.get("name", "")) for m in payload["models"] if m.get("name")]
+                    elif isinstance(payload.get("data"), list):
+                        models = [str(m.get("id", "")) for m in payload["data"] if m.get("id")]
+            except Exception:
+                pass
+        results.append({
+            **srv,
+            "installed": bool(bin_path),
+            "binary_path": bin_path,
+            "online": online,
+            "models": models,
+            "status": "ONLINE" if online else ("INSTALLED" if bin_path else "NOT_INSTALLED"),
+        })
+    return {
+        "servers": results,
+        "online_count": sum(1 for x in results if x["online"]),
+        "installed_count": sum(1 for x in results if x["installed"]),
+    }
+
+
+def pull_ollama_model(model_name: str, timeout_s: int = 120) -> dict[str, Any]:
+    """Safely pull an Ollama model when ollama CLI is available (no shell=True)."""
+    ollama_bin = shutil.which("ollama")
+    clean = model_name.strip()
+    if not clean or " " in clean:
+        return {"ok": False, "error": "Invalid model name"}
+    if not ollama_bin:
+        return {"ok": False, "error": "ollama binary not found on host"}
+    try:
+        res = subprocess.run([ollama_bin, "pull", clean], shell=False, capture_output=True, text=True, timeout=timeout_s)
+        return {"ok": res.returncode == 0, "model": clean, "returncode": res.returncode, "output": (res.stdout + res.stderr)[-400:]}
+    except Exception as exc:
+        return {"ok": False, "model": clean, "error": str(exc)}

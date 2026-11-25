@@ -1,0 +1,261 @@
+slot_id: 12
+code: PRX-12
+domain: Docs, Design & Visual Modeling
+enforcement: 'Bidirectional sync: wireframes/mind-maps compile to SpecKit, AST updates
+  C4 maps'
+adapters:
+- id: excalidraw
+  name: Excalidraw Spatial Canvas
+  transport: mcp
+  binary: node
+  cost_weight: 0.0
+  packages:
+    npm: '@excalidraw/excalidraw'
+  capabilities:
+  - wireframes
+  - mind-maps
+- id: xyflow
+  name: XYFlow C4 & ER Engine
+  transport: mcp
+  binary: node
+  cost_weight: 0.0
+  packages:
+    npm: '@xyflow/react'
+  capabilities:
+  - c4-map
+  - er-lineage
+- id: mermaid-cli
+  name: Mermaid Diagram CLI
+  transport: cli
+  binary: mmdc
+  cost_weight: 0.04
+  packages:
+    npm: '@mermaid-js/mermaid-cli'
+  capabilities:
+  - svg
+  - diagrams
+- id: d2
+  name: D2 Declarative Diagrams
+  transport: cli
+  binary: d2
+  cost_weight: 0.04
+  packages:
+    aur: d2-bin
+    brew: d2
+  capabilities:
+  - architecture-diagrams
+- id: graphviz
+  name: Graphviz dot Engine
+  transport: cli
+  binary: dot
+  cost_weight: 0.02
+  packages:
+    pacman: graphviz
+    apt: graphviz
+  capabilities:
+  - ast-graphs
+- id: plantuml
+  name: PlantUML Renderer
+  transport: cli
+  binary: plantuml
+  cost_weight: 0.05
+  packages:
+    pacman: plantuml
+    brew: plantuml
+  capabilities:
+  - uml
+  - c4
+- id: typst
+  name: Typst Modern Typesetter
+  transport: cli
+  binary: typst
+  cost_weight: 0.03
+  packages:
+    pacman: typst
+    cargo: typst-cli
+  capabilities:
+  - pdf-specs
+- id: quarto
+  name: Quarto Publishing System
+  transport: cli
+  binary: quarto
+  cost_weight: 0.06
+  packages:
+    aur: quarto-cli-bin
+    brew: quarto
+  capabilities:
+  - notebooks
+  - reports
+- id: pandoc
+  name: Pandoc Universal Converter
+  transport: cli
+  binary: pandoc
+  cost_weight: 0.03
+  packages:
+    pacman: pandoc-cli
+    brew: pandoc
+  capabilities:
+  - markdown
+  - docx
+- id: mkdocs
+  name: MkDocs Material
+  transport: cli
+  binary: mkdocs
+  cost_weight: 0.04
+  packages:
+    pypi: mkdocs-material
+  capabilities:
+  - docs-site
+- id: vitepress
+  name: VitePress Docs
+  transport: cli
+  binary: vitepress
+  cost_weight: 0.04
+  packages:
+    npm: vitepress
+  capabilities:
+  - static-docs
+- id: docusaurus
+  name: Docusaurus Site
+  transport: cli
+  binary: docusaurus
+  cost_weight: 0.06
+  packages:
+    npm: '@docusaurus/core'
+  capabilities:
+  - docs-portal
+- id: mintlify
+  name: Mintlify Docs CLI
+  transport: cli
+  binary: mintlify
+  cost_weight: 0.08
+  packages:
+    npm: mintlify
+  capabilities:
+  - api-docs
+- id: swagger-cli
+  name: Redocly / OpenAPI CLI
+  transport: cli
+  binary: redocly
+  cost_weight: 0.05
+  packages:
+    npm: '@redocly/cli'
+  capabilities:
+  - openapi-lint
+- id: spectral
+  name: Stoplight Spectral
+  transport: cli
+  binary: spectral
+  cost_weight: 0.04
+  packages:
+    npm: '@stoplight/spectral-cli'
+  capabilities:
+  - api-style
+- id: vale
+  name: Vale Prose Linter
+  transport: cli
+  binary: vale
+  cost_weight: 0.03
+  packages:
+    pacman: vale
+    brew: vale
+  capabilities:
+  - voice-lint
+- id: lychee
+  name: Lychee Link Checker
+  transport: cli
+  binary: lychee
+  cost_weight: 0.02
+  packages:
+    pacman: lychee
+    cargo: lychee
+  capabilities:
+  - broken-links
+- id: markdownlint
+  name: markdownlint-cli2
+  transport: cli
+  binary: markdownlint-cli2
+  cost_weight: 0.03
+  packages:
+    npm: markdownlint-cli2
+  capabilities:
+  - md-lint
+- id: inkscape
+  name: Inkscape Vector CLI
+  transport: cli
+  binary: inkscape
+  cost_weight: 0.05
+  packages:
+    pacman: inkscape
+    apt: inkscape
+  capabilities:
+  - svg-export
+- id: resvg
+  name: resvg Rust SVG Renderer
+  transport: cli
+  binary: resvg
+  cost_weight: 0.02
+  packages:
+    cargo: resvg
+  capabilities:
+  - png-icons
+- id: imagemagick
+  name: ImageMagick CLI
+  transport: cli
+  binary: magick
+  cost_weight: 0.03
+  packages:
+    pacman: imagemagick
+    apt: imagemagick
+  capabilities:
+  - thumbnails
+- id: ffmpeg
+  name: FFmpeg Media CLI
+  transport: cli
+  binary: ffmpeg
+  cost_weight: 0.04
+  packages:
+    pacman: ffmpeg
+    apt: ffmpeg
+  capabilities:
+  - video-demo
+- id: tectonic
+  name: Tectonic LaTeX Engine
+  transport: cli
+  binary: tectonic
+  cost_weight: 0.05
+  packages:
+    pacman: tectonic
+    brew: tectonic
+  capabilities:
+  - latex
+- id: glow
+  name: Charm Glow Markdown TUI
+  transport: cli
+  binary: glow
+  cost_weight: 0.02
+  packages:
+    pacman: glow
+    brew: glow
+  capabilities:
+  - tui-docs
+- id: slides
+  name: maaslalani/slides Terminal
+  transport: cli
+  binary: slides
+  cost_weight: 0.02
+  packages:
+    pacman: slides
+    brew: slides
+  capabilities:
+  - presentations
+- id: figlet
+  name: FIGlet Banner Engine
+  transport: cli
+  binary: figlet
+  cost_weight: 0.01
+  packages:
+    pacman: figlet
+    apt: figlet
+  capabilities:
+  - ascii

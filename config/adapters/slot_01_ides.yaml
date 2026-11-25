@@ -1,0 +1,358 @@
+slot_id: 1
+code: PRX-01
+domain: Editors & IDEs
+enforcement: Writes MCP/ACP settings (.vscode/mcp.json, zed_settings.json), .editorconfig
+  & deep links
+adapters:
+- id: zed
+  name: Zed IDE
+  transport: acp
+  binary: zed
+  cost_weight: 0.05
+  packages:
+    pacman: zed
+    brew: zed
+  capabilities:
+  - acp
+  - lsp
+  - gpu-ui
+- id: agy
+  name: Google Antigravity
+  transport: mcp
+  binary: agy
+  cost_weight: 0.05
+  packages:
+    aur: antigravity
+    brew: antigravity
+  capabilities:
+  - mcp
+  - subagents
+  - workflows
+- id: fleet
+  name: JetBrains Fleet
+  transport: lsp
+  binary: fleet
+  cost_weight: 0.25
+  packages:
+    aur: jetbrains-fleet
+    brew: jetbrains-fleet
+  capabilities:
+  - lsp
+  - polyglot
+- id: theia
+  name: Eclipse Theia
+  transport: lsp
+  binary: theia
+  cost_weight: 0.25
+  packages:
+    npm: '@theia/cli'
+  capabilities:
+  - browser-ide
+  - lsp
+- id: codespaces
+  name: GitHub Codespaces
+  transport: http_api
+  binary: gh
+  cost_weight: 0.35
+  packages:
+    pacman: github-cli
+    brew: gh
+  capabilities:
+  - remote-dev
+  - cloud
+- id: gitpod
+  name: Gitpod Workspace CLI
+  transport: http_api
+  binary: gp
+  cost_weight: 0.3
+  packages:
+    brew: gitpod
+  capabilities:
+  - remote-dev
+  - cloud
+- id: coder
+  name: Coder Remote Dev
+  transport: cli
+  binary: coder
+  cost_weight: 0.15
+  packages:
+    aur: coder-bin
+    brew: coder
+  capabilities:
+  - self-hosted
+  - workspaces
+- id: void
+  name: Void Editor
+  transport: mcp
+  binary: void
+  cost_weight: 0.1
+  packages:
+    aur: void-bin
+    brew: void
+  capabilities:
+  - mcp
+  - open-source
+- id: pearai
+  name: PearAI Editor
+  transport: mcp
+  binary: pearai
+  cost_weight: 0.2
+  packages:
+    brew: pearai
+  capabilities:
+  - ai-ide
+  - mcp
+- id: aide
+  name: Aide Code Editor
+  transport: mcp
+  binary: aide
+  cost_weight: 0.2
+  packages:
+    brew: aide
+  capabilities:
+  - ai-ide
+  - agentic
+- id: trae
+  name: Trae IDE
+  transport: mcp
+  binary: trae
+  cost_weight: 0.2
+  packages:
+    brew: trae
+  capabilities:
+  - ai-ide
+  - builder
+- id: devin-desktop
+  name: Devin Desktop
+  transport: http_api
+  binary: devin
+  cost_weight: 0.4
+  packages:
+    npm: devin-cli
+  capabilities:
+  - autonomous
+  - cloud
+- id: vscode
+  name: Visual Studio Code OSS
+  transport: mcp
+  binary: code
+  cost_weight: 0.15
+  packages:
+    pacman: code
+    brew: visual-studio-code
+  capabilities:
+  - mcp
+  - extensions
+- id: nvim
+  name: Neovim
+  transport: lsp
+  binary: nvim
+  cost_weight: 0.02
+  packages:
+    pacman: neovim
+    brew: neovim
+  capabilities:
+  - lsp
+  - treesitter
+  - low-ram
+- id: helix
+  name: Helix Editor
+  transport: lsp
+  binary: hx
+  cost_weight: 0.02
+  packages:
+    pacman: helix
+    brew: helix
+  capabilities:
+  - lsp
+  - modal
+  - rust
+- id: emacs
+  name: GNU Emacs
+  transport: lsp
+  binary: emacs
+  cost_weight: 0.05
+  packages:
+    pacman: emacs
+    brew: emacs
+  capabilities:
+  - org-mode
+  - lsp
+- id: qtcreator
+  name: Qt Creator
+  transport: lsp
+  binary: qtcreator
+  cost_weight: 0.2
+  packages:
+    pacman: qtcreator
+    apt: qtcreator
+  capabilities:
+  - cpp
+  - qml
+  - embedded
+- id: spyder
+  name: Spyder Scientific IDE
+  transport: cli
+  binary: spyder
+  cost_weight: 0.15
+  packages:
+    pacman: spyder
+    pypi: spyder
+  capabilities:
+  - python
+  - scientific
+- id: codeblocks
+  name: Code::Blocks
+  transport: cli
+  binary: codeblocks
+  cost_weight: 0.15
+  packages:
+    pacman: codeblocks
+    apt: codeblocks
+  capabilities:
+  - c
+  - cpp
+- id: codelite
+  name: CodeLite IDE
+  transport: cli
+  binary: codelite
+  cost_weight: 0.15
+  packages:
+    pacman: codelite
+    apt: codelite
+  capabilities:
+  - cpp
+  - php
+- id: geany
+  name: Geany Lightweight IDE
+  transport: cli
+  binary: geany
+  cost_weight: 0.05
+  packages:
+    pacman: geany
+    apt: geany
+  capabilities:
+  - fast
+  - gtk
+- id: kate
+  name: KDE Kate
+  transport: lsp
+  binary: kate
+  cost_weight: 0.08
+  packages:
+    pacman: kate
+    apt: kate
+  capabilities:
+  - lsp
+  - wayland
+- id: wing
+  name: Wing Python IDE
+  transport: cli
+  binary: wing
+  cost_weight: 0.25
+  packages:
+    default: wing-personal
+  capabilities:
+  - python
+  - debugger
+- id: thonny
+  name: Thonny Python IDE
+  transport: cli
+  binary: thonny
+  cost_weight: 0.05
+  packages:
+    pacman: thonny
+    pypi: thonny
+  capabilities:
+  - python
+  - micropython
+- id: idle
+  name: Python IDLE
+  transport: cli
+  binary: idle3
+  cost_weight: 0.02
+  packages:
+    pacman: tk
+    apt: idle3
+  capabilities:
+  - python
+  - stdlib
+- id: brackets
+  name: Brackets / Phoenix Code
+  transport: cli
+  binary: brackets
+  cost_weight: 0.15
+  packages:
+    flatpak: io.brackets.Brackets
+  capabilities:
+  - web
+  - live-preview
+- id: pulsar
+  name: Atom / Pulsar Next
+  transport: lsp
+  binary: pulsar
+  cost_weight: 0.15
+  packages:
+    aur: pulsar-bin
+    brew: pulsar
+  capabilities:
+  - packages
+  - hackable
+- id: komodo
+  name: Komodo Edit
+  transport: cli
+  binary: komodo
+  cost_weight: 0.2
+  packages:
+    default: komodo-edit
+  capabilities:
+  - polyglot
+- id: bluefish
+  name: Bluefish Editor
+  transport: cli
+  binary: bluefish
+  cost_weight: 0.08
+  packages:
+    pacman: bluefish
+    apt: bluefish
+  capabilities:
+  - html
+  - lightweight
+- id: lighttable
+  name: Light Table
+  transport: cli
+  binary: lighttable
+  cost_weight: 0.12
+  packages:
+    default: lighttable
+  capabilities:
+  - clojure
+  - eval
+- id: eric
+  name: Eric Python IDE
+  transport: cli
+  binary: eric7_ide
+  cost_weight: 0.12
+  packages:
+    pypi: eric-ide
+  capabilities:
+  - python
+  - qt
+- id: projector
+  name: JetBrains Projector
+  transport: http_api
+  binary: projector
+  cost_weight: 0.25
+  packages:
+    pypi: projector-installer
+  capabilities:
+  - remote-ide
+- id: codeanywhere
+  name: Codeanywhere CLI
+  transport: http_api
+  binary: codeanywhere
+  cost_weight: 0.3
+  packages:
+    npm: codeanywhere
+  capabilities:
+  - cloud-ide

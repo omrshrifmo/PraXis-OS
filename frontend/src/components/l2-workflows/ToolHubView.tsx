@@ -1,8 +1,29 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, ShieldCheck, Wrench } from 'lucide-react';
+import { Download, RefreshCw, Search, ShieldCheck, Wrench } from 'lucide-react';
 import { translate, type TranslationKey } from '../../lib/i18n';
 import { useCockpitStore } from '../../store/useCockpitStore';
+import { aguiBus } from '../../types/bus';
 import { PeerEnginesView } from './PeerEnginesView';
+
+interface CatalogTool {
+  id: string;
+  name: string;
+  slot_id: number;
+  slot_code: string;
+  domain: string;
+  transport: string;
+  binary: string;
+  detected: boolean;
+}
+
+interface InstallPlan {
+  tool_id: string;
+  name: string;
+  package_manager: string;
+  command_str: string;
+  rollback_str: string;
+  risk_tier: string;
+}
 
 interface AdapterEntry {
   id: string;
@@ -39,15 +60,27 @@ interface BifrostPayload {
 export function ToolHubView() {
   const { locale } = useCockpitStore();
   const t = (k: TranslationKey) => translate(locale, k);
-  const [tab, setTab] = useState<'slots' | 'peers' | 'bifrost'>('slots');
+  const [tab, setTab] = useState<'slots' | 'catalog' | 'peers' | 'bifrost'>('slots');
   const [slots, setSlots] = useState<CapabilitySlot[]>([]);
   const [bifrost, setBifrost] = useState<BifrostPayload | null>(null);
+  const [catalog, setCatalog] = useState<CatalogTool[]>([]);
+  const [catQuery, setCatQuery] = useState('');
+  const [catFilter, setCatFilter] = useState<'all' | 'installed' | 'missing'>('all');
+  const [installPlan, setInstallPlan] = useState<InstallPlan | null>(null);
+  const [installLog, setInstallLog] = useState<string[]>([]);
+
+  useEffect(() => {
+    return aguiBus.on('tool:install_log', (evt) => {
+      setInstallLog((prev) => [...prev.slice(-25), `[${evt.toolId}] ${evt.line}`]);
+    });
+  }, []);
 
   const loadAll = useCallback(async () => {
     try {
-      const [sResp, bResp] = await Promise.all([
+      const [sResp, bResp, cResp] = await Promise.all([
         fetch('/api/v4/tools/slots'),
         fetch('/api/v4/tools/bifrost'),
+        fetch('/api/v4/tools/catalog'),
       ]);
       if (sResp.ok) {
         const sData = (await sResp.json()) as { slots?: CapabilitySlot[] };
@@ -56,6 +89,10 @@ export function ToolHubView() {
       if (bResp.ok) {
         const bData = (await bResp.json()) as BifrostPayload;
         setBifrost(bData);
+      }
+      if (cResp.ok) {
+        const cData = (await cResp.json()) as { tools?: CatalogTool[] };
+        setCatalog(cData.tools ?? []);
       }
     } catch {
       // Ignore offline errors
@@ -77,6 +114,47 @@ export function ToolHubView() {
     }
   }
 
+  async function requestPlan(toolId: string) {
+    const resp = await fetch(`/api/v4/tools/${encodeURIComponent(toolId)}/install/plan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    if (resp.ok) {
+      const data = (await resp.json()) as InstallPlan;
+      setInstallPlan(data);
+    }
+  }
+
+  async function runInstall(toolId: string) {
+    setInstallLog((prev) => [...prev, `Starting safe install for ${toolId}...`]);
+    const resp = await fetch(`/api/v4/tools/${encodeURIComponent(toolId)}/install`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ approved: true }),
+    });
+    if (resp.ok) {
+      setInstallPlan(null);
+      await loadAll();
+    }
+  }
+
+  async function toggleEnforce(toolId: string) {
+    await fetch(`/api/v4/tools/${encodeURIComponent(toolId)}/enforce`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: true }),
+    });
+  }
+
+  const filteredCatalog = catalog.filter((tool) => {
+    if (catFilter === 'installed' && !tool.detected) return false;
+    if (catFilter === 'missing' && tool.detected) return false;
+    if (!catQuery.trim()) return true;
+    const q = catQuery.trim().toLowerCase();
+    return tool.id.toLowerCase().includes(q) || tool.name.toLowerCase().includes(q) || tool.domain.toLowerCase().includes(q);
+  });
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
@@ -84,11 +162,12 @@ export function ToolHubView() {
           <Wrench size={20} className="text-primary" />
           <h1 className="font-display-header text-2xl text-ink-primary">{t('l2_tools_heading')}</h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center bg-surface-2 p-1 rounded border border-border-subtle">
             {(
               [
                 ['slots', 'l2_tools_tab_slots'],
+                ['catalog', 'tools_tab_catalog'],
                 ['peers', 'l2_tools_tab_peers'],
                 ['bifrost', 'l2_tools_tab_bifrost'],
               ] as const
@@ -194,6 +273,98 @@ export function ToolHubView() {
               </div>
             </article>
           ))}
+        </div>
+      )}
+
+      {tab === 'catalog' && (
+        <div className="flex flex-col gap-4" dir="ltr">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              {(['all', 'installed', 'missing'] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setCatFilter(f)}
+                  className={`px-3 py-1 rounded font-mono text-xs uppercase ${catFilter === f ? 'bg-primary text-on-primary' : 'bg-surface-2 text-ink-secondary'}`}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+            <div className="relative flex items-center w-full sm:w-72">
+              <Search size={13} className="absolute start-3 text-ink-muted pointer-events-none" />
+              <input
+                type="text"
+                value={catQuery}
+                onChange={(e) => setCatQuery(e.target.value)}
+                placeholder={`Filter ${catalog.length} tools...`}
+                className="w-full ps-8 pe-3 py-1.5 rounded bg-surface-2 border border-border-subtle text-xs text-ink-primary"
+              />
+            </div>
+          </div>
+
+          {installPlan && (
+            <div className="p-3.5 rounded-lg bg-surface-2 border border-primary/50 flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-ink-primary">Dry-Run Install Plan: {installPlan.name}</span>
+                <span className="font-mono text-[11px] text-primary">{installPlan.package_manager} · risk={installPlan.risk_tier}</span>
+              </div>
+              <code className="p-2 rounded bg-surface-1 font-mono text-[11px] text-ink-primary">{installPlan.command_str}</code>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void runInstall(installPlan.tool_id)}
+                  className="px-3 py-1 rounded bg-primary text-on-primary text-xs font-medium"
+                >
+                  Approve &amp; Install
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInstallPlan(null)}
+                  className="px-3 py-1 rounded bg-surface-3 text-xs text-ink-primary"
+                >
+                  {t('action_cancel')}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {installLog.length > 0 && (
+            <pre className="p-3 rounded bg-surface-1 border border-border-subtle font-mono text-[11px] text-success max-h-32 overflow-auto">
+              {installLog.join('\n')}
+            </pre>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            {filteredCatalog.slice(0, 60).map((tool) => (
+              <div key={tool.id} className="p-3 rounded-lg bg-surface-2 border border-border-subtle flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-ink-primary truncate">{tool.name}</div>
+                  <div className="font-mono text-[10px] text-ink-muted truncate">{tool.slot_code} · {tool.binary || tool.id}</div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {tool.detected ? (
+                    <button
+                      type="button"
+                      onClick={() => void toggleEnforce(tool.id)}
+                      className="px-2 py-1 rounded bg-success-bg text-success font-mono text-[10px]"
+                    >
+                      ENFORCE
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void requestPlan(tool.id)}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded bg-primary-soft text-primary font-mono text-[10px]"
+                    >
+                      <Download size={10} />
+                      <span>{t('action_install')}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

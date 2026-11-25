@@ -11,13 +11,23 @@ import os
 import shutil
 import socket
 import sqlite3
+import subprocess  # noqa: F401 - exposed for direct tool probing & installer verification
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from praxis_forge.adapters.installer import (
+    build_install_plan,
+    detect_host_environment,
+    enforce_tool_hooks,
+    execute_install_plan,
+)
+
 CONFIG_PATH = Path(__file__).resolve().parents[3] / "config" / "capability_slots.yaml"
+ADAPTERS_DIR = Path(__file__).resolve().parents[3] / "config" / "adapters"
 DEFAULT_DB_PATH = Path.home() / ".gemini/config/memory/praxis_os.db"
 
 
@@ -82,11 +92,28 @@ class UniversalToolRegistry:
         self._load_yaml()
 
     def _load_yaml(self) -> None:
-        if not self.config_path.exists():
-            self._raw_slots = []
-            return
-        data = yaml.safe_load(self.config_path.read_text(encoding="utf-8")) or {}
-        self._raw_slots = list(data.get("slots", []))
+        slots_by_id: dict[int, dict[str, Any]] = {}
+        if self.config_path.exists():
+            data = yaml.safe_load(self.config_path.read_text(encoding="utf-8")) or {}
+            for raw in data.get("slots", []):
+                slots_by_id[int(raw["slot_id"])] = dict(raw)
+
+        # Merge modular config/adapters/slot_*.yaml when using default catalog
+        if self.config_path == CONFIG_PATH and ADAPTERS_DIR.exists():
+            for ypath in sorted(ADAPTERS_DIR.glob("slot_*.yaml")):
+                doc = yaml.safe_load(ypath.read_text(encoding="utf-8")) or {}
+                sid = int(doc.get("slot_id", 0))
+                if not sid:
+                    continue
+                if sid not in slots_by_id:
+                    slots_by_id[sid] = dict(doc)
+                else:
+                    existing = {a["id"]: a for a in slots_by_id[sid].get("adapters", [])}
+                    for a in doc.get("adapters", []):
+                        existing[a["id"]] = {**existing.get(a["id"], {}), **a}
+                    slots_by_id[sid]["adapters"] = list(existing.values())
+
+        self._raw_slots = [slots_by_id[k] for k in sorted(slots_by_id)]
 
     def _read_saved_modes(self) -> dict[int, dict[str, str]]:
         """Read persisted mode & pinned_adapter_id per slot_id directly via sqlite3."""
@@ -223,6 +250,82 @@ class UniversalToolRegistry:
 
         self._persist_slot(slot)
         return {"ok": True, "slot": slot}
+
+    def find_adapter(self, tool_id: str) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+        """Locate a raw adapter definition and its parent slot by tool_id."""
+        for raw in self._raw_slots:
+            for ad in raw.get("adapters", []):
+                if ad.get("id") == tool_id:
+                    return ad, raw
+        return None, None
+
+    def get_catalog(
+        self,
+        slot_id: int | None = None,
+        installed: bool | None = None,
+        query: str = "",
+    ) -> dict[str, Any]:
+        """Return full 300+ tool catalog with fast probe status & host package manager info."""
+        scan = self.scan_slots(persist=False)
+        q_low = query.strip().lower()
+        items: list[dict[str, Any]] = []
+        for s in scan["slots"]:
+            if slot_id is not None and s["slot_id"] != int(slot_id):
+                continue
+            for ad in s["adapters"]:
+                if installed is not None and bool(ad["detected"]) != installed:
+                    continue
+                if q_low and q_low not in ad["id"].lower() and q_low not in ad["name"].lower() and not any(
+                    q_low in c.lower() for c in ad.get("capabilities", [])
+                ):
+                    continue
+                raw_ad, _ = self.find_adapter(ad["id"])
+                items.append({
+                    **ad,
+                    "slot_id": s["slot_id"],
+                    "slot_code": s["code"],
+                    "domain": s["domain"],
+                    "packages": (raw_ad or {}).get("packages", {}),
+                })
+        return {
+            "host": detect_host_environment(),
+            "total_catalog": scan["total_adapters"],
+            "detected_count": scan["detected_adapters"],
+            "filtered_count": len(items),
+            "scan_ms": scan["scan_ms"],
+            "tools": items,
+        }
+
+    def plan_install(self, tool_id: str) -> dict[str, Any]:
+        """Return deterministic dry-run install plan for tool_id."""
+        raw_ad, slot = self.find_adapter(tool_id)
+        if raw_ad is None:
+            return {"ok": False, "error": f"Unknown tool_id: {tool_id}"}
+        plan = build_install_plan(raw_ad)
+        plan["slot_id"] = slot["slot_id"] if slot else 0
+        plan["domain"] = slot["domain"] if slot else ""
+        return {"ok": True, **plan}
+
+    def install_tool(
+        self,
+        tool_id: str,
+        approved: bool = False,
+        stream_cb: Callable[[str], None] | None = None,
+    ) -> dict[str, Any]:
+        """Execute safe self-installation for tool_id without shell=True."""
+        raw_ad, _ = self.find_adapter(tool_id)
+        if raw_ad is None:
+            return {"ok": False, "status": "error", "error": f"Unknown tool_id: {tool_id}"}
+        res = execute_install_plan(raw_ad, approved=approved, stream_cb=stream_cb)
+        return {"ok": res["status"] == "ok", **res}
+
+    def enforce_tool(self, tool_id: str, enabled: bool = True) -> dict[str, Any]:
+        """Inject or toggle PraXis hook/MCP/ACP configuration for tool_id."""
+        raw_ad, _ = self.find_adapter(tool_id)
+        if raw_ad is None:
+            return {"ok": False, "error": f"Unknown tool_id: {tool_id}"}
+        res = enforce_tool_hooks(tool_id, enabled=enabled)
+        return {"ok": True, **res}
 
 
 def scan_all_slots(db_path: Path | str | None = None, persist: bool = True) -> dict[str, Any]:

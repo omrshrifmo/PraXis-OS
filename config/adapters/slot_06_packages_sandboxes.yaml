@@ -1,0 +1,267 @@
+slot_id: 6
+code: PRX-06
+domain: Package Managers & Sandboxes
+enforcement: Enforces hermetic offline builds, pinned hashes & network-isolated sandboxes
+adapters:
+- id: uv
+  name: uv Fast Python Env
+  transport: cli
+  binary: uv
+  cost_weight: 0.02
+  packages:
+    pacman: uv
+    pypi: uv
+    brew: uv
+  capabilities:
+  - hermetic-lock
+  - fast-venv
+- id: pipx
+  name: pipx App Isolator
+  transport: cli
+  binary: pipx
+  cost_weight: 0.03
+  packages:
+    pacman: python-pipx
+    pypi: pipx
+  capabilities:
+  - isolated-cli
+- id: poetry
+  name: Python Poetry
+  transport: cli
+  binary: poetry
+  cost_weight: 0.06
+  packages:
+    pacman: python-poetry
+    pypi: poetry
+  capabilities:
+  - lockfile
+- id: ruff-pkg
+  name: pixi Conda/PyPI Manager
+  transport: cli
+  binary: pixi
+  cost_weight: 0.05
+  packages:
+    aur: pixi-bin
+    brew: pixi
+  capabilities:
+  - reproducible
+- id: pnpm
+  name: pnpm Content-Addressable Store
+  transport: cli
+  binary: pnpm
+  cost_weight: 0.03
+  packages:
+    pacman: pnpm
+    npm: pnpm
+  capabilities:
+  - deterministic-lock
+- id: yarn
+  name: Yarn Berry
+  transport: cli
+  binary: yarn
+  cost_weight: 0.05
+  packages:
+    pacman: yarn
+    npm: yarn
+  capabilities:
+  - workspaces
+- id: mise
+  name: mise Polyglot Env
+  transport: cli
+  binary: mise
+  cost_weight: 0.03
+  packages:
+    pacman: mise
+    cargo: mise
+  capabilities:
+  - shim
+  - env-lock
+- id: asdf
+  name: asdf Version Manager
+  transport: cli
+  binary: asdf
+  cost_weight: 0.05
+  packages:
+    aur: asdf-vm
+    brew: asdf
+  capabilities:
+  - plugins
+- id: nix
+  name: Nix Hermetic Flakes
+  transport: cli
+  binary: nix
+  cost_weight: 0.08
+  packages:
+    pacman: nix
+    brew: nix
+  capabilities:
+  - reproducible
+  - closure
+- id: direnv
+  name: direnv Environment Loader
+  transport: cli
+  binary: direnv
+  cost_weight: 0.02
+  packages:
+    pacman: direnv
+    brew: direnv
+  capabilities:
+  - auto-env
+- id: paru
+  name: Paru AUR Helper
+  transport: cli
+  binary: paru
+  cost_weight: 0.02
+  packages:
+    pacman: paru
+  capabilities:
+  - arch
+  - aur
+- id: yay
+  name: Yay AUR Helper
+  transport: cli
+  binary: yay
+  cost_weight: 0.02
+  packages:
+    pacman: yay
+  capabilities:
+  - arch
+  - aur
+- id: flatpak
+  name: Flatpak Sandbox
+  transport: cli
+  binary: flatpak
+  cost_weight: 0.06
+  packages:
+    pacman: flatpak
+    apt: flatpak
+  capabilities:
+  - desktop-sandbox
+- id: podman
+  name: Podman Rootless Containers
+  transport: container
+  binary: podman
+  cost_weight: 0.08
+  packages:
+    pacman: podman
+    apt: podman
+  capabilities:
+  - rootless-container
+- id: docker
+  name: Docker Engine / CLI
+  transport: container
+  binary: docker
+  cost_weight: 0.12
+  packages:
+    pacman: docker
+    brew: docker
+  capabilities:
+  - containers
+- id: buildah
+  name: Buildah OCI Builder
+  transport: cli
+  binary: buildah
+  cost_weight: 0.08
+  packages:
+    pacman: buildah
+    apt: buildah
+  capabilities:
+  - oci
+- id: bwrap
+  name: Bubblewrap Minimal Sandbox
+  transport: cli
+  binary: bwrap
+  cost_weight: 0.01
+  packages:
+    pacman: bubblewrap
+    apt: bubblewrap
+  capabilities:
+  - namespace-jail
+- id: firejail
+  name: Firejail Sandbox
+  transport: cli
+  binary: firejail
+  cost_weight: 0.03
+  packages:
+    pacman: firejail
+    apt: firejail
+  capabilities:
+  - seccomp
+- id: distrobox
+  name: Distrobox Containers
+  transport: cli
+  binary: distrobox
+  cost_weight: 0.05
+  packages:
+    pacman: distrobox
+    brew: distrobox
+  capabilities:
+  - linux-distros
+- id: lima
+  name: Lima Linux VMs
+  transport: cli
+  binary: limactl
+  cost_weight: 0.08
+  packages:
+    pacman: lima
+    brew: lima
+  capabilities:
+  - vm
+- id: vagrant
+  name: HashiCorp Vagrant
+  transport: cli
+  binary: vagrant
+  cost_weight: 0.15
+  packages:
+    pacman: vagrant
+    brew: vagrant
+  capabilities:
+  - vm-boxes
+- id: vcpkg
+  name: Microsoft vcpkg
+  transport: cli
+  binary: vcpkg
+  cost_weight: 0.08
+  packages:
+    aur: vcpkg
+    brew: vcpkg
+  capabilities:
+  - cpp-deps
+- id: conan
+  name: Conan C/C++ Package Manager
+  transport: cli
+  binary: conan
+  cost_weight: 0.06
+  packages:
+    pypi: conan
+  capabilities:
+  - cpp-deps
+- id: corepack
+  name: Node Corepack
+  transport: cli
+  binary: corepack
+  cost_weight: 0.02
+  packages:
+    npm: corepack
+  capabilities:
+  - pkg-shims
+- id: sccache
+  name: sccache Build Cache
+  transport: cli
+  binary: sccache
+  cost_weight: 0.02
+  packages:
+    pacman: sccache
+    cargo: sccache
+  capabilities:
+  - rust-ccache
+- id: ccache
+  name: ccache C/C++ Cache
+  transport: cli
+  binary: ccache
+  cost_weight: 0.02
+  packages:
+    pacman: ccache
+    apt: ccache
+  capabilities:
+  - c-ccache

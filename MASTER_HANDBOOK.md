@@ -1,5 +1,5 @@
 # PraXis OS Master Engineering & Operations Handbook
-> **Version:** 4.0.0  
+> **Version:** 4.1.0  
 > **Tagline:** Intelligence, made real.  
 > **Core Promise:** From intent to living software.  
 > **Classification:** Sovereign Production Autonomous Software Civilization  
@@ -1876,6 +1876,17 @@ PRAGMA temp_store=MEMORY;
 - `last_run_at REAL DEFAULT 0.0`
 - `last_status TEXT DEFAULT 'READY'`
 - *...and 3 additional columns*
+
+#### Table: `ecosystem_items`
+**Columns:**
+- `id TEXT PRIMARY KEY`
+- `category TEXT NOT NULL`
+- `name TEXT NOT NULL`
+- `enabled INTEGER DEFAULT 1`
+- `config_json TEXT DEFAULT '{}'`
+- `status TEXT DEFAULT 'ACTIVE'`
+- `created_at REAL`
+- `updated_at REAL`
 
 ---
 

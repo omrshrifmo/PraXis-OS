@@ -1,0 +1,264 @@
+slot_id: 10
+code: PRX-10
+domain: DevOps, Cloud & Observability
+enforcement: Auto-instruments OTel spans, zero-downtime rollback hooks & cgroup memory
+  watchdogs
+adapters:
+- id: systemd
+  name: systemd User Cgroups
+  transport: cli
+  binary: systemctl
+  cost_weight: 0.0
+  packages:
+    pacman: systemd
+  capabilities:
+  - 64mb-cgroup
+  - daemons
+- id: tailscale
+  name: Tailscale Mesh VPN
+  transport: cli
+  binary: tailscale
+  cost_weight: 0.04
+  packages:
+    pacman: tailscale
+    brew: tailscale
+  capabilities:
+  - mtls
+  - remote-nodes
+- id: cloudflared
+  name: Cloudflare Tunnel
+  transport: cli
+  binary: cloudflared
+  cost_weight: 0.05
+  packages:
+    pacman: cloudflared
+    brew: cloudflared
+  capabilities:
+  - tunnel
+- id: ngrok
+  name: ngrok Ingress
+  transport: cli
+  binary: ngrok
+  cost_weight: 0.1
+  packages:
+    aur: ngrok
+    brew: ngrok
+  capabilities:
+  - tunnel
+- id: tofu
+  name: OpenTofu IaC
+  transport: cli
+  binary: tofu
+  cost_weight: 0.06
+  packages:
+    pacman: opentofu
+    brew: opentofu
+  capabilities:
+  - iac
+- id: terraform
+  name: HashiCorp Terraform
+  transport: cli
+  binary: terraform
+  cost_weight: 0.08
+  packages:
+    pacman: terraform
+    brew: terraform
+  capabilities:
+  - iac
+- id: pulumi
+  name: Pulumi IaC
+  transport: cli
+  binary: pulumi
+  cost_weight: 0.08
+  packages:
+    pacman: pulumi
+    brew: pulumi
+  capabilities:
+  - iac-code
+- id: ansible
+  name: Ansible Automation
+  transport: cli
+  binary: ansible
+  cost_weight: 0.06
+  packages:
+    pacman: ansible
+    pypi: ansible
+  capabilities:
+  - provisioning
+- id: kubectl
+  name: Kubernetes CLI
+  transport: cli
+  binary: kubectl
+  cost_weight: 0.05
+  packages:
+    pacman: kubectl
+    brew: kubectl
+  capabilities:
+  - k8s
+- id: helm
+  name: Helm Charts CLI
+  transport: cli
+  binary: helm
+  cost_weight: 0.05
+  packages:
+    pacman: helm
+    brew: helm
+  capabilities:
+  - k8s-pkg
+- id: k9s
+  name: k9s Kubernetes TUI
+  transport: cli
+  binary: k9s
+  cost_weight: 0.04
+  packages:
+    pacman: k9s
+    brew: k9s
+  capabilities:
+  - k8s-tui
+- id: k3s
+  name: k3s Lightweight K8s
+  transport: cli
+  binary: k3s
+  cost_weight: 0.06
+  packages:
+    aur: k3s-bin
+  capabilities:
+  - edge-k8s
+- id: flyctl
+  name: Fly.io CLI
+  transport: cli
+  binary: flyctl
+  cost_weight: 0.08
+  packages:
+    aur: flyctl-bin
+    brew: flyctl
+  capabilities:
+  - deploy
+- id: railway
+  name: Railway CLI
+  transport: cli
+  binary: railway
+  cost_weight: 0.08
+  packages:
+    npm: '@railway/cli'
+    brew: railway
+  capabilities:
+  - deploy
+- id: wrangler
+  name: Cloudflare Wrangler
+  transport: cli
+  binary: wrangler
+  cost_weight: 0.06
+  packages:
+    npm: wrangler
+  capabilities:
+  - workers
+  - pages
+- id: vercel
+  name: Vercel CLI
+  transport: cli
+  binary: vercel
+  cost_weight: 0.08
+  packages:
+    npm: vercel
+  capabilities:
+  - frontend-deploy
+- id: netlify
+  name: Netlify CLI
+  transport: cli
+  binary: netlify
+  cost_weight: 0.08
+  packages:
+    npm: netlify-cli
+  capabilities:
+  - deploy
+- id: caddy
+  name: Caddy Auto-HTTPS Server
+  transport: cli
+  binary: caddy
+  cost_weight: 0.04
+  packages:
+    pacman: caddy
+    brew: caddy
+  capabilities:
+  - reverse-proxy
+- id: nginx
+  name: NGINX Server
+  transport: cli
+  binary: nginx
+  cost_weight: 0.04
+  packages:
+    pacman: nginx
+    apt: nginx
+  capabilities:
+  - proxy
+- id: aws
+  name: AWS CLI v2
+  transport: cli
+  binary: aws
+  cost_weight: 0.1
+  packages:
+    pacman: aws-cli-v2
+    brew: awscli
+  capabilities:
+  - cloud
+- id: gcloud
+  name: Google Cloud SDK
+  transport: cli
+  binary: gcloud
+  cost_weight: 0.1
+  packages:
+    aur: google-cloud-cli
+    brew: google-cloud-sdk
+  capabilities:
+  - gcp
+- id: az
+  name: Azure CLI
+  transport: cli
+  binary: az
+  cost_weight: 0.12
+  packages:
+    aur: azure-cli
+    brew: azure-cli
+  capabilities:
+  - azure
+- id: otelcol
+  name: OpenTelemetry Collector
+  transport: http_api
+  binary: otelcol
+  cost_weight: 0.04
+  packages:
+    aur: opentelemetry-collector-bin
+  capabilities:
+  - otel-spans
+- id: prometheus
+  name: Prometheus Monitoring
+  transport: http_api
+  binary: prometheus
+  cost_weight: 0.05
+  packages:
+    pacman: prometheus
+    brew: prometheus
+  capabilities:
+  - metrics
+- id: vector
+  name: Vector Log/Metric Router
+  transport: cli
+  binary: vector
+  cost_weight: 0.04
+  packages:
+    aur: vector-bin
+    brew: vectordotdev/brew/vector
+  capabilities:
+  - logs
+  - rust
+- id: openssh
+  name: OpenSSH Client
+  transport: cli
+  binary: ssh
+  cost_weight: 0.0
+  packages:
+    pacman: openssh
+    apt: openssh-client
+  capabilities:
+  - remote-ssh

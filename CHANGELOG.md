@@ -5,6 +5,15 @@ All notable changes to the PraXis OS Civilization project will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.0] - 2026-11-25
+
+### Added & Remediated (Phase 5 Zero-Stubs Full-Stack Cockpit & Tray-Sleep)
+- **300+ Tool Catalog & Safe OS-Aware Self-Installer (`config/adapters/slot_01..12.yaml`, `src/praxis_forge/adapters/installer.py`):** Expanded Universal 12-Slot Registry to 348 merged tool adapters with `subprocess.Popen(..., shell=False)` install plans, explicit user-consent guards, and live AG-UI install log streaming.
+- **Full AI Inference Hub & Bifrost Routing (`src/praxis_mind/router.py`):** Added 16 Cloud/GPU APIs with live `/test`, 12 CDP `:9222` WebChats (`probe` + browser launcher), 7 Local AI server probes + Ollama model pull, and interactive `Tier 0` non-LLM Mind engines.
+- **Full SQLite WAL Ecosystem CRUD & Code Execution (`src/praxis_os/db.py`, `kernel_facade.py`, `api_v4.py`):** Added `ecosystem_items` table and complete `GET/POST/PUT/PATCH/DELETE` lifecycle for Projects/Missions, FTS5 Knowledge, Jupyter `.ipynb` Notebooks + execution, sandboxed Python Code Interpreter, Skills/Instructions, MCP/ACP/Webhooks/Plugins, 22-Genome Agent Swarm, 16-Cartridge Genesis Studio, Aegis Ops (5 lifecycle hooks + scheduled automations), and Remote Fleet nodes.
+- **React 19 Lazy Spatial Cockpit & 26 Vitest Tests (`frontend/src/`):** Added dedicated interactive views (`ProjectsTableView`, `MissionFormView`, `ProjectDetailView`, `ReleaseCompleteModal`, `AgentSwarmView`, `BifrostRouterView`, `IntegrationsHubView`, `MindComputeView`, `GenesisStudioView`, `AegisOpsView`, `RemoteFleetView`), `React.lazy()` code-splitting (`87.8 KB` gzipped initial bundle), `160/160` en/ar-EG i18n parity, and 26 passing Vitest tests.
+- **Tauri v2 Tray-Sleep Low-RAM Mode (`src-tauri/src/main.rs`):** Destroys WebKitGTK window on close/sleep to release renderer RSS while keeping the Rust tray icon alive and recreating the window via `WebviewWindowBuilder::from_config`; removed duplicate `src/praxis_command/desktop/src-tauri/`.
+
 ## [4.0.0] - 2026-11-24
 
 ### Added & Upgraded ("Onyx Command Cockpit" — Spatial Full-Stack Factory Architecture)

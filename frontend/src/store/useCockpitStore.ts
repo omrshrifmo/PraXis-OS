@@ -48,6 +48,8 @@ interface CockpitState {
   paletteOpen: boolean;
   inspectorOpen: boolean;
   onboardingCompleted: boolean;
+  selectedProjectId: string | null;
+  releaseModalMissionId: string | null;
   ramMb: number;
   latencyMs: number;
   isrUs: number;
@@ -66,12 +68,15 @@ interface CockpitState {
   setAutonomyTier: (tier: AutonomyTier) => void;
   setPaletteOpen: (open: boolean) => void;
   setInspectorOpen: (open: boolean) => void;
+  setSelectedProjectId: (id: string | null) => void;
+  setReleaseModalMissionId: (id: string | null) => void;
   completeOnboarding: () => void;
   refreshCockpit: () => Promise<void>;
 }
 
 const ROUTE_TO_ZOOM: Record<RouteId, ZoomLevel> = {
   'factory-floor': 'L0',
+  projects: 'L0',
   onboarding: 'L0',
   'mobile-app': 'L0',
   architecture: 'L1',
@@ -79,7 +84,14 @@ const ROUTE_TO_ZOOM: Record<RouteId, ZoomLevel> = {
   hardware: 'L1',
   knowledge: 'L1',
   workflows: 'L2',
+  swarm: 'L2',
   tools: 'L2',
+  bifrost: 'L2',
+  integrations: 'L2',
+  mind: 'L2',
+  genesis: 'L2',
+  aegis: 'L2',
+  remote: 'L2',
   gates: 'L3',
   settings: 'L3',
 };
@@ -127,6 +139,8 @@ export const useCockpitStore = create<CockpitState>((set, get) => ({
   paletteOpen: false,
   inspectorOpen: false,
   onboardingCompleted: safeGetStorage('praxis.onboarded') === '1',
+  selectedProjectId: null,
+  releaseModalMissionId: null,
   ramMb: 46.2,
   latencyMs: 0.14,
   isrUs: 11.4,
@@ -186,6 +200,8 @@ export const useCockpitStore = create<CockpitState>((set, get) => ({
   setAutonomyTier: (autonomyTier) => set({ autonomyTier }),
   setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
   setInspectorOpen: (inspectorOpen) => set({ inspectorOpen }),
+  setSelectedProjectId: (selectedProjectId) => set({ selectedProjectId }),
+  setReleaseModalMissionId: (releaseModalMissionId) => set({ releaseModalMissionId }),
 
   completeOnboarding: () => {
     safeSetStorage('praxis.onboarded', '1');

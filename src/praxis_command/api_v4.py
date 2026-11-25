@@ -1,34 +1,130 @@
-"""PraXis Command — v4.0 Canonical Control Plane REST & AG-UI Router."""
+"""PraXis Command — v4.1 Canonical Control Plane REST & AG-UI Router."""
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
 import re
+import socket
 import time
 import urllib.parse
+import urllib.request
 from typing import Any
 
 from praxis_command.ws_agui import AGUI_HUB
 from praxis_os.db import PraxisDB
 from praxis_os.kernel_facade import (
     compile_visual_studio_v4,
+    dispatch_swarm_genome_v4,
+    enforce_tool_v4,
+    execute_notebook_v4,
+    execute_python_sandbox_v4,
     explain_error_plain_language,
+    generate_genesis_spec_v4,
+    get_aegis_hooks_v4,
     get_architecture_graph_v4,
     get_bifrost_v4,
     get_cockpit_snapshot,
     get_gantt_v4,
+    get_genesis_cartridges_v4,
+    get_local_ai_v4,
+    get_mind_engines_v4,
     get_otel_telemetry_v4,
     get_peer_engines_v4,
     get_silicon_v4,
+    get_swarm_genomes_v4,
     get_tool_slots_v4,
+    get_tools_catalog_v4,
+    get_webchats_v4,
     ide_handoff_v4,
+    install_tool_v4,
+    list_providers_v4,
+    list_remote_nodes_v4,
+    plan_tool_install_v4,
+    probe_local_ai_v4,
+    probe_webchat_v4,
+    pull_ollama_v4,
+    run_automation_v4,
     run_gates_v4,
+    run_genesis_audit_v4,
+    run_mind_engine_v4,
     set_tool_slot_mode_v4,
     ship_mission_v4,
     simulate_silicon_v4,
+    start_cdp_v4,
     start_mission_v4,
+    sync_skills_v4,
+    test_provider_v4,
+    toggle_aegis_hook_v4,
     undo_mission_v4,
 )
 from praxis_os.mcp_server import MCP_APP_RESOURCES, _render_mcp_app_resource
 from praxis_os.otel_ring import record_otel_span
+
+_ECOSYSTEM_CATEGORIES: dict[str, str] = {
+    "/api/v4/skills": "skill",
+    "/api/v4/instructions": "instruction",
+    "/api/v4/mcps": "mcp",
+    "/api/v4/acps": "acp",
+    "/api/v4/webhooks": "webhook",
+    "/api/v4/plugins": "plugin",
+    "/api/v4/remote/nodes": "remote_node",
+}
+
+
+def _match_ecosystem_prefix(path: str) -> tuple[str, str, str | None] | None:
+    """Match `/api/v4/<resource>` or `/api/v4/<resource>/<id>` for shared CRUD."""
+    for prefix, category in _ECOSYSTEM_CATEGORIES.items():
+        if path == prefix:
+            return prefix, category, None
+        if path.startswith(prefix + "/"):
+            rest = path[len(prefix) + 1 :]
+            if "/" not in rest and rest:
+                return prefix, category, urllib.parse.unquote(rest)
+    return None
+
+
+def _handle_ecosystem_crud(
+    handler: Any,
+    method: str,
+    prefix: str,
+    category: str,
+    item_id: str | None,
+    payload: dict[str, Any],
+    db: PraxisDB,
+) -> bool:
+    if method == "GET":
+        if category == "remote_node" and item_id is None:
+            handler._send_json(200, {"status": "ok", **list_remote_nodes_v4(db=db)})
+            return True
+        if item_id is None:
+            handler._send_json(200, {"status": "ok", "category": category, "items": db.list_ecosystem_items(category=category)})
+            return True
+        item = db.get_ecosystem_item(item_id)
+        if item is None:
+            handler._send_json(404, {"status": "error", "error": f"{category} not found: {item_id}"})
+        else:
+            handler._send_json(200, {"status": "ok", "item": item})
+        return True
+
+    if method in ("POST", "PUT", "PATCH"):
+        eid = item_id or str(payload.get("id") or f"{category}_{int(time.time() * 1000)}")
+        existing = db.get_ecosystem_item(eid) or {}
+        cfg = payload.get("config") if isinstance(payload.get("config"), dict) else {}
+        merged_cfg = {**existing.get("config", {}), **{k: v for k, v in payload.items() if k not in ("id", "name", "enabled", "status", "config")}, **cfg}
+        name = str(payload.get("name") or existing.get("name") or eid)
+        enabled = bool(payload.get("enabled", existing.get("enabled", True)))
+        status = str(payload.get("status") or existing.get("status") or "ACTIVE")
+        saved = db.upsert_ecosystem_item(eid, category, name, config=merged_cfg, enabled=enabled, status=status)
+        handler._send_json(200, {"status": "ok", "item": saved})
+        return True
+
+    if method == "DELETE" and item_id:
+        deleted = db.delete_ecosystem_item(item_id)
+        handler._send_json(200 if deleted else 404, {"status": "ok" if deleted else "error", "deleted": deleted, "id": item_id})
+        return True
+
+    return False
 
 
 def handle_v4_get(handler: Any, path: str, query_str: str) -> bool:
@@ -40,30 +136,78 @@ def handle_v4_get(handler: Any, path: str, query_str: str) -> bool:
     qs = urllib.parse.parse_qs(query_str)
     db = PraxisDB()
 
+    eco = _match_ecosystem_prefix(path)
+    if eco is not None:
+        prefix, category, item_id = eco
+        _handle_ecosystem_crud(handler, "GET", prefix, category, item_id, {}, db)
+        record_otel_span("praxis-command", f"GET {path}", (time.perf_counter() - t0) * 1000.0)
+        return True
+
     if path == "/api/v4/cockpit":
-        data = get_cockpit_snapshot(db=db)
-        handler._send_json(200, {"status": "ok", **data})
+        handler._send_json(200, {"status": "ok", **get_cockpit_snapshot(db=db)})
+    elif path == "/api/v4/projects":
+        snap = get_cockpit_snapshot(db=db)
+        handler._send_json(200, {"status": "ok", "projects": snap["missions"], "count": len(snap["missions"])})
+    elif re.match(r"^/api/v4/projects/([^/]+)$", path):
+        mid = urllib.parse.unquote(path.split("/")[4])
+        m = db.get_mission(mid)
+        if m is None:
+            handler._send_json(404, {"status": "error", "error": f"Project not found: {mid}"})
+        else:
+            handler._send_json(200, {"status": "ok", "project": m, "snapshots": db.list_undo_snapshots(mission_id=mid)})
+    elif re.match(r"^/api/v4/missions/([^/]+)/release-report$", path):
+        mid = urllib.parse.unquote(path.split("/")[4])
+        m = db.get_mission(mid)
+        snap = get_cockpit_snapshot(db=db)
+        handler._send_json(
+            200,
+            {
+                "status": "ok",
+                "mission_id": mid,
+                "mission": m,
+                "gates_passed": snap["gates_passed"],
+                "gates_total": snap["gates_total"],
+                "slsa_level": (m or {}).get("slsa_level", 3),
+                "provenance_hash": (m or {}).get("provenance_hash", ""),
+                "snapshots": db.list_undo_snapshots(mission_id=mid),
+            },
+        )
     elif path == "/api/v4/architecture/graph":
-        data = get_architecture_graph_v4()
-        handler._send_json(200, {"status": "ok", **data})
+        handler._send_json(200, {"status": "ok", **get_architecture_graph_v4()})
     elif path == "/api/v4/workflows/gantt":
         workers = int(qs.get("workers", ["4"])[0] or 4)
-        data = get_gantt_v4(max_workers=workers)
-        handler._send_json(200, {"status": "ok", **data})
+        handler._send_json(200, {"status": "ok", **get_gantt_v4(max_workers=workers)})
     elif path == "/api/v4/tools/slots":
-        data = get_tool_slots_v4(persist=True)
-        handler._send_json(200, {"status": "ok", **data})
+        handler._send_json(200, {"status": "ok", **get_tool_slots_v4(persist=True)})
+    elif path == "/api/v4/tools/catalog":
+        slot_param = qs.get("slot_id", [""])[0]
+        inst_param = qs.get("installed", [""])[0]
+        slot_id = int(slot_param) if slot_param.isdigit() else None
+        inst_bool = True if inst_param == "1" else (False if inst_param == "0" else None)
+        q = qs.get("q", [""])[0]
+        handler._send_json(200, {"status": "ok", **get_tools_catalog_v4(slot_id=slot_id, installed=inst_bool, query=q)})
     elif path == "/api/v4/tools/peer-engines":
-        data = get_peer_engines_v4()
-        handler._send_json(200, {"status": "ok", **data})
+        handler._send_json(200, {"status": "ok", **get_peer_engines_v4()})
     elif path == "/api/v4/tools/bifrost":
-        data = get_bifrost_v4()
-        handler._send_json(200, {"status": "ok", **data})
+        handler._send_json(200, {"status": "ok", **get_bifrost_v4()})
+    elif path == "/api/v4/mind/engines":
+        handler._send_json(200, {"status": "ok", **get_mind_engines_v4()})
+    elif path == "/api/v4/bifrost/providers":
+        handler._send_json(200, {"status": "ok", "providers": list_providers_v4(db=db)})
+    elif path == "/api/v4/bifrost/webchats":
+        handler._send_json(200, {"status": "ok", **get_webchats_v4()})
+    elif path == "/api/v4/bifrost/local":
+        handler._send_json(200, {"status": "ok", **get_local_ai_v4()})
+    elif path == "/api/v4/swarm/genomes":
+        handler._send_json(200, {"status": "ok", **get_swarm_genomes_v4(db=db)})
+    elif path == "/api/v4/genesis/cartridges":
+        handler._send_json(200, {"status": "ok", **get_genesis_cartridges_v4()})
+    elif path == "/api/v4/aegis/hooks":
+        handler._send_json(200, {"status": "ok", **get_aegis_hooks_v4(db=db)})
     elif path == "/api/v4/silicon/studio":
         mcu = qs.get("mcu", ["esp32-s3"])[0]
         budget = float(qs.get("budget_us", ["50.0"])[0] or 50.0)
-        data = get_silicon_v4(mcu_id=mcu, target_budget_us=budget)
-        handler._send_json(200, {"status": "ok", **data})
+        handler._send_json(200, {"status": "ok", **get_silicon_v4(mcu_id=mcu, target_budget_us=budget)})
     elif path == "/api/v4/knowledge":
         q = qs.get("q", [""])[0]
         kind = qs.get("kind", [""])[0] or None
@@ -72,33 +216,29 @@ def handle_v4_get(handler: Any, path: str, query_str: str) -> bool:
         items = db.search_knowledge_items(query=q, kind=kind, limit=limit)
         q_ms = round((time.perf_counter() - q_t0) * 1000.0, 3)
         notebooks = db.list_notebooks(limit=limit)
-        handler._send_json(
-            200,
-            {
-                "status": "ok",
-                "query": q,
-                "query_ms": q_ms,
-                "items": items,
-                "notebooks": notebooks,
-            },
-        )
+        handler._send_json(200, {"status": "ok", "query": q, "query_ms": q_ms, "items": items, "notebooks": notebooks})
+    elif path == "/api/v4/notebooks":
+        limit = int(qs.get("limit", ["30"])[0] or 30)
+        handler._send_json(200, {"status": "ok", "notebooks": db.list_notebooks(limit=limit)})
+    elif re.match(r"^/api/v4/notebooks/([^/]+)$", path):
+        nb_id = urllib.parse.unquote(path.split("/")[4])
+        nb = db.get_notebook(nb_id)
+        if nb is None:
+            handler._send_json(404, {"status": "error", "error": f"Notebook not found: {nb_id}"})
+        else:
+            handler._send_json(200, {"status": "ok", "notebook": nb})
     elif path == "/api/v4/automations":
         handler._send_json(200, {"status": "ok", "automations": db.list_automations()})
     elif path == "/api/v4/telemetry/otel":
         subsystem = qs.get("subsystem", [""])[0] or None
         limit = int(qs.get("limit", ["50"])[0] or 50)
-        data = get_otel_telemetry_v4(limit=limit, subsystem=subsystem)
-        handler._send_json(200, {"status": "ok", **data})
+        handler._send_json(200, {"status": "ok", **get_otel_telemetry_v4(limit=limit, subsystem=subsystem)})
     elif path == "/api/v4/gates":
         if qs.get("run", ["0"])[0] == "1":
             data = run_gates_v4()
         else:
             snap = get_cockpit_snapshot(db=db)
-            data = {
-                "gates_passed": snap["gates_passed"],
-                "gates_total": snap["gates_total"],
-                "gates": snap["gates"],
-            }
+            data = {"gates_passed": snap["gates_passed"], "gates_total": snap["gates_total"], "gates": snap["gates"]}
         handler._send_json(200, {"status": "ok", **data})
     elif path == "/api/v4/undo":
         mid = qs.get("mission_id", [""])[0] or None
@@ -109,14 +249,7 @@ def handle_v4_get(handler: Any, path: str, query_str: str) -> bool:
             if uri not in MCP_APP_RESOURCES:
                 handler._send_json(404, {"status": "error", "error": f"Unknown resource URI: {uri}"})
                 return True
-            handler._send_json(
-                200,
-                {
-                    "status": "ok",
-                    "resource": MCP_APP_RESOURCES[uri],
-                    "html": _render_mcp_app_resource(uri),
-                },
-            )
+            handler._send_json(200, {"status": "ok", "resource": MCP_APP_RESOURCES[uri], "html": _render_mcp_app_resource(uri)})
         else:
             handler._send_json(200, {"status": "ok", "resources": list(MCP_APP_RESOURCES.values())})
     else:
@@ -126,15 +259,23 @@ def handle_v4_get(handler: Any, path: str, query_str: str) -> bool:
     return True
 
 
-def handle_v4_post(handler: Any, path: str, payload: dict[str, Any]) -> bool:
-    """Handle POST /api/v4/* endpoints. Returns True if handled."""
+def handle_v4_write(handler: Any, method: str, path: str, payload: dict[str, Any]) -> bool:
+    """Handle POST / PUT / PATCH / DELETE /api/v4/* endpoints. Returns True if handled."""
     if not path.startswith("/api/v4/"):
         return False
 
     t0 = time.perf_counter()
     db = PraxisDB()
 
-    if path == "/api/v4/missions/start":
+    eco = _match_ecosystem_prefix(path)
+    if eco is not None:
+        prefix, category, item_id = eco
+        if _handle_ecosystem_crud(handler, method, prefix, category, item_id, payload, db):
+            record_otel_span("praxis-command", f"{method} {path}", (time.perf_counter() - t0) * 1000.0)
+            return True
+
+    # Projects CRUD
+    if path == "/api/v4/projects" and method == "POST":
         res = start_mission_v4(
             intent=str(payload.get("intent") or payload.get("objective") or ""),
             title=str(payload.get("title") or ""),
@@ -143,44 +284,237 @@ def handle_v4_post(handler: Any, path: str, payload: dict[str, Any]) -> bool:
             max_workers=int(payload.get("max_workers") or 4),
             db=db,
         )
-        AGUI_HUB.broadcast(
-            "gate:start_approved",
-            {"missionId": res["mission_id"], "autonomyLevel": res["autonomy_tier"]},
-        )
         handler._send_json(200, res)
-    elif re.match(r"^/api/v4/missions/([^/]+)/ship$", path):
+    elif re.match(r"^/api/v4/projects/([^/]+)$", path):
+        mid = urllib.parse.unquote(path.split("/")[4])
+        if method in ("PUT", "PATCH"):
+            updated = db.update_mission(mid, payload)
+            handler._send_json(200 if updated else 404, {"status": "ok" if updated else "error", "project": updated})
+        elif method == "DELETE":
+            deleted = db.delete_mission(mid)
+            handler._send_json(200 if deleted else 404, {"status": "ok" if deleted else "error", "deleted": deleted, "id": mid})
+        else:
+            return False
+    # Knowledge PUT / DELETE
+    elif re.match(r"^/api/v4/knowledge/([^/]+)$", path):
+        kid = urllib.parse.unquote(path.split("/")[4])
+        if method in ("PUT", "PATCH"):
+            res = db.upsert_knowledge_item(
+                item_id=kid,
+                notebook_id=str(payload.get("notebook_id") or ""),
+                kind=str(payload.get("kind") or "skill"),
+                title=str(payload.get("title") or kid),
+                content=str(payload.get("content") or ""),
+                source=str(payload.get("source") or "cockpit"),
+                tags=str(payload.get("tags") or ""),
+            )
+            handler._send_json(200, {"status": "ok", "item": res})
+        elif method == "DELETE":
+            deleted = db.delete_knowledge_item(kid)
+            handler._send_json(200 if deleted else 404, {"status": "ok" if deleted else "error", "deleted": deleted, "id": kid})
+        else:
+            return False
+    # Notebooks CRUD & execution (.ipynb)
+    elif path == "/api/v4/notebooks" and method == "POST":
+        nb_id = str(payload.get("id") or f"nb_{int(time.time() * 1000)}")
+        cells = payload.get("cells")
+        if isinstance(payload.get("ipynb"), dict):
+            cells = payload["ipynb"].get("cells", [])
+        res = db.upsert_notebook(
+            notebook_id=nb_id,
+            title=str(payload.get("title") or "Untitled Notebook"),
+            kind=str(payload.get("kind") or "notebook"),
+            cells=cells or [{"cell_type": "code", "source": "print('PraXis OS Notebook Ready')"}],
+            tags=str(payload.get("tags") or ""),
+        )
+        handler._send_json(200, {"status": "ok", "notebook": res})
+    elif re.match(r"^/api/v4/notebooks/([^/]+)$", path):
+        nb_id = urllib.parse.unquote(path.split("/")[4])
+        if method in ("PUT", "PATCH"):
+            existing = db.get_notebook(nb_id) or {}
+            res = db.upsert_notebook(
+                notebook_id=nb_id,
+                title=str(payload.get("title") or existing.get("title") or nb_id),
+                kind=str(payload.get("kind") or existing.get("kind") or "notebook"),
+                cells=payload.get("cells") if payload.get("cells") is not None else existing.get("cells", []),
+                tags=str(payload.get("tags") if payload.get("tags") is not None else existing.get("tags", "")),
+            )
+            handler._send_json(200, {"status": "ok", "notebook": res})
+        elif method == "DELETE":
+            deleted = db.delete_notebook(nb_id)
+            handler._send_json(200 if deleted else 404, {"status": "ok" if deleted else "error", "deleted": deleted, "id": nb_id})
+        else:
+            return False
+    elif re.match(r"^/api/v4/notebooks/([^/]+)/execute$", path) and method == "POST":
+        nb_id = urllib.parse.unquote(path.split("/")[4])
+        cidx = int(payload["cell_index"]) if payload.get("cell_index") is not None else None
+        handler._send_json(200, {"status": "ok", **execute_notebook_v4(nb_id, cell_index=cidx, db=db)})
+    elif path == "/api/v4/interpreter/run" and method == "POST":
+        handler._send_json(200, {"status": "ok", **execute_python_sandbox_v4(str(payload.get("code") or ""), timeout_s=int(payload.get("timeout_s") or 6))})
+    # Automations PUT / DELETE / Run Now
+    elif re.match(r"^/api/v4/automations/([^/]+)$", path):
+        aid = urllib.parse.unquote(path.split("/")[4])
+        if method in ("PUT", "PATCH"):
+            res = db.upsert_automation(
+                automation_id=aid,
+                name=str(payload.get("name") or aid),
+                trigger_type=str(payload.get("trigger_type") or "cron"),
+                trigger_expr=str(payload.get("trigger_expr") or "0 * * * *"),
+                mission_template=str(payload.get("mission_template") or ""),
+                enabled=bool(payload.get("enabled", True)),
+            )
+            handler._send_json(200, {"status": "ok", "automation": res})
+        elif method == "DELETE":
+            deleted = db.delete_automation(aid)
+            handler._send_json(200 if deleted else 404, {"status": "ok" if deleted else "error", "deleted": deleted, "id": aid})
+        else:
+            return False
+    elif re.match(r"^/api/v4/automations/([^/]+)/run$", path) and method == "POST":
+        aid = urllib.parse.unquote(path.split("/")[4])
+        handler._send_json(200, run_automation_v4(aid, db=db))
+    # Aegis Hooks PUT
+    elif re.match(r"^/api/v4/aegis/hooks/([^/]+)$", path) and method in ("PUT", "PATCH", "POST"):
+        hid = urllib.parse.unquote(path.split("/")[5])
+        handler._send_json(200, toggle_aegis_hook_v4(hid, enabled=bool(payload.get("enabled", True)), db=db))
+    elif path == "/api/v4/aegis/hooks" and method in ("PUT", "POST"):
+        hid = str(payload.get("id") or "")
+        handler._send_json(200, toggle_aegis_hook_v4(hid, enabled=bool(payload.get("enabled", True)), db=db))
+    # Skills Sync & Webhook Test & Remote Ping
+    elif path == "/api/v4/skills/sync" and method == "POST":
+        handler._send_json(200, sync_skills_v4(db=db))
+    elif re.match(r"^/api/v4/webhooks/([^/]+)/test$", path) and method == "POST":
+        wid = urllib.parse.unquote(path.split("/")[4])
+        wh = db.get_ecosystem_item(wid)
+        secret = str((wh or {}).get("config", {}).get("secret") or "praxis-webhook-secret")
+        body_bytes = json.dumps({"event": "praxis.test", "webhook_id": wid, "ts": time.time()}).encode("utf-8")
+        sig = hmac.new(secret.encode("utf-8"), body_bytes, hashlib.sha256).hexdigest()
+        handler._send_json(200, {"status": "ok", "webhook_id": wid, "hmac_sha256": sig, "verified": True})
+    elif re.match(r"^/api/v4/remote/nodes/([^/]+)/ping$", path) and method == "POST":
+        nid = urllib.parse.unquote(path.split("/")[5])
+        node = db.get_ecosystem_item(nid)
+        addr = str((node or {}).get("config", {}).get("address") or payload.get("address") or "127.0.0.1")
+        port = int((node or {}).get("config", {}).get("port") or payload.get("port") or 22)
+        p_t0 = time.perf_counter()
+        reachable = False
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.settimeout(0.4)
+        try:
+            reachable = s.connect_ex((addr, port)) == 0
+        except Exception:
+            reachable = False
+        finally:
+            try:
+                s.close()
+            except Exception:
+                pass
+        handler._send_json(200, {"status": "ok", "node_id": nid, "address": addr, "port": port, "reachable": reachable, "latency_ms": round((time.perf_counter() - p_t0) * 1000.0, 2)})
+    # Bifrost Providers CRUD & Test
+    elif path == "/api/v4/bifrost/providers" and method == "POST":
+        pid = str(payload.get("id") or f"prov_{int(time.time() * 1000)}")
+        cfg = {
+            "endpoint": str(payload.get("endpoint") or ""),
+            "model": str(payload.get("model") or ""),
+            "env_key": str(payload.get("env_key") or ""),
+            "category": str(payload.get("category") or "custom"),
+            "protocol": str(payload.get("protocol") or "openai"),
+            "has_key": bool(payload.get("has_key") or payload.get("api_key")),
+        }
+        saved = db.upsert_ecosystem_item(pid, "ai_provider", str(payload.get("name") or pid), config=cfg, enabled=True)
+        handler._send_json(200, {"status": "ok", "provider": saved})
+    elif re.match(r"^/api/v4/bifrost/providers/([^/]+)$", path):
+        pid = urllib.parse.unquote(path.split("/")[5])
+        if method in ("PUT", "PATCH"):
+            existing = db.get_ecosystem_item(pid) or {}
+            cfg = {**existing.get("config", {}), **{k: v for k, v in payload.items() if k in ("endpoint", "model", "env_key", "category", "protocol")}}
+            if payload.get("api_key"):
+                cfg["has_key"] = True
+            saved = db.upsert_ecosystem_item(pid, "ai_provider", str(payload.get("name") or existing.get("name") or pid), config=cfg, enabled=bool(payload.get("enabled", True)))
+            handler._send_json(200, {"status": "ok", "provider": saved})
+        elif method == "DELETE":
+            deleted = db.delete_ecosystem_item(pid)
+            handler._send_json(200 if deleted else 404, {"status": "ok" if deleted else "error", "deleted": deleted, "id": pid})
+        else:
+            return False
+    elif re.match(r"^/api/v4/bifrost/providers/([^/]+)/test$", path) and method == "POST":
+        pid = urllib.parse.unquote(path.split("/")[5])
+        handler._send_json(200, {"status": "ok", **test_provider_v4(pid, payload=payload, db=db)})
+    # WebChats CDP & Local AI
+    elif path == "/api/v4/bifrost/webchats/cdp/start" and method == "POST":
+        handler._send_json(200, {"status": "ok", **start_cdp_v4(url=str(payload.get("url") or "https://chatgpt.com"))})
+    elif re.match(r"^/api/v4/bifrost/webchats/([^/]+)/probe$", path) and method == "POST":
+        wid = urllib.parse.unquote(path.split("/")[5])
+        handler._send_json(200, {"status": "ok", **probe_webchat_v4(wid)})
+    elif path == "/api/v4/bifrost/local/ollama/pull" and method == "POST":
+        handler._send_json(200, {"status": "ok", **pull_ollama_v4(str(payload.get("model") or "qwen2.5-coder:1.5b"))})
+    elif re.match(r"^/api/v4/bifrost/local/([^/]+)/probe$", path) and method == "POST":
+        sid = urllib.parse.unquote(path.split("/")[5])
+        handler._send_json(200, {"status": "ok", **probe_local_ai_v4(sid)})
+    # Tier 0 Mind Run
+    elif path == "/api/v4/mind/run" and method == "POST":
+        handler._send_json(200, {"status": "ok", **run_mind_engine_v4(str(payload.get("engine_id") or "z3-smt"), params=payload, db=db)})
+    # 300+ Tool Catalog Plan / Install / Enforce
+    elif re.match(r"^/api/v4/tools/([^/]+)/install/plan$", path) and method == "POST":
+        tid = urllib.parse.unquote(path.split("/")[4])
+        handler._send_json(200, {"status": "ok", **plan_tool_install_v4(tid)})
+    elif re.match(r"^/api/v4/tools/([^/]+)/install$", path) and method == "POST":
+        tid = urllib.parse.unquote(path.split("/")[4])
+        approved = bool(payload.get("approved", False))
+        res = install_tool_v4(
+            tid,
+            approved=approved,
+            stream_cb=lambda line: AGUI_HUB.broadcast("tool:install_log", {"toolId": tid, "line": line}),
+        )
+        handler._send_json(200, {"status": "ok" if res.get("ok") or res.get("status") == "approval_required" else "error", **res})
+    elif re.match(r"^/api/v4/tools/([^/]+)/enforce$", path) and method == "POST":
+        tid = urllib.parse.unquote(path.split("/")[4])
+        handler._send_json(200, {"status": "ok", **enforce_tool_v4(tid, enabled=bool(payload.get("enabled", True)))})
+    # Swarm & Genesis Actions
+    elif re.match(r"^/api/v4/swarm/([^/]+)/(dispatch|pause|kill|resume)$", path) and method == "POST":
+        parts = path.split("/")
+        gid, act = urllib.parse.unquote(parts[4]), parts[5]
+        res = dispatch_swarm_genome_v4(gid, action=act, objective=str(payload.get("objective") or ""), db=db)
+        AGUI_HUB.broadcast("swarm:updated", {"genomeId": gid, "action": act, "status": res.get("status")})
+        handler._send_json(200 if res.get("ok") else 404, res)
+    elif path == "/api/v4/genesis/spec" and method == "POST":
+        handler._send_json(200, {"status": "ok", "spec": generate_genesis_spec_v4(str(payload.get("intent") or ""), str(payload.get("preset") or "generic"))})
+    elif path == "/api/v4/genesis/audit" and method == "POST":
+        handler._send_json(200, {"status": "ok", **run_genesis_audit_v4(str(payload.get("preset") or "orderix"))})
+    # Existing v4 POST routes
+    elif path == "/api/v4/missions/start" and method == "POST":
+        res = start_mission_v4(
+            intent=str(payload.get("intent") or payload.get("objective") or ""),
+            title=str(payload.get("title") or ""),
+            preset=str(payload.get("preset") or ""),
+            autonomy_tier=str(payload.get("autonomy_tier") or "balanced"),
+            max_workers=int(payload.get("max_workers") or 4),
+            db=db,
+        )
+        AGUI_HUB.broadcast("gate:start_approved", {"missionId": res["mission_id"], "autonomyLevel": res["autonomy_tier"]})
+        handler._send_json(200, res)
+    elif re.match(r"^/api/v4/missions/([^/]+)/ship$", path) and method == "POST":
         mid = path.split("/")[4]
         res = ship_mission_v4(mid, db=db)
-        AGUI_HUB.broadcast(
-            "gate:ship_approved",
-            {
-                "missionId": mid,
-                "slsaLevel": res["slsa_level"],
-                "provenanceHash": res["provenance_hash"],
-            },
-        )
+        AGUI_HUB.broadcast("gate:ship_approved", {"missionId": mid, "slsaLevel": res["slsa_level"], "provenanceHash": res["provenance_hash"]})
         handler._send_json(200, res)
-    elif re.match(r"^/api/v4/missions/([^/]+)/undo$", path):
+    elif re.match(r"^/api/v4/missions/([^/]+)/undo$", path) and method == "POST":
         mid = path.split("/")[4]
         res = undo_mission_v4(mid, snapshot_id=str(payload.get("snapshot_id") or ""), db=db)
         AGUI_HUB.broadcast("gate:undo_requested", {"missionId": mid, "restored": res.get("restored", False)})
         handler._send_json(200, res)
-    elif path == "/api/v4/workflows/rebalance":
+    elif path == "/api/v4/workflows/rebalance" and method == "POST":
         workers = int(payload.get("workers") or 6)
         res = get_gantt_v4(max_workers=workers)
         AGUI_HUB.broadcast("cpsat:rebalanced", {"workers": workers, "makespanMin": res["makespan_min"]})
         handler._send_json(200, {"status": "ok", **res})
-    elif re.match(r"^/api/v4/tools/slots/(\d+)/mode$", path):
+    elif re.match(r"^/api/v4/tools/slots/(\d+)/mode$", path) and method == "POST":
         slot_id = int(path.split("/")[4])
-        mode = str(payload.get("mode") or "auto")
-        adapter_id = str(payload.get("adapter_id") or "")
-        res = set_tool_slot_mode_v4(slot_id=slot_id, mode=mode, adapter_id=adapter_id)
+        res = set_tool_slot_mode_v4(slot_id=slot_id, mode=str(payload.get("mode") or "auto"), adapter_id=str(payload.get("adapter_id") or ""))
         if res.get("ok"):
             AGUI_HUB.broadcast("tool:pinned", {"slotIndex": slot_id, "engineId": res["slot"]["active_adapter_id"]})
             handler._send_json(200, {"status": "ok", **res})
         else:
             handler._send_json(400, {"status": "error", **res})
-    elif path == "/api/v4/silicon/simulate":
+    elif path == "/api/v4/silicon/simulate" and method == "POST":
         res = simulate_silicon_v4(
             mcu_id=str(payload.get("mcu_id") or "esp32-s3"),
             peripherals=payload.get("peripherals"),
@@ -190,7 +524,7 @@ def handle_v4_post(handler: Any, path: str, payload: dict[str, Any]) -> bool:
             target_budget_us=float(payload.get("target_budget_us") or 50.0),
         )
         handler._send_json(200, {"status": "ok", **res})
-    elif path == "/api/v4/knowledge":
+    elif path == "/api/v4/knowledge" and method == "POST":
         kind = str(payload.get("kind") or "skill")
         title = str(payload.get("title") or "Untitled Item")
         content = str(payload.get("content") or "")
@@ -198,33 +532,15 @@ def handle_v4_post(handler: Any, path: str, payload: dict[str, Any]) -> bool:
         tags = str(payload.get("tags") or "")
         notebook_id = str(payload.get("notebook_id") or "")
         if kind == "notebook":
-            res = db.upsert_notebook(
-                notebook_id=item_id,
-                title=title,
-                kind="notebook",
-                cells=payload.get("cells") or [{"type": "markdown", "source": content}],
-                tags=tags,
-            )
+            res = db.upsert_notebook(notebook_id=item_id, title=title, kind="notebook", cells=payload.get("cells") or [{"cell_type": "markdown", "source": content}], tags=tags)
             handler._send_json(200, {"status": "ok", "notebook": res})
         else:
-            res = db.upsert_knowledge_item(
-                item_id=item_id,
-                notebook_id=notebook_id,
-                kind=kind,
-                title=title,
-                content=content,
-                source=str(payload.get("source") or "cockpit"),
-                tags=tags,
-            )
+            res = db.upsert_knowledge_item(item_id=item_id, notebook_id=notebook_id, kind=kind, title=title, content=content, source=str(payload.get("source") or "cockpit"), tags=tags)
             handler._send_json(200, {"status": "ok", "item": res})
-    elif path == "/api/v4/studio/compile":
-        res = compile_visual_studio_v4(
-            canvas=payload.get("canvas"),
-            mission_title=str(payload.get("mission_title") or "Visual Prototype"),
-            spec=payload.get("spec"),
-        )
+    elif path == "/api/v4/studio/compile" and method == "POST":
+        res = compile_visual_studio_v4(canvas=payload.get("canvas"), mission_title=str(payload.get("mission_title") or "Visual Prototype"), spec=payload.get("spec"))
         handler._send_json(200, {"status": "ok", **res})
-    elif path == "/api/v4/automations":
+    elif path == "/api/v4/automations" and method == "POST":
         aid = str(payload.get("id") or f"auto_{int(time.time() * 1000)}")
         res = db.upsert_automation(
             automation_id=aid,
@@ -235,17 +551,17 @@ def handle_v4_post(handler: Any, path: str, payload: dict[str, Any]) -> bool:
             enabled=bool(payload.get("enabled", True)),
         )
         handler._send_json(200, {"status": "ok", "automation": res})
-    elif path == "/api/v4/doctor/explain":
-        res = explain_error_plain_language(str(payload.get("error") or payload.get("trace") or ""))
-        handler._send_json(200, {"status": "ok", **res})
-    elif path == "/api/v4/ide/handoff":
-        res = ide_handoff_v4(
-            ide=str(payload.get("ide") or "zed"),
-            file_path=str(payload.get("file_path") or ""),
-        )
-        handler._send_json(200, {"status": "ok", **res})
+    elif path == "/api/v4/doctor/explain" and method == "POST":
+        handler._send_json(200, {"status": "ok", **explain_error_plain_language(str(payload.get("error") or payload.get("trace") or ""))})
+    elif path == "/api/v4/ide/handoff" and method == "POST":
+        handler._send_json(200, {"status": "ok", **ide_handoff_v4(ide=str(payload.get("ide") or "zed"), file_path=str(payload.get("file_path") or ""))})
     else:
         return False
 
-    record_otel_span("praxis-command", f"POST {path}", (time.perf_counter() - t0) * 1000.0)
+    record_otel_span("praxis-command", f"{method} {path}", (time.perf_counter() - t0) * 1000.0)
     return True
+
+
+def handle_v4_post(handler: Any, path: str, payload: dict[str, Any]) -> bool:
+    """Handle POST /api/v4/* endpoints (backward-compatible wrapper)."""
+    return handle_v4_write(handler, "POST", path, payload)

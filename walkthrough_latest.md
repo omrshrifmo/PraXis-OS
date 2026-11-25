@@ -1,6 +1,6 @@
 # PraXis OS Architectural Walkthrough & Verification Summary
-> **Version:** 4.0.0  
-> **Timestamp:** 2026-11-24 22:14:09 UTC  
+> **Version:** 4.1.0  
+> **Timestamp:** 2026-11-25 02:55:31 UTC  
 
 ## 1. Executive Summary
 PraXis OS is the Autonomous Software Civilization: a fully self-contained, zero-bloat runtime
@@ -25,7 +25,7 @@ The PraXis Command UI (`src/praxis_command/web_suite/command_cockpit.html`) prov
 - **Pro Inspector Mode (`Ctrl+Shift+I`):** Toggleable overlay exposing the full 12-Gate Scorecard, Z3 theorem seals, 76 MCP tool launcher, live SSE stream (`/api/ag-ui/stream`), 22 genomes, and 11 peer engines.
 - **Guided 4-Step Onboarding Wizard (`/api/onboarding/*`):** Seamless setup modal covering Language/Theme selection, automated host tool discovery (`scan-tools`), account/model reachability checks (`check-accounts`, `test-model`), and 1-click completion.
 - **Zero-Friction 15-Second Phone Pairing:** `POST /api/pair/create` generates cryptographic 6-digit PIN and inline SVG vector QR code. Automatically discovers LAN IP and Tailscale HTTPS URL for instant zero-warning pairing on mobile devices (`/mobile` PWA & `praxis-command.apk`).
-- **Native Desktop Shell (Tauri v2):** Cross-platform desktop scaffold (`src/praxis_command/desktop/src-tauri/`) with sidecar daemon lifecycle management and Wayland/Hyprland DMABUF safety flags (`WEBKIT_DISABLE_DMABUF_RENDERER=1`).
+- **Native Desktop Shell (Tauri v2):** Cross-platform desktop scaffold (`src-tauri/`) with Tray-Sleep WebView memory management and Wayland/Hyprland DMABUF safety flags (`WEBKIT_DISABLE_DMABUF_RENDERER=1`).
 
 ## 4. Mathematical Seal of Verification
 - **Invariant 1 (Deadlock Freedom):** Proven UNSAT across all cyclic transitions.

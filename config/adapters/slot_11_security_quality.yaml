@@ -1,0 +1,260 @@
+slot_id: 11
+code: PRX-11
+domain: Security, Formal Proofs & Quality
+enforcement: Blocks release on secrets, critical CVEs, unproved Z3 theorems or missing
+  SLSA-3 seal
+adapters:
+- id: z3
+  name: Z3 SMT Theorem Prover
+  transport: cli
+  binary: z3
+  cost_weight: 0.0
+  packages:
+    pacman: z3
+    pypi: z3-solver
+  capabilities:
+  - smt-lib2
+  - formal-verify
+- id: gitleaks
+  name: Gitleaks Secret Scanner
+  transport: cli
+  binary: gitleaks
+  cost_weight: 0.02
+  packages:
+    pacman: gitleaks
+    brew: gitleaks
+  capabilities:
+  - zero-secret-gate
+- id: trufflehog
+  name: TruffleHog Secret Scanner
+  transport: cli
+  binary: trufflehog
+  cost_weight: 0.04
+  packages:
+    aur: trufflehog-bin
+    brew: trufflehog
+  capabilities:
+  - secrets
+- id: ruff
+  name: Ruff Python Linter
+  transport: cli
+  binary: ruff
+  cost_weight: 0.01
+  packages:
+    pacman: ruff
+    pypi: ruff
+  capabilities:
+  - ast-lint
+  - sub-10ms
+- id: mypy
+  name: Mypy Static Type Checker
+  transport: cli
+  binary: mypy
+  cost_weight: 0.03
+  packages:
+    pacman: mypy
+    pypi: mypy
+  capabilities:
+  - strict-types
+- id: pyright
+  name: Pyright Type Checker
+  transport: cli
+  binary: pyright
+  cost_weight: 0.03
+  packages:
+    npm: pyright
+    pypi: pyright
+  capabilities:
+  - type-check
+- id: opengrep
+  name: Opengrep SAST Engine
+  transport: cli
+  binary: opengrep
+  cost_weight: 0.03
+  packages:
+    brew: opengrep
+  capabilities:
+  - sast
+- id: semgrep
+  name: Semgrep SAST Engine
+  transport: cli
+  binary: semgrep
+  cost_weight: 0.05
+  packages:
+    pypi: semgrep
+  capabilities:
+  - sast
+- id: bandit
+  name: Bandit Python Security
+  transport: cli
+  binary: bandit
+  cost_weight: 0.03
+  packages:
+    pypi: bandit
+  capabilities:
+  - python-sast
+- id: trivy
+  name: Trivy CVE & SBOM Scanner
+  transport: cli
+  binary: trivy
+  cost_weight: 0.04
+  packages:
+    pacman: trivy
+    brew: trivy
+  capabilities:
+  - sbom
+  - cve
+- id: syft
+  name: Anchore Syft SBOM
+  transport: cli
+  binary: syft
+  cost_weight: 0.03
+  packages:
+    pacman: syft
+    brew: syft
+  capabilities:
+  - cyclonedx
+- id: grype
+  name: Anchore Grype Vuln Scan
+  transport: cli
+  binary: grype
+  cost_weight: 0.03
+  packages:
+    pacman: grype
+    brew: grype
+  capabilities:
+  - cve-scan
+- id: cosign
+  name: Sigstore Cosign SLSA-3
+  transport: cli
+  binary: cosign
+  cost_weight: 0.04
+  packages:
+    pacman: cosign
+    brew: cosign
+  capabilities:
+  - attestation
+- id: osv-scanner
+  name: Google OSV-Scanner
+  transport: cli
+  binary: osv-scanner
+  cost_weight: 0.03
+  packages:
+    pacman: osv-scanner
+    brew: osv-scanner
+  capabilities:
+  - vuln-db
+- id: pip-audit
+  name: pip-audit PyPA Scanner
+  transport: cli
+  binary: pip-audit
+  cost_weight: 0.03
+  packages:
+    pypi: pip-audit
+  capabilities:
+  - pypi-cve
+- id: cargo-audit
+  name: cargo-audit RustSec
+  transport: cli
+  binary: cargo-audit
+  cost_weight: 0.03
+  packages:
+    cargo: cargo-audit
+  capabilities:
+  - rust-cve
+- id: cargo-deny
+  name: cargo-deny License/Dep Guard
+  transport: cli
+  binary: cargo-deny
+  cost_weight: 0.03
+  packages:
+    cargo: cargo-deny
+  capabilities:
+  - spdx
+  - crates
+- id: ast-grep
+  name: ast-grep (sg) Structural
+  transport: cli
+  binary: sg
+  cost_weight: 0.02
+  packages:
+    pacman: ast-grep
+    cargo: ast-grep
+  capabilities:
+  - ast-rewrite
+- id: radon
+  name: Radon Complexity Analyzer
+  transport: cli
+  binary: radon
+  cost_weight: 0.02
+  packages:
+    pypi: radon
+  capabilities:
+  - cyclomatic
+- id: vulture
+  name: Vulture Dead Code Finder
+  transport: cli
+  binary: vulture
+  cost_weight: 0.02
+  packages:
+    pypi: vulture
+  capabilities:
+  - dead-code
+- id: age
+  name: age File Encryption
+  transport: cli
+  binary: age
+  cost_weight: 0.02
+  packages:
+    pacman: age
+    brew: age
+  capabilities:
+  - secret-vault
+- id: sops
+  name: Mozilla SOPS Secrets
+  transport: cli
+  binary: sops
+  cost_weight: 0.03
+  packages:
+    pacman: sops
+    brew: sops
+  capabilities:
+  - encrypted-yaml
+- id: nmap
+  name: Nmap Network Audit
+  transport: cli
+  binary: nmap
+  cost_weight: 0.03
+  packages:
+    pacman: nmap
+    apt: nmap
+  capabilities:
+  - port-audit
+- id: lynis
+  name: Lynis Host Hardening
+  transport: cli
+  binary: lynis
+  cost_weight: 0.04
+  packages:
+    pacman: lynis
+    apt: lynis
+  capabilities:
+  - cis-audit
+- id: slsa-verifier
+  name: SLSA Verifier
+  transport: cli
+  binary: slsa-verifier
+  cost_weight: 0.04
+  packages:
+    brew: slsa-verifier
+  capabilities:
+  - slsa-3
+- id: reuse
+  name: FSFE REUSE SPDX Checker
+  transport: cli
+  binary: reuse
+  cost_weight: 0.02
+  packages:
+    pypi: reuse
+  capabilities:
+  - spdx-headers

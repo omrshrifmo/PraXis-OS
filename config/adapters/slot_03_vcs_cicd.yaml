@@ -1,0 +1,266 @@
+slot_id: 3
+code: PRX-03
+domain: VCS, Git & CI/CD
+enforcement: Enforces branch protection, SLSA-3 attestation, conventional commits
+  & 12-Gate status
+adapters:
+- id: git
+  name: Git Core Engine
+  transport: cli
+  binary: git
+  cost_weight: 0.0
+  packages:
+    pacman: git
+    apt: git
+    brew: git
+  capabilities:
+  - worktree
+  - reflog
+- id: gh
+  name: GitHub CLI & gh-aw
+  transport: cli
+  binary: gh
+  cost_weight: 0.05
+  packages:
+    pacman: github-cli
+    brew: gh
+  capabilities:
+  - actions
+  - releases
+- id: glab
+  name: GitLab CLI
+  transport: cli
+  binary: glab
+  cost_weight: 0.05
+  packages:
+    pacman: glab
+    brew: glab
+  capabilities:
+  - mr
+  - pipelines
+- id: tea
+  name: Gitea CLI
+  transport: cli
+  binary: tea
+  cost_weight: 0.05
+  packages:
+    pacman: tea
+    brew: tea
+  capabilities:
+  - self-hosted-git
+- id: jj
+  name: Jujutsu VCS
+  transport: cli
+  binary: jj
+  cost_weight: 0.05
+  packages:
+    pacman: jujutsu
+    cargo: jj-cli
+  capabilities:
+  - conflict-free
+  - undo
+- id: lazygit
+  name: Lazygit TUI
+  transport: cli
+  binary: lazygit
+  cost_weight: 0.05
+  packages:
+    pacman: lazygit
+    brew: lazygit
+  capabilities:
+  - tui
+  - staging
+- id: delta
+  name: git-delta Diff Viewer
+  transport: cli
+  binary: delta
+  cost_weight: 0.02
+  packages:
+    pacman: git-delta
+    cargo: git-delta
+  capabilities:
+  - syntax-diff
+- id: difftastic
+  name: Difftastic AST Diff
+  transport: cli
+  binary: difft
+  cost_weight: 0.05
+  packages:
+    pacman: difftastic
+    cargo: difftastic
+  capabilities:
+  - ast-diff
+- id: act
+  name: nektos/act Local Actions
+  transport: cli
+  binary: act
+  cost_weight: 0.08
+  packages:
+    pacman: act
+    brew: act
+  capabilities:
+  - github-actions
+  - local-ci
+- id: argocd
+  name: Argo CD CLI
+  transport: cli
+  binary: argocd
+  cost_weight: 0.15
+  packages:
+    pacman: argocd
+    brew: argocd
+  capabilities:
+  - gitops
+- id: flux
+  name: Flux CD CLI
+  transport: cli
+  binary: flux
+  cost_weight: 0.12
+  packages:
+    pacman: fluxcd
+    brew: fluxcd/tap/flux
+  capabilities:
+  - gitops
+- id: graphite
+  name: Graphite Stacked PRs
+  transport: cli
+  binary: gt
+  cost_weight: 0.15
+  packages:
+    npm: '@withgraphite/graphite-cli'
+  capabilities:
+  - stacked-prs
+- id: pre-commit
+  name: pre-commit Framework
+  transport: cli
+  binary: pre-commit
+  cost_weight: 0.05
+  packages:
+    pacman: pre-commit
+    pypi: pre-commit
+  capabilities:
+  - git-hooks
+- id: lefthook
+  name: Lefthook Fast Hooks
+  transport: cli
+  binary: lefthook
+  cost_weight: 0.04
+  packages:
+    aur: lefthook-bin
+    brew: lefthook
+  capabilities:
+  - git-hooks
+- id: commitizen
+  name: Commitizen CLI
+  transport: cli
+  binary: cz
+  cost_weight: 0.05
+  packages:
+    pypi: commitizen
+  capabilities:
+  - conventional-commits
+- id: semantic-release
+  name: Semantic Release
+  transport: cli
+  binary: semantic-release
+  cost_weight: 0.1
+  packages:
+    npm: semantic-release
+  capabilities:
+  - changelog
+  - semver
+- id: goreleaser
+  name: GoReleaser
+  transport: cli
+  binary: goreleaser
+  cost_weight: 0.1
+  packages:
+    pacman: goreleaser
+    brew: goreleaser
+  capabilities:
+  - cross-release
+- id: dagger
+  name: Dagger CI Engine
+  transport: cli
+  binary: dagger
+  cost_weight: 0.15
+  packages:
+    aur: dagger-bin
+    brew: dagger/tap/dagger
+  capabilities:
+  - container-ci
+- id: earthly
+  name: Earthly Build CI
+  transport: cli
+  binary: earthly
+  cost_weight: 0.15
+  packages:
+    aur: earthly
+    brew: earthly
+  capabilities:
+  - reproducible-ci
+- id: woodpecker
+  name: Woodpecker CI CLI
+  transport: cli
+  binary: woodpecker-cli
+  cost_weight: 0.1
+  packages:
+    aur: woodpecker-cli
+  capabilities:
+  - ci
+- id: drone
+  name: Drone CI CLI
+  transport: cli
+  binary: drone
+  cost_weight: 0.12
+  packages:
+    brew: drone-cli
+  capabilities:
+  - ci
+- id: buildkite
+  name: Buildkite Agent
+  transport: cli
+  binary: buildkite-agent
+  cost_weight: 0.2
+  packages:
+    brew: buildkite/buildkite/buildkite-agent
+  capabilities:
+  - ci
+- id: circleci
+  name: CircleCI CLI
+  transport: cli
+  binary: circleci
+  cost_weight: 0.2
+  packages:
+    brew: circleci
+  capabilities:
+  - ci
+- id: git-lfs
+  name: Git LFS
+  transport: cli
+  binary: git-lfs
+  cost_weight: 0.05
+  packages:
+    pacman: git-lfs
+    apt: git-lfs
+  capabilities:
+  - large-assets
+- id: git-cliff
+  name: git-cliff Changelog
+  transport: cli
+  binary: git-cliff
+  cost_weight: 0.03
+  packages:
+    pacman: git-cliff
+    cargo: git-cliff
+  capabilities:
+  - changelog
+- id: mergiraf
+  name: Mergiraf Syntax Merge
+  transport: cli
+  binary: mergiraf
+  cost_weight: 0.05
+  packages:
+    cargo: mergiraf
+  capabilities:
+  - ast-merge

@@ -20,12 +20,20 @@ export function CommandPalette() {
   const actions = useMemo<CommandAction[]>(
     () => [
       { id: 'r1', labelKey: 'nav_factory_floor', shortcut: '⌘1', route: 'factory-floor' },
+      { id: 'r_proj', labelKey: 'nav_projects', shortcut: '⌘P', route: 'projects' },
       { id: 'r2', labelKey: 'nav_architecture', shortcut: '⌘2', route: 'architecture' },
       { id: 'r3', labelKey: 'nav_visual_studio', shortcut: '⌘3', route: 'studio' },
       { id: 'r4', labelKey: 'nav_hardware', shortcut: '⌘4', route: 'hardware' },
       { id: 'r5', labelKey: 'nav_workflows', shortcut: '⌘5', route: 'workflows' },
+      { id: 'r_swarm', labelKey: 'nav_swarm', shortcut: '⌘A', route: 'swarm' },
       { id: 'r6', labelKey: 'nav_tool_hub', shortcut: '⌘6', route: 'tools' },
+      { id: 'r_bifrost', labelKey: 'nav_bifrost', shortcut: '⌘B', route: 'bifrost' },
+      { id: 'r_integ', labelKey: 'nav_integrations', shortcut: '⌘I', route: 'integrations' },
       { id: 'r7', labelKey: 'nav_knowledge', shortcut: '⌘7', route: 'knowledge' },
+      { id: 'r_mind', labelKey: 'nav_mind', shortcut: '⌘M', route: 'mind' },
+      { id: 'r_gen', labelKey: 'nav_genesis', shortcut: '⌘G', route: 'genesis' },
+      { id: 'r_aeg', labelKey: 'nav_aegis', shortcut: '⌘E', route: 'aegis' },
+      { id: 'r_rem', labelKey: 'nav_remote', shortcut: '⌘R', route: 'remote' },
       { id: 'r8', labelKey: 'nav_gates', shortcut: '⌘8', route: 'gates' },
       { id: 'onb', labelKey: 'nav_onboarding', shortcut: '⌘9', route: 'onboarding' },
       {

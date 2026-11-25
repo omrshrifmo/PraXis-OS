@@ -8,17 +8,27 @@ export function OnboardingWizard() {
   const { locale, theme, setLocale, setTheme, completeOnboarding, setRoute } = useCockpitStore();
   const [step, setStep] = useState(1);
   const [detectedCount, setDetectedCount] = useState<number | null>(null);
+  const [catalogTotal, setCatalogTotal] = useState<number>(0);
   const [activeProvider, setActiveProvider] = useState<string>('ollama-qwen1.5b');
+  const [aiProbeSummary, setAiProbeSummary] = useState<string>('');
   const [pairPin, setPairPin] = useState<string>('');
   const [pairUrl, setPairUrl] = useState<string>('');
   const t = (k: TranslationKey) => translate(locale, k);
 
   async function scanTools() {
     try {
-      const resp = await fetch('/api/v4/tools/slots');
-      if (resp.ok) {
-        const data = (await resp.json()) as { detected_adapters?: number };
+      const [slotsResp, catResp] = await Promise.all([
+        fetch('/api/v4/tools/slots'),
+        fetch('/api/v4/tools/catalog'),
+      ]);
+      if (slotsResp.ok) {
+        const data = (await slotsResp.json()) as { detected_adapters?: number };
         setDetectedCount(data.detected_adapters ?? 18);
+      }
+      if (catResp.ok) {
+        const catData = (await catResp.json()) as { total?: number; detected?: number };
+        if (catData.total) setCatalogTotal(catData.total);
+        if (catData.detected !== undefined) setDetectedCount(catData.detected);
       }
     } catch {
       setDetectedCount(18);
@@ -27,11 +37,18 @@ export function OnboardingWizard() {
 
   async function checkBifrost() {
     try {
-      const resp = await fetch('/api/v4/tools/bifrost');
-      if (resp.ok) {
-        const data = (await resp.json()) as { active_provider?: string };
+      const [bResp, lResp, wResp] = await Promise.all([
+        fetch('/api/v4/tools/bifrost'),
+        fetch('/api/v4/bifrost/local'),
+        fetch('/api/v4/bifrost/webchats'),
+      ]);
+      if (bResp.ok) {
+        const data = (await bResp.json()) as { active_provider?: string };
         setActiveProvider(data.active_provider ?? 'ollama-qwen1.5b');
       }
+      const localCount = lResp.ok ? ((await lResp.json()) as { online?: number }).online ?? 0 : 0;
+      const webCount = wResp.ok ? ((await wResp.json()) as { ready?: number }).ready ?? 0 : 0;
+      setAiProbeSummary(`Local Servers Online: ${localCount} · WebChat CDP Ready: ${webCount}`);
     } catch {
       setActiveProvider('ollama-qwen1.5b');
     }
@@ -128,7 +145,7 @@ export function OnboardingWizard() {
           </button>
           {detectedCount !== null && (
             <div className="p-3 rounded bg-success-bg border border-success/30 text-success text-sm font-mono tabular-nums">
-              {detectedCount} / 12-Slot Adapters Active & Hook-Enforced
+              {detectedCount} / {catalogTotal || 12} Adapters Active & Hook-Enforced
             </div>
           )}
         </div>
@@ -148,7 +165,8 @@ export function OnboardingWizard() {
             {t('l2_tools_tab_bifrost')}
           </button>
           <div className="p-3 rounded bg-surface-3 border border-border-subtle text-sm font-mono" dir="ltr">
-            Active Provider: {activeProvider}
+            <div>Active Provider: {activeProvider}</div>
+            {aiProbeSummary && <div className="text-xs text-success mt-1">{aiProbeSummary}</div>}
           </div>
         </div>
       )}

@@ -483,7 +483,7 @@ class TestSubstrateAndServerInvariants:
             assert response.status == 200
             data = json.loads(response.read().decode())
             assert data.get("status") == "ok"
-            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0", "1.4.0", "2.0.0", "2.1.0", "2.2.0", "2.3.0", "3.0.0", "3.0.1", "4.0.0")
+            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0", "1.4.0", "2.0.0", "2.1.0", "2.2.0", "2.3.0", "3.0.0", "3.0.1", "4.0.0", "4.1.0")
 
     def test_https_endpoint_health(self):
         ctx = ssl.create_default_context()
@@ -862,10 +862,10 @@ class TestZeroClampAdversarial:
 
     def test_v3_desktop_scaffold(self):
         """Assert Tauri v2 conf, desktop launcher, and .desktop entries exist and are valid."""
-        tauri_conf = PRAXIS_ROOT / "src/praxis_command/desktop/src-tauri/tauri.conf.json"
+        tauri_conf = PRAXIS_ROOT / "src-tauri/tauri.conf.json"
         assert tauri_conf.exists()
         conf_data = json.loads(tauri_conf.read_text(encoding="utf-8"))
-        assert conf_data.get("productName") == "PraXis Desktop"
+        assert conf_data.get("productName") in ("PraXis OS", "PraXis Desktop")
 
         desktop_file = PRAXIS_ROOT / "config/praxis-desktop.desktop"
         assert desktop_file.exists()
@@ -888,7 +888,7 @@ class TestZeroClampAdversarial:
         assert "scaffold_agentic_workflow" in ti_text
         assert ".hermes" in ti_text
 
-        main_rs = (PRAXIS_ROOT / "src/praxis_command/desktop/src-tauri/src/main.rs").read_text(encoding="utf-8")
+        main_rs = (PRAXIS_ROOT / "src-tauri/src/main.rs").read_text(encoding="utf-8")
         assert "TrayIconBuilder" in main_rs
         assert "MenuBuilder" in main_rs
         assert ".setup(|_app| { Ok(()) })" not in main_rs

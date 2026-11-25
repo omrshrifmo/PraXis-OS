@@ -2,7 +2,9 @@
 # PraXis OS v4.0 Native Desktop Launcher with Wayland/Hyprland Safety
 set -eo pipefail
 
-# Wayland / Hyprland safety on Intel/NVIDIA hybrid GPUs
+# Wayland / Hyprland safety & WebKitGTK low-RAM memory flags
+export MALLOC_ARENA_MAX=2
+export WEBKIT_CACHE_MODEL=document_viewer
 if [ "${XDG_SESSION_TYPE:-}" = "wayland" ] || [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     export WEBKIT_DISABLE_DMABUF_RENDERER=1
     export GDK_BACKEND=wayland,x11
@@ -17,11 +19,10 @@ if ! curl -sf http://127.0.0.1:8420/api/health >/dev/null 2>&1; then
     fi
 fi
 
-# Prefer installed CachyOS native binary or compiled v4 Tauri binary
+# Prefer installed CachyOS native binary or compiled canonical v4 Tauri binary
 for candidate in \
     "/home/omrshrifmo/.local/bin/praxis-desktop" \
-    "/home/omrshrifmo/PraXis-OS/src-tauri/target/release/praxis-desktop" \
-    "/home/omrshrifmo/PraXis-OS/src/praxis_command/desktop/src-tauri/target/release/praxis-desktop"; do
+    "/home/omrshrifmo/PraXis-OS/src-tauri/target/release/praxis-desktop"; do
     if [ -x "$candidate" ]; then
         exec "$candidate" "$@"
     fi

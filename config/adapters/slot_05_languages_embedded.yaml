@@ -1,0 +1,287 @@
+slot_id: 5
+code: PRX-05
+domain: Languages, Runtimes & Embedded
+enforcement: Enforces strict types (-Werror, tsc --strict), pinned lockfiles & flash/RAM
+  budgets
+adapters:
+- id: python
+  name: Python 3.12+ Strict
+  transport: cli
+  binary: python3
+  cost_weight: 0.02
+  packages:
+    pacman: python
+    apt: python3
+  capabilities:
+  - backend
+  - z3
+  - ml
+- id: rust
+  name: Rust / Cargo Toolchain
+  transport: cli
+  binary: cargo
+  cost_weight: 0.03
+  packages:
+    pacman: rust
+    brew: rust
+  capabilities:
+  - tauri
+  - systems
+- id: zig
+  name: Zig Cross-Compiler
+  transport: cli
+  binary: zig
+  cost_weight: 0.03
+  packages:
+    pacman: zig
+    brew: zig
+  capabilities:
+  - cross-cc
+  - ape
+- id: node
+  name: Node.js LTS
+  transport: cli
+  binary: node
+  cost_weight: 0.04
+  packages:
+    pacman: nodejs
+    brew: node
+  capabilities:
+  - ui
+  - mcp
+- id: deno
+  name: Deno Secure Runtime
+  transport: cli
+  binary: deno
+  cost_weight: 0.05
+  packages:
+    pacman: deno
+    brew: deno
+  capabilities:
+  - ts
+  - sandbox
+- id: bun
+  name: Bun Fast JS Runtime
+  transport: cli
+  binary: bun
+  cost_weight: 0.05
+  packages:
+    aur: bun-bin
+    brew: oven-sh/bun/bun
+  capabilities:
+  - js
+  - bundler
+- id: go
+  name: Go Toolchain
+  transport: cli
+  binary: go
+  cost_weight: 0.05
+  packages:
+    pacman: go
+    brew: go
+  capabilities:
+  - services
+  - cli
+- id: clang
+  name: LLVM / Clang C/C++
+  transport: cli
+  binary: clang
+  cost_weight: 0.04
+  packages:
+    pacman: clang
+    apt: clang
+  capabilities:
+  - c
+  - cpp
+  - werror
+- id: gcc
+  name: GNU GCC Toolchain
+  transport: cli
+  binary: gcc
+  cost_weight: 0.03
+  packages:
+    pacman: gcc
+    apt: build-essential
+  capabilities:
+  - c
+  - cpp
+- id: cmake
+  name: CMake Build System
+  transport: cli
+  binary: cmake
+  cost_weight: 0.04
+  packages:
+    pacman: cmake
+    apt: cmake
+  capabilities:
+  - cpp
+  - embedded
+- id: meson
+  name: Meson Build System
+  transport: cli
+  binary: meson
+  cost_weight: 0.04
+  packages:
+    pacman: meson
+    pypi: meson
+  capabilities:
+  - fast-build
+- id: jdk
+  name: OpenJDK 21 LTS
+  transport: cli
+  binary: java
+  cost_weight: 0.08
+  packages:
+    pacman: jdk21-openjdk
+    brew: openjdk@21
+  capabilities:
+  - android
+  - jvm
+- id: kotlin
+  name: Kotlin Compiler
+  transport: cli
+  binary: kotlinc
+  cost_weight: 0.08
+  packages:
+    pacman: kotlin
+    brew: kotlin
+  capabilities:
+  - android
+  - jvm
+- id: dart
+  name: Dart SDK
+  transport: cli
+  binary: dart
+  cost_weight: 0.08
+  packages:
+    aur: dart
+    brew: dart-sdk
+  capabilities:
+  - flutter
+  - aot
+- id: elixir
+  name: Elixir / BEAM
+  transport: cli
+  binary: elixir
+  cost_weight: 0.06
+  packages:
+    pacman: elixir
+    brew: elixir
+  capabilities:
+  - otp
+  - fault-tolerant
+- id: gleam
+  name: Gleam Type-Safe BEAM
+  transport: cli
+  binary: gleam
+  cost_weight: 0.05
+  packages:
+    pacman: gleam
+    brew: gleam
+  capabilities:
+  - beam
+  - js
+- id: lua
+  name: LuaJIT / Lua
+  transport: cli
+  binary: luajit
+  cost_weight: 0.02
+  packages:
+    pacman: luajit
+    brew: luajit
+  capabilities:
+  - embedded-script
+- id: cosmocc
+  name: Cosmopolitan APE CC
+  transport: cli
+  binary: cosmocc
+  cost_weight: 0.04
+  packages:
+    default: cosmocc
+  capabilities:
+  - ape
+  - cross-os
+- id: west
+  name: Zephyr West Tool
+  transport: cli
+  binary: west
+  cost_weight: 0.1
+  packages:
+    pypi: west
+  capabilities:
+  - zephyr
+  - rtos
+- id: esptool
+  name: ESP-IDF / esptool.py
+  transport: cli
+  binary: esptool.py
+  cost_weight: 0.08
+  packages:
+    pypi: esptool
+  capabilities:
+  - esp32-s3
+  - flash
+- id: platformio
+  name: PlatformIO Core
+  transport: cli
+  binary: pio
+  cost_weight: 0.1
+  packages:
+    pypi: platformio
+  capabilities:
+  - embedded
+  - mcu
+- id: openocd
+  name: OpenOCD JTAG/SWD
+  transport: cli
+  binary: openocd
+  cost_weight: 0.06
+  packages:
+    pacman: openocd
+    apt: openocd
+  capabilities:
+  - jtag
+  - swd
+- id: probe-rs
+  name: probe-rs Embedded Debug
+  transport: cli
+  binary: probe-rs
+  cost_weight: 0.06
+  packages:
+    cargo: probe-rs-tools
+  capabilities:
+  - rtt
+  - arm
+  - riscv
+- id: qemu-riscv
+  name: QEMU RISC-V Emulator
+  transport: cli
+  binary: qemu-system-riscv64
+  cost_weight: 0.06
+  packages:
+    pacman: qemu-system-riscv
+  capabilities:
+  - riscv
+  - sim
+- id: wasmtime
+  name: Wasmtime WASI Runtime
+  transport: cli
+  binary: wasmtime
+  cost_weight: 0.05
+  packages:
+    pacman: wasmtime
+    brew: wasmtime
+  capabilities:
+  - wasm
+  - wasi
+- id: tinygo
+  name: TinyGo Embedded Go
+  transport: cli
+  binary: tinygo
+  cost_weight: 0.08
+  packages:
+    aur: tinygo-bin
+    brew: tinygo
+  capabilities:
+  - wasm
+  - mcu

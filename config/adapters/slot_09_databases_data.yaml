@@ -1,0 +1,255 @@
+slot_id: 9
+code: PRX-09
+domain: Databases & Data Engineering
+enforcement: Enforces migration idempotency, Z3 ledger conservation, ER extraction
+  & <1ms FTS5 queries
+adapters:
+- id: sqlite-wal
+  name: SQLite 3 WAL + FTS5
+  transport: cli
+  binary: sqlite3
+  cost_weight: 0.0
+  packages:
+    pacman: sqlite
+    apt: sqlite3
+  capabilities:
+  - wal-dual-sync
+  - fts5
+- id: duckdb
+  name: DuckDB OLAP Engine
+  transport: cli
+  binary: duckdb
+  cost_weight: 0.03
+  packages:
+    aur: duckdb
+    brew: duckdb
+  capabilities:
+  - parquet
+  - analytics
+- id: psql
+  name: PostgreSQL Client
+  transport: cli
+  binary: psql
+  cost_weight: 0.05
+  packages:
+    pacman: postgresql-libs
+    apt: postgresql-client
+  capabilities:
+  - relational
+- id: pgcli
+  name: pgcli Auto-Complete
+  transport: cli
+  binary: pgcli
+  cost_weight: 0.05
+  packages:
+    pypi: pgcli
+  capabilities:
+  - postgres-tui
+- id: litecli
+  name: litecli SQLite CLI
+  transport: cli
+  binary: litecli
+  cost_weight: 0.03
+  packages:
+    pypi: litecli
+  capabilities:
+  - sqlite-tui
+- id: valkey
+  name: Valkey / Redis CLI
+  transport: cli
+  binary: valkey-cli
+  cost_weight: 0.04
+  packages:
+    pacman: valkey
+    brew: valkey
+  capabilities:
+  - kv
+  - streams
+- id: redis-cli
+  name: Redis CLI
+  transport: cli
+  binary: redis-cli
+  cost_weight: 0.05
+  packages:
+    pacman: redis
+    apt: redis-tools
+  capabilities:
+  - kv
+- id: clickhouse
+  name: ClickHouse Local/Client
+  transport: cli
+  binary: clickhouse-client
+  cost_weight: 0.08
+  packages:
+    aur: clickhouse-client-bin
+  capabilities:
+  - olap
+- id: turso
+  name: Turso / libSQL CLI
+  transport: cli
+  binary: turso
+  cost_weight: 0.06
+  packages:
+    brew: tursodatabase/tap/turso
+  capabilities:
+  - edge-sqlite
+- id: litestream
+  name: Litestream SQLite Replication
+  transport: cli
+  binary: litestream
+  cost_weight: 0.04
+  packages:
+    aur: litestream-bin
+    brew: benbjohnson/litestream/litestream
+  capabilities:
+  - wal-backup
+- id: dbt
+  name: dbt Core CLI
+  transport: cli
+  binary: dbt
+  cost_weight: 0.08
+  packages:
+    pypi: dbt-core
+  capabilities:
+  - transformations
+- id: sqlmesh
+  name: SQLMesh Data Pipeline
+  transport: cli
+  binary: sqlmesh
+  cost_weight: 0.08
+  packages:
+    pypi: sqlmesh
+  capabilities:
+  - sql-lineage
+- id: sqlfluff
+  name: SQLFluff Linter
+  transport: cli
+  binary: sqlfluff
+  cost_weight: 0.04
+  packages:
+    pypi: sqlfluff
+  capabilities:
+  - sql-lint
+- id: alembic
+  name: Alembic Schema Migrations
+  transport: cli
+  binary: alembic
+  cost_weight: 0.04
+  packages:
+    pypi: alembic
+  capabilities:
+  - migrations
+- id: atlas
+  name: Atlas Schema Tool
+  transport: cli
+  binary: atlas
+  cost_weight: 0.05
+  packages:
+    aur: atlas-bin
+    brew: ariga/tap/atlas
+  capabilities:
+  - schema-diff
+- id: flyway
+  name: Flyway Migrations
+  transport: cli
+  binary: flyway
+  cost_weight: 0.08
+  packages:
+    brew: flyway
+  capabilities:
+  - migrations
+- id: prisma
+  name: Prisma ORM CLI
+  transport: cli
+  binary: prisma
+  cost_weight: 0.08
+  packages:
+    npm: prisma
+  capabilities:
+  - schema
+  - ts-orm
+- id: drizzle-kit
+  name: Drizzle Kit Migrations
+  transport: cli
+  binary: drizzle-kit
+  cost_weight: 0.05
+  packages:
+    npm: drizzle-kit
+  capabilities:
+  - ts-orm
+- id: datasette
+  name: Datasette Explorer
+  transport: http_api
+  binary: datasette
+  cost_weight: 0.05
+  packages:
+    pypi: datasette
+  capabilities:
+  - sqlite-ui
+- id: usql
+  name: usql Universal SQL CLI
+  transport: cli
+  binary: usql
+  cost_weight: 0.04
+  packages:
+    brew: xo/xo/usql
+  capabilities:
+  - multi-db
+- id: miller
+  name: Miller (mlr) CSV/JSON
+  transport: cli
+  binary: mlr
+  cost_weight: 0.02
+  packages:
+    pacman: miller
+    brew: miller
+  capabilities:
+  - etl
+- id: csvkit
+  name: csvkit Data Tools
+  transport: cli
+  binary: csvstat
+  cost_weight: 0.03
+  packages:
+    pypi: csvkit
+  capabilities:
+  - csv
+- id: parquet-tools
+  name: Parquet CLI
+  transport: cli
+  binary: parquet-tools
+  cost_weight: 0.04
+  packages:
+    pypi: parquet-tools
+  capabilities:
+  - parquet
+- id: jupyter
+  name: JupyterLab / nbconvert
+  transport: cli
+  binary: jupyter
+  cost_weight: 0.06
+  packages:
+    pacman: jupyterlab
+    pypi: jupyterlab
+  capabilities:
+  - ipynb
+  - notebooks
+- id: marimo
+  name: Marimo Reactive Notebooks
+  transport: cli
+  binary: marimo
+  cost_weight: 0.05
+  packages:
+    pypi: marimo
+  capabilities:
+  - reactive-python
+- id: mongodb-shell
+  name: MongoDB mongosh
+  transport: cli
+  binary: mongosh
+  cost_weight: 0.08
+  packages:
+    aur: mongosh-bin
+    brew: mongosh
+  capabilities:
+  - nosql

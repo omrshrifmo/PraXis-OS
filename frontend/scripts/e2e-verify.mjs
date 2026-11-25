@@ -52,16 +52,25 @@ async function main() {
       throw new Error(`WCAG AA violations in onyx-dark: ${JSON.stringify(axeOnyx)}`);
     }
 
-    // Navigate through L1, L2, L3 views & Peer Engines to confirm lazy chunks mount cleanly
+    // Navigate through L1, L2, L3 & Phase 5 subsystem views to confirm lazy chunks mount cleanly
     for (const navLabel of [
+      'Projects',
       'Architecture Canvas',
       'Hardware Studio',
       'Workflows & Gantt',
+      'Agent Swarm',
       'Tool Hub',
+      'AI Inference Hub',
+      'Integrations & MCP',
+      'Knowledge & Memory',
+      'Mind Compute',
+      'Genesis Studio',
+      'Aegis Ops',
+      'Remote Fleet',
       'Gates',
     ]) {
       await page.getByRole('button', { name: new RegExp(navLabel, 'i') }).click();
-      await page.waitForTimeout(350);
+      await page.waitForTimeout(250);
     }
 
     // Check Tool Hub -> Peer Coding Engines tab

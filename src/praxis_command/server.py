@@ -53,7 +53,7 @@ sys_path_src = PRAXIS_ROOT / "src"
 if str(sys_path_src) not in sys.path:
     sys.path.insert(0, str(sys_path_src))
 
-from praxis_command.api_v4 import handle_v4_get, handle_v4_post  # noqa: E402
+from praxis_command.api_v4 import handle_v4_get, handle_v4_post, handle_v4_write  # noqa: E402
 from praxis_command.ws_agui import handle_agui_websocket  # noqa: E402
 from praxis_os.db import PraxisDB  # noqa: E402
 
@@ -410,7 +410,7 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
 
     def _send_cors_headers(self):
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
 
     def do_OPTIONS(self):
@@ -951,6 +951,33 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
                 return
 
         self.send_error(404, f"Path not found: {path}")
+
+    def _read_json_payload(self) -> tuple[dict[str, Any], bool]:
+        content_len = int(self.headers.get("Content-Length", 0))
+        body = self.rfile.read(content_len) if content_len > 0 else b"{}"
+        try:
+            return json.loads(body.decode("utf-8")), True
+        except Exception:
+            return {}, False
+
+    def _dispatch_v4_write(self, method: str) -> None:
+        parsed = urllib.parse.urlparse(self.path)
+        payload, valid_json = self._read_json_payload()
+        if not valid_json and parsed.path.startswith("/api/"):
+            self._send_json(400, {"status": "error", "error": "Invalid JSON payload"})
+            return
+        if handle_v4_write(self, method, parsed.path, payload):
+            return
+        self.send_error(404, f"Path not found: {parsed.path}")
+
+    def do_PUT(self):
+        self._dispatch_v4_write("PUT")
+
+    def do_PATCH(self):
+        self._dispatch_v4_write("PATCH")
+
+    def do_DELETE(self):
+        self._dispatch_v4_write("DELETE")
 
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)

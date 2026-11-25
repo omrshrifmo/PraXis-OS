@@ -1,0 +1,257 @@
+slot_id: 7
+code: PRX-07
+domain: Build Tools & UI Frameworks
+enforcement: Enforces <180KB gzipped initial chunk, CSS logical properties, WCAG AA
+  & token rules
+adapters:
+- id: vite
+  name: Vite 6 + React 19 Bundler
+  transport: cli
+  binary: pnpm
+  cost_weight: 0.04
+  packages:
+    npm: vite
+  capabilities:
+  - hmr
+  - esm
+- id: tauri-cli
+  name: Tauri v2 CLI
+  transport: cli
+  binary: cargo-tauri
+  cost_weight: 0.05
+  packages:
+    cargo: tauri-cli
+    npm: '@tauri-apps/cli'
+  capabilities:
+  - desktop-20mb
+  - rust
+- id: esbuild
+  name: esbuild Ultra-Fast Bundler
+  transport: cli
+  binary: esbuild
+  cost_weight: 0.02
+  packages:
+    pacman: esbuild
+    npm: esbuild
+  capabilities:
+  - minifier
+- id: biome
+  name: Biome Formatter & Linter
+  transport: cli
+  binary: biome
+  cost_weight: 0.02
+  packages:
+    pacman: biome
+    npm: '@biomejs/biome'
+  capabilities:
+  - ts-lint
+  - rust
+- id: oxlint
+  name: Oxlint Fast JS Linter
+  transport: cli
+  binary: oxlint
+  cost_weight: 0.02
+  packages:
+    npm: oxlint
+  capabilities:
+  - rust-lint
+- id: tailwindcss
+  name: Tailwind CSS CLI
+  transport: cli
+  binary: tailwindcss
+  cost_weight: 0.04
+  packages:
+    npm: tailwindcss
+  capabilities:
+  - design-tokens
+- id: tsc
+  name: TypeScript Compiler
+  transport: cli
+  binary: tsc
+  cost_weight: 0.03
+  packages:
+    pacman: typescript
+    npm: typescript
+  capabilities:
+  - strict-types
+- id: turborepo
+  name: Turborepo Build System
+  transport: cli
+  binary: turbo
+  cost_weight: 0.06
+  packages:
+    npm: turbo
+  capabilities:
+  - monorepo-cache
+- id: nx
+  name: Nx Monorepo CLI
+  transport: cli
+  binary: nx
+  cost_weight: 0.08
+  packages:
+    npm: nx
+  capabilities:
+  - task-graph
+- id: gradle
+  name: Gradle Build Tool
+  transport: cli
+  binary: gradle
+  cost_weight: 0.08
+  packages:
+    pacman: gradle
+    brew: gradle
+  capabilities:
+  - android-apk
+  - jvm
+- id: maven
+  name: Apache Maven
+  transport: cli
+  binary: mvn
+  cost_weight: 0.08
+  packages:
+    pacman: maven
+    brew: maven
+  capabilities:
+  - jvm
+- id: bazel
+  name: Bazel Hermetic Build
+  transport: cli
+  binary: bazel
+  cost_weight: 0.1
+  packages:
+    pacman: bazel
+    brew: bazel
+  capabilities:
+  - hermetic
+- id: flutter
+  name: Flutter SDK
+  transport: cli
+  binary: flutter
+  cost_weight: 0.15
+  packages:
+    aur: flutter
+    brew: flutter
+  capabilities:
+  - mobile
+  - desktop
+- id: android-sdk
+  name: Android SDK / adb
+  transport: cli
+  binary: adb
+  cost_weight: 0.08
+  packages:
+    pacman: android-tools
+    brew: android-platform-tools
+  capabilities:
+  - android
+- id: wasm-pack
+  name: wasm-pack Rust->WASM
+  transport: cli
+  binary: wasm-pack
+  cost_weight: 0.05
+  packages:
+    cargo: wasm-pack
+  capabilities:
+  - wasm
+- id: trunk
+  name: Trunk WASM Bundler
+  transport: cli
+  binary: trunk
+  cost_weight: 0.05
+  packages:
+    cargo: trunk
+  capabilities:
+  - rust-web
+- id: astro
+  name: Astro Static Framework
+  transport: cli
+  binary: astro
+  cost_weight: 0.05
+  packages:
+    npm: astro
+  capabilities:
+  - islands
+  - zero-js
+- id: svelte
+  name: SvelteKit CLI
+  transport: cli
+  binary: sv
+  cost_weight: 0.05
+  packages:
+    npm: sv
+  capabilities:
+  - compiled-ui
+- id: storybook
+  name: Storybook UI Workshop
+  transport: cli
+  binary: storybook
+  cost_weight: 0.1
+  packages:
+    npm: storybook
+  capabilities:
+  - component-docs
+- id: lightningcss
+  name: Lightning CSS
+  transport: cli
+  binary: lightningcss
+  cost_weight: 0.03
+  packages:
+    npm: lightningcss-cli
+  capabilities:
+  - css-min
+- id: postcss
+  name: PostCSS CLI
+  transport: cli
+  binary: postcss
+  cost_weight: 0.04
+  packages:
+    npm: postcss-cli
+  capabilities:
+  - css-pipeline
+- id: parcel
+  name: Parcel Zero-Config Bundler
+  transport: cli
+  binary: parcel
+  cost_weight: 0.06
+  packages:
+    npm: parcel
+  capabilities:
+  - bundler
+- id: rollup
+  name: Rollup Module Bundler
+  transport: cli
+  binary: rollup
+  cost_weight: 0.04
+  packages:
+    npm: rollup
+  capabilities:
+  - tree-shaking
+- id: rsbuild
+  name: Rspack / Rsbuild
+  transport: cli
+  binary: rsbuild
+  cost_weight: 0.04
+  packages:
+    npm: '@rsbuild/core'
+  capabilities:
+  - rust-bundler
+- id: make
+  name: GNU Make
+  transport: cli
+  binary: make
+  cost_weight: 0.01
+  packages:
+    pacman: make
+    apt: make
+  capabilities:
+  - makefile
+- id: ninja
+  name: Ninja Small Build System
+  transport: cli
+  binary: ninja
+  cost_weight: 0.01
+  packages:
+    pacman: ninja
+    apt: ninja-build
+  capabilities:
+  - fast-build

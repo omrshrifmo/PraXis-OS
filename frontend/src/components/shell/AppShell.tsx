@@ -1,12 +1,20 @@
 import type { ReactNode } from 'react';
 import {
   Activity,
+  Bot,
+  Brain,
+  Compass,
   Cpu,
   Database,
+  FolderKanban,
   GitBranch,
   Layers,
   PenTool,
+  Plug,
+  Radio,
+  Router,
   Settings,
+  Shield,
   ShieldCheck,
   Smartphone,
   Terminal,
@@ -27,13 +35,21 @@ interface NavEntry {
 
 const NAV_ITEMS: NavEntry[] = [
   { id: 'factory-floor', labelKey: 'nav_factory_floor', code: 'PRX-01', icon: Activity },
-  { id: 'architecture', labelKey: 'nav_architecture', code: 'PRX-02', icon: Layers },
-  { id: 'studio', labelKey: 'nav_visual_studio', code: 'PRX-03', icon: PenTool },
-  { id: 'hardware', labelKey: 'nav_hardware', code: 'PRX-04', icon: Cpu },
-  { id: 'workflows', labelKey: 'nav_workflows', code: 'PRX-05', icon: GitBranch },
-  { id: 'tools', labelKey: 'nav_tool_hub', code: 'PRX-06', icon: Wrench, badge: '12' },
-  { id: 'knowledge', labelKey: 'nav_knowledge', code: 'PRX-07', icon: Database },
-  { id: 'gates', labelKey: 'nav_gates', code: 'PRX-08', icon: ShieldCheck, badge: '12/12' },
+  { id: 'projects', labelKey: 'nav_projects', code: 'PRX-02', icon: FolderKanban },
+  { id: 'architecture', labelKey: 'nav_architecture', code: 'PRX-03', icon: Layers },
+  { id: 'studio', labelKey: 'nav_visual_studio', code: 'PRX-04', icon: PenTool },
+  { id: 'hardware', labelKey: 'nav_hardware', code: 'PRX-05', icon: Cpu },
+  { id: 'workflows', labelKey: 'nav_workflows', code: 'PRX-06', icon: GitBranch },
+  { id: 'swarm', labelKey: 'nav_swarm', code: 'PRX-07', icon: Bot, badge: '22' },
+  { id: 'tools', labelKey: 'nav_tool_hub', code: 'PRX-08', icon: Wrench, badge: '348' },
+  { id: 'bifrost', labelKey: 'nav_bifrost', code: 'PRX-09', icon: Router },
+  { id: 'integrations', labelKey: 'nav_integrations', code: 'PRX-10', icon: Plug },
+  { id: 'knowledge', labelKey: 'nav_knowledge', code: 'PRX-11', icon: Database },
+  { id: 'mind', labelKey: 'nav_mind', code: 'PRX-12', icon: Brain },
+  { id: 'genesis', labelKey: 'nav_genesis', code: 'PRX-13', icon: Compass },
+  { id: 'aegis', labelKey: 'nav_aegis', code: 'PRX-14', icon: Shield },
+  { id: 'remote', labelKey: 'nav_remote', code: 'PRX-15', icon: Radio },
+  { id: 'gates', labelKey: 'nav_gates', code: 'PRX-16', icon: ShieldCheck, badge: '12/12' },
 ];
 
 const THEMES: ThemeId[] = ['onyx-dark', 'slate-obsidian', 'hc-terminal', 'daylight-light'];
@@ -67,8 +83,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-canvas text-ink-primary flex">
       {/* Logical-start 240px navigation rail */}
       <aside className="fixed inset-y-0 start-0 w-60 bg-surface-1 border-e border-border-subtle z-40 flex flex-col justify-between select-none">
-        <div>
-          <div className="h-[52px] px-4 flex items-center justify-between border-b border-border-subtle">
+        <div className="flex-1 min-h-0 flex flex-col">
+          <div className="h-[52px] px-4 flex items-center justify-between border-b border-border-subtle shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
               <BrandMark size={24} className="text-ink-primary shrink-0" />
               <div className="flex flex-col min-w-0">
@@ -82,7 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <nav aria-label="Main navigation" className="p-2 flex flex-col gap-0.5">
+          <nav aria-label="Main navigation" className="flex-1 overflow-y-auto p-2 flex flex-col gap-0.5">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = route === item.id;

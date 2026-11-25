@@ -287,6 +287,19 @@ CREATE TABLE IF NOT EXISTS scheduled_automations (
     updated_at REAL
 );
 
+-- PraXis OS v4.1 Unified Ecosystem Registry (Skills, Instructions, MCPs, ACPs, Webhooks, Plugins, AI Providers, Remote Nodes)
+CREATE TABLE IF NOT EXISTS ecosystem_items (
+    id TEXT PRIMARY KEY,
+    category TEXT NOT NULL,
+    name TEXT NOT NULL,
+    enabled INTEGER DEFAULT 1,
+    config_json TEXT DEFAULT '{}',
+    status TEXT DEFAULT 'ACTIVE',
+    created_at REAL,
+    updated_at REAL
+);
+
+CREATE INDEX IF NOT EXISTS idx_ecosystem_category ON ecosystem_items(category, updated_at);
 CREATE INDEX IF NOT EXISTS idx_missions_status ON missions(status, updated_at);
 CREATE INDEX IF NOT EXISTS idx_knowledge_items_kind ON knowledge_items(kind, updated_at);
 CREATE INDEX IF NOT EXISTS idx_undo_snapshots_mission ON undo_snapshots(mission_id, created_at);
@@ -883,6 +896,155 @@ class PraxisDB:
             d["enabled"] = bool(d.get("enabled", 1))
             out.append(d)
         return out
+
+    def delete_automation(self, automation_id: str) -> bool:
+        """Delete a scheduled automation rule by id."""
+        cur = self.conn.execute("DELETE FROM scheduled_automations WHERE id = ?", (automation_id,))
+        self.conn.commit()
+        return cur.rowcount > 0
+
+    def mark_automation_run(self, automation_id: str, status: str = "OK") -> dict[str, Any] | None:
+        """Increment run_count and record last_run_at for an automation."""
+        now = time.time()
+        self.conn.execute(
+            "UPDATE scheduled_automations SET last_run_at = ?, last_status = ?, run_count = run_count + 1, updated_at = ? WHERE id = ?",
+            (now, status, now, automation_id),
+        )
+        self.conn.commit()
+        row = self.conn.execute("SELECT * FROM scheduled_automations WHERE id = ?", (automation_id,)).fetchone()
+        if not row:
+            return None
+        d = dict(row)
+        d["enabled"] = bool(d.get("enabled", 1))
+        return d
+
+    def delete_knowledge_item(self, item_id: str) -> bool:
+        """Delete a knowledge item (triggers update fts_knowledge_items automatically)."""
+        cur = self.conn.execute("DELETE FROM knowledge_items WHERE id = ?", (item_id,))
+        self.conn.commit()
+        return cur.rowcount > 0
+
+    def get_notebook(self, notebook_id: str) -> dict[str, Any] | None:
+        """Fetch a single notebook by id."""
+        row = self.conn.execute(
+            "SELECT id, title, kind, mission_id, cells_json, tags, created_at, updated_at FROM notebooks WHERE id = ?",
+            (notebook_id,),
+        ).fetchone()
+        if not row:
+            return None
+        d = dict(row)
+        try:
+            d["cells"] = json.loads(d.get("cells_json") or "[]")
+        except Exception:
+            d["cells"] = []
+        return d
+
+    def delete_notebook(self, notebook_id: str) -> bool:
+        """Delete a notebook by id."""
+        cur = self.conn.execute("DELETE FROM notebooks WHERE id = ?", (notebook_id,))
+        self.conn.commit()
+        return cur.rowcount > 0
+
+    def get_mission(self, mission_id: str) -> dict[str, Any] | None:
+        """Fetch a single project/mission by id."""
+        row = self.conn.execute("SELECT * FROM missions WHERE id = ?", (mission_id,)).fetchone()
+        return dict(row) if row else None
+
+    def update_mission(self, mission_id: str, updates: dict[str, Any]) -> dict[str, Any] | None:
+        """Update allowed mutable fields of an existing project/mission."""
+        allowed = {"objective", "title", "preset", "autonomy_tier", "status", "spec_json", "or_schedule_json"}
+        pairs = [(k, v) for k, v in updates.items() if k in allowed]
+        if not pairs:
+            return self.get_mission(mission_id)
+        sets = ", ".join(f"{k} = ?" for k, _ in pairs) + ", updated_at = ?"
+        vals = [v for _, v in pairs] + [time.time(), mission_id]
+        self.conn.execute(f"UPDATE missions SET {sets} WHERE id = ?", vals)
+        self.conn.commit()
+        return self.get_mission(mission_id)
+
+    def delete_mission(self, mission_id: str) -> bool:
+        """Delete a project/mission by id."""
+        cur = self.conn.execute("DELETE FROM missions WHERE id = ?", (mission_id,))
+        self.conn.commit()
+        return cur.rowcount > 0
+
+    def upsert_ecosystem_item(
+        self,
+        item_id: str,
+        category: str,
+        name: str,
+        config: dict[str, Any] | None = None,
+        enabled: bool = True,
+        status: str = "ACTIVE",
+    ) -> dict[str, Any]:
+        """Create or update an ecosystem entity (skill, instruction, mcp, acp, webhook, plugin, provider, remote)."""
+        now = time.time()
+        cfg_json = json.dumps(config or {})
+        self.conn.execute(
+            """INSERT INTO ecosystem_items
+               (id, category, name, enabled, config_json, status, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(id) DO UPDATE SET
+                 category=excluded.category,
+                 name=excluded.name,
+                 enabled=excluded.enabled,
+                 config_json=excluded.config_json,
+                 status=excluded.status,
+                 updated_at=excluded.updated_at""",
+            (item_id, category, name, 1 if enabled else 0, cfg_json, status, now, now),
+        )
+        self.conn.commit()
+        return {
+            "id": item_id,
+            "category": category,
+            "name": name,
+            "enabled": bool(enabled),
+            "config": config or {},
+            "status": status,
+            "updated_at": now,
+        }
+
+    def list_ecosystem_items(self, category: str | None = None) -> list[dict[str, Any]]:
+        """List ecosystem items optionally filtered by category."""
+        sql = "SELECT id, category, name, enabled, config_json, status, created_at, updated_at FROM ecosystem_items"
+        params: tuple[Any, ...] = ()
+        if category:
+            sql += " WHERE category = ?"
+            params = (category,)
+        sql += " ORDER BY updated_at DESC"
+        rows = self.conn.execute(sql, params).fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["enabled"] = bool(d.get("enabled", 1))
+            try:
+                d["config"] = json.loads(d.pop("config_json", "{}") or "{}")
+            except Exception:
+                d["config"] = {}
+            out.append(d)
+        return out
+
+    def get_ecosystem_item(self, item_id: str) -> dict[str, Any] | None:
+        """Fetch a single ecosystem item by id."""
+        row = self.conn.execute(
+            "SELECT id, category, name, enabled, config_json, status, created_at, updated_at FROM ecosystem_items WHERE id = ?",
+            (item_id,),
+        ).fetchone()
+        if not row:
+            return None
+        d = dict(row)
+        d["enabled"] = bool(d.get("enabled", 1))
+        try:
+            d["config"] = json.loads(d.pop("config_json", "{}") or "{}")
+        except Exception:
+            d["config"] = {}
+        return d
+
+    def delete_ecosystem_item(self, item_id: str) -> bool:
+        """Delete an ecosystem item by id."""
+        cur = self.conn.execute("DELETE FROM ecosystem_items WHERE id = ?", (item_id,))
+        self.conn.commit()
+        return cur.rowcount > 0
 
     def close(self) -> None:
         if self._conn:

@@ -1,6 +1,6 @@
-# PraXis OS v4.0.0 — Sovereign Production Release Notes
-> **Date:** 2026-11-24  
-> **Tag:** `v4.0.0`  
+# PraXis OS v4.1.0 — Sovereign Production Release Notes
+> **Date:** 2026-11-25  
+> **Tag:** `v4.1.0`  
 
 ### Highlights
 - **Onyx Command Cockpit & Spatial Frontend (`frontend/`, `src-tauri/`):** React 19 + TypeScript + Tauri v2 desktop & web shell with 4 accessible themes, strict `en` / `ar-EG` i18n, and Playwright/axe-core WCAG 2.1 AA verification.

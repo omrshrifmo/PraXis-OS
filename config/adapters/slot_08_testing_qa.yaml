@@ -1,0 +1,255 @@
+slot_id: 8
+code: PRX-08
+domain: Testing & QA Automation
+enforcement: Enforces zero-regression unit/contract suites & Playwright visual/WCAG
+  AA audit
+adapters:
+- id: pytest
+  name: Pytest Test Framework
+  transport: cli
+  binary: pytest
+  cost_weight: 0.02
+  packages:
+    pacman: python-pytest
+    pypi: pytest
+  capabilities:
+  - unit
+  - fixtures
+- id: playwright
+  name: Playwright Browser QA
+  transport: cli
+  binary: playwright
+  cost_weight: 0.06
+  packages:
+    npm: playwright
+    pypi: playwright
+  capabilities:
+  - e2e
+  - axe-wcag
+- id: chromium
+  name: Chromium Headless Engine
+  transport: cli
+  binary: chromium
+  cost_weight: 0.05
+  packages:
+    pacman: chromium
+    apt: chromium
+  capabilities:
+  - headless
+  - cdp
+- id: vitest
+  name: Vitest Frontend Runner
+  transport: cli
+  binary: vitest
+  cost_weight: 0.03
+  packages:
+    npm: vitest
+  capabilities:
+  - ts-unit
+  - jsdom
+- id: hypothesis
+  name: Hypothesis Property Fuzzing
+  transport: cli
+  binary: hypothesis
+  cost_weight: 0.04
+  packages:
+    pypi: hypothesis
+  capabilities:
+  - property-testing
+- id: schemathesis
+  name: Schemathesis API Fuzzer
+  transport: cli
+  binary: schemathesis
+  cost_weight: 0.05
+  packages:
+    pypi: schemathesis
+  capabilities:
+  - openapi-fuzz
+- id: hurl
+  name: Hurl HTTP Test Runner
+  transport: cli
+  binary: hurl
+  cost_weight: 0.03
+  packages:
+    pacman: hurl
+    cargo: hurl
+  capabilities:
+  - http-assertions
+- id: oha
+  name: oha HTTP Load Generator
+  transport: cli
+  binary: oha
+  cost_weight: 0.03
+  packages:
+    pacman: oha
+    cargo: oha
+  capabilities:
+  - load-test
+- id: k6
+  name: Grafana k6 Load Runner
+  transport: cli
+  binary: k6
+  cost_weight: 0.05
+  packages:
+    aur: k6-bin
+    brew: k6
+  capabilities:
+  - chaos-load
+- id: vegeta
+  name: Vegeta HTTP Load Tool
+  transport: cli
+  binary: vegeta
+  cost_weight: 0.04
+  packages:
+    pacman: vegeta
+    brew: vegeta
+  capabilities:
+  - load-test
+- id: locust
+  name: Locust Swarm Load Test
+  transport: cli
+  binary: locust
+  cost_weight: 0.06
+  packages:
+    pypi: locust
+  capabilities:
+  - python-load
+- id: cypress
+  name: Cypress E2E Runner
+  transport: cli
+  binary: cypress
+  cost_weight: 0.12
+  packages:
+    npm: cypress
+  capabilities:
+  - e2e
+- id: puppeteer
+  name: Puppeteer CDP Runner
+  transport: cli
+  binary: puppeteer
+  cost_weight: 0.08
+  packages:
+    npm: puppeteer
+  capabilities:
+  - cdp
+- id: axe-cli
+  name: axe-core Accessibility CLI
+  transport: cli
+  binary: axe
+  cost_weight: 0.04
+  packages:
+    npm: '@axe-core/cli'
+  capabilities:
+  - wcag-aa
+- id: lighthouse
+  name: Google Lighthouse CLI
+  transport: cli
+  binary: lighthouse
+  cost_weight: 0.06
+  packages:
+    npm: lighthouse
+  capabilities:
+  - cwv
+  - a11y
+  - seo
+- id: pa11y
+  name: Pa11y Accessibility Tester
+  transport: cli
+  binary: pa11y
+  cost_weight: 0.05
+  packages:
+    npm: pa11y
+  capabilities:
+  - wcag
+- id: pytest-cov
+  name: Coverage.py Reporter
+  transport: cli
+  binary: coverage
+  cost_weight: 0.02
+  packages:
+    pypi: coverage
+  capabilities:
+  - coverage
+- id: mutmut
+  name: mutmut Mutation Tester
+  transport: cli
+  binary: mutmut
+  cost_weight: 0.05
+  packages:
+    pypi: mutmut
+  capabilities:
+  - mutation-testing
+- id: cargo-nextest
+  name: cargo-nextest Rust Runner
+  transport: cli
+  binary: cargo-nextest
+  cost_weight: 0.04
+  packages:
+    cargo: cargo-nextest
+  capabilities:
+  - rust-tests
+- id: cargo-fuzz
+  name: cargo-fuzz LibFuzzer
+  transport: cli
+  binary: cargo-fuzz
+  cost_weight: 0.05
+  packages:
+    cargo: cargo-fuzz
+  capabilities:
+  - fuzzing
+- id: newman
+  name: Postman Newman CLI
+  transport: cli
+  binary: newman
+  cost_weight: 0.06
+  packages:
+    npm: newman
+  capabilities:
+  - api-tests
+- id: bruno-cli
+  name: Bruno Open API CLI
+  transport: cli
+  binary: bru
+  cost_weight: 0.04
+  packages:
+    npm: '@usebruno/cli'
+  capabilities:
+  - api-tests
+- id: tox
+  name: tox Test Matrix
+  transport: cli
+  binary: tox
+  cost_weight: 0.05
+  packages:
+    pypi: tox
+  capabilities:
+  - matrix
+- id: nox
+  name: nox Flexible Automation
+  transport: cli
+  binary: nox
+  cost_weight: 0.04
+  packages:
+    pypi: nox
+  capabilities:
+  - python-ci
+- id: bats
+  name: Bats Bash Test System
+  transport: cli
+  binary: bats
+  cost_weight: 0.02
+  packages:
+    pacman: bash-bats
+    brew: bats-core
+  capabilities:
+  - shell-tests
+- id: shellcheck
+  name: ShellCheck Static Analyzer
+  transport: cli
+  binary: shellcheck
+  cost_weight: 0.02
+  packages:
+    pacman: shellcheck
+    apt: shellcheck
+  capabilities:
+  - bash-lint

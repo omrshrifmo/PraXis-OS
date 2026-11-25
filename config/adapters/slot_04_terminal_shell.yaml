@@ -1,0 +1,271 @@
+slot_id: 4
+code: PRX-04
+domain: Terminal & Shell
+enforcement: Routes CLI through RTK token compressor, captures OTel spans & dry-run
+  guards
+adapters:
+- id: rtk
+  name: RTK Token Compressor
+  transport: cli
+  binary: rtk
+  cost_weight: 0.0
+  packages:
+    cargo: rtk
+  capabilities:
+  - compression
+  - otel-spans
+- id: ghostty
+  name: Ghostty GPU Terminal
+  transport: cli
+  binary: ghostty
+  cost_weight: 0.05
+  packages:
+    pacman: ghostty
+    brew: ghostty
+  capabilities:
+  - gpu-render
+  - wayland
+- id: foot
+  name: Foot Wayland Terminal
+  transport: cli
+  binary: foot
+  cost_weight: 0.02
+  packages:
+    pacman: foot
+  capabilities:
+  - wayland
+  - ultra-low-ram
+- id: alacritty
+  name: Alacritty Terminal
+  transport: cli
+  binary: alacritty
+  cost_weight: 0.04
+  packages:
+    pacman: alacritty
+    cargo: alacritty
+  capabilities:
+  - gpu-render
+- id: kitty
+  name: Kitty Terminal
+  transport: cli
+  binary: kitty
+  cost_weight: 0.05
+  packages:
+    pacman: kitty
+    brew: kitty
+  capabilities:
+  - gpu-render
+  - graphics
+- id: wezterm
+  name: WezTerm
+  transport: cli
+  binary: wezterm
+  cost_weight: 0.06
+  packages:
+    pacman: wezterm
+    brew: wezterm
+  capabilities:
+  - multiplexer
+  - lua
+- id: zellij
+  name: Zellij Multiplexer
+  transport: cli
+  binary: zellij
+  cost_weight: 0.04
+  packages:
+    pacman: zellij
+    cargo: zellij
+  capabilities:
+  - wasm-plugins
+  - panes
+- id: tmux
+  name: tmux Multiplexer
+  transport: cli
+  binary: tmux
+  cost_weight: 0.02
+  packages:
+    pacman: tmux
+    apt: tmux
+  capabilities:
+  - sessions
+- id: fish
+  name: Fish Friendly Shell
+  transport: cli
+  binary: fish
+  cost_weight: 0.02
+  packages:
+    pacman: fish
+    brew: fish
+  capabilities:
+  - completions
+  - autosuggest
+- id: zsh
+  name: Z Shell
+  transport: cli
+  binary: zsh
+  cost_weight: 0.02
+  packages:
+    pacman: zsh
+    apt: zsh
+  capabilities:
+  - shell
+- id: nushell
+  name: Nushell Structured Shell
+  transport: cli
+  binary: nu
+  cost_weight: 0.04
+  packages:
+    pacman: nushell
+    cargo: nu
+  capabilities:
+  - structured-data
+- id: starship
+  name: Starship Prompt
+  transport: cli
+  binary: starship
+  cost_weight: 0.02
+  packages:
+    pacman: starship
+    cargo: starship
+  capabilities:
+  - prompt
+- id: zoxide
+  name: Zoxide Smart cd
+  transport: cli
+  binary: zoxide
+  cost_weight: 0.02
+  packages:
+    pacman: zoxide
+    cargo: zoxide
+  capabilities:
+  - fast-cd
+- id: atuin
+  name: Atuin Shell History
+  transport: cli
+  binary: atuin
+  cost_weight: 0.04
+  packages:
+    pacman: atuin
+    cargo: atuin
+  capabilities:
+  - sqlite-history
+- id: fzf
+  name: fzf Fuzzy Finder
+  transport: cli
+  binary: fzf
+  cost_weight: 0.02
+  packages:
+    pacman: fzf
+    apt: fzf
+  capabilities:
+  - fuzzy-find
+- id: ripgrep
+  name: ripgrep (rg)
+  transport: cli
+  binary: rg
+  cost_weight: 0.01
+  packages:
+    pacman: ripgrep
+    cargo: ripgrep
+  capabilities:
+  - code-search
+- id: fd
+  name: fd Fast Find
+  transport: cli
+  binary: fd
+  cost_weight: 0.01
+  packages:
+    pacman: fd
+    cargo: fd-find
+  capabilities:
+  - file-search
+- id: bat
+  name: bat Syntax Cat
+  transport: cli
+  binary: bat
+  cost_weight: 0.02
+  packages:
+    pacman: bat
+    cargo: bat
+  capabilities:
+  - preview
+- id: eza
+  name: eza Modern ls
+  transport: cli
+  binary: eza
+  cost_weight: 0.02
+  packages:
+    pacman: eza
+    cargo: eza
+  capabilities:
+  - tree
+- id: jq
+  name: jq JSON Processor
+  transport: cli
+  binary: jq
+  cost_weight: 0.01
+  packages:
+    pacman: jq
+    apt: jq
+  capabilities:
+  - json
+- id: yq
+  name: yq YAML Processor
+  transport: cli
+  binary: yq
+  cost_weight: 0.02
+  packages:
+    pacman: yq
+    brew: yq
+  capabilities:
+  - yaml
+- id: btop
+  name: btop System Monitor
+  transport: cli
+  binary: btop
+  cost_weight: 0.03
+  packages:
+    pacman: btop
+    apt: btop
+  capabilities:
+  - cgroup-telemetry
+- id: duf
+  name: duf Disk Usage
+  transport: cli
+  binary: duf
+  cost_weight: 0.02
+  packages:
+    pacman: duf
+    brew: duf
+  capabilities:
+  - disk-audit
+- id: ncdu
+  name: ncdu Disk Analyzer
+  transport: cli
+  binary: ncdu
+  cost_weight: 0.02
+  packages:
+    pacman: ncdu
+    apt: ncdu
+  capabilities:
+  - disk-audit
+- id: hyperfine
+  name: Hyperfine Benchmarker
+  transport: cli
+  binary: hyperfine
+  cost_weight: 0.02
+  packages:
+    pacman: hyperfine
+    cargo: hyperfine
+  capabilities:
+  - benchmarking
+- id: just
+  name: just Command Runner
+  transport: cli
+  binary: just
+  cost_weight: 0.02
+  packages:
+    pacman: just
+    cargo: just
+  capabilities:
+  - task-runner

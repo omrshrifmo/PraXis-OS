@@ -809,6 +809,9 @@ def handle_v5_get(path: str, qs: dict[str, list[str]], db: PraxisDB | None = Non
 
     if path == "/api/v4/system/profile":
         return 200, {"status": "ok", **get_system_profile_v5(db=store)}
+    if path == "/api/v4/system/backups":
+        from praxis_os.backup_manager import list_backups
+        return 200, {"status": "ok", **list_backups()}
 
     if path == "/api/v4/factory/runs":
         return 200, {"status": "ok", "runs": store.list_factory_runs()}
@@ -885,6 +888,14 @@ def handle_v5_write(
     if path == "/api/v4/system/profile" and method in ("POST", "PUT", "PATCH"):
         res = set_system_profile_v5(str(payload.get("profile_id") or payload.get("profile") or "balanced"), db=store)
         return (200 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+    if path == "/api/v4/system/backups/create" and method == "POST":
+        from praxis_os.backup_manager import create_backup
+        res = create_backup()
+        return (200 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
+    if path == "/api/v4/system/backups/restore" and method == "POST":
+        from praxis_os.backup_manager import restore_backup
+        res = restore_backup(str(payload.get("name") or ""))
+        return (200 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
 
     if path == "/api/v4/factory/runs" and method == "POST":
         from praxis_forge.factory_runner import FactoryRunner
@@ -905,7 +916,10 @@ def handle_v5_write(
     if m := re.match(r"^/api/v4/factory/runs/([^/]+)/approve$", path):
         if method == "POST":
             from praxis_forge.factory_runner import FactoryRunner
-            res = FactoryRunner(db=store).approve_and_run(urllib.parse.unquote(m.group(1)))
+            from praxis_mind.router import execute_inference
+            res = FactoryRunner(db=store, ai_infer_fn=execute_inference).approve_and_run(
+                urllib.parse.unquote(m.group(1))
+            )
             return (200 if res.get("ok") else 400), {"status": "ok" if res.get("ok") else "error", **res}
     if m := re.match(r"^/api/v4/factory/runs/([^/]+)/ship$", path):
         if method == "POST":

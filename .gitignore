@@ -22,3 +22,4 @@ workspaces/
 .gradle/
 *.tsbuildinfo
 src-tauri/gen/
+src-tauri/binaries/

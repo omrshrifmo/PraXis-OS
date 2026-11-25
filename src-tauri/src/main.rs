@@ -1,38 +1,73 @@
-// PraXis OS v4.1 Native Desktop Shell (Tauri v2) — Tray-Sleep Ultra-Low-RAM Edition
-// Starts sidecars (praxis-command & praxis-aegis), registers tray menu, and destroys
-// WebKitGTK WebView on close so idle tray RSS stays ~15-20 MB while recreating on demand.
+// PraXis OS v5.1 Native Desktop Shell (Tauri v2) — Bundled Sidecar + Tray-Sleep + Auto-Updater
+// Probes http://127.0.0.1:8420/api/health; spawns bundled `praxis-sidecar` if no daemon is running,
+// destroys WebKitGTK WebView on close/sleep so idle tray RSS stays minimal, and shuts down sidecar on full quit.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::net::{SocketAddr, TcpStream};
 use std::process::Command;
+use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, RunEvent, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_shell::process::CommandChild;
+use tauri_plugin_shell::ShellExt;
 
-fn ensure_sidecars_running() {
-    let health_url = "http://127.0.0.1:8420/api/health";
-    for _ in 0..3 {
-        if check_url(health_url) {
-            return;
-        }
+struct SidecarState(Mutex<Option<CommandChild>>);
+
+fn backend_port_open() -> bool {
+    let addr: SocketAddr = "127.0.0.1:8420".parse().unwrap();
+    TcpStream::connect_timeout(&addr, Duration::from_millis(250)).is_ok()
+}
+
+fn ensure_sidecars_running(app: &AppHandle) {
+    if backend_port_open() {
+        return;
+    }
+    #[cfg(target_os = "linux")]
+    {
         let _ = Command::new("systemctl")
             .args(["--user", "start", "praxis-command", "praxis-aegis"])
             .output();
-        thread::sleep(Duration::from_millis(500));
+        for _ in 0..4 {
+            if backend_port_open() {
+                return;
+            }
+            thread::sleep(Duration::from_millis(250));
+        }
+    }
+
+    let state = app.state::<SidecarState>();
+    let mut guard = state.0.lock().unwrap();
+    if guard.is_none() {
+        if let Ok(cmd) = app.shell().sidecar("praxis-sidecar") {
+            if let Ok((_rx, child)) = cmd.spawn() {
+                *guard = Some(child);
+                for _ in 0..20 {
+                    if backend_port_open() {
+                        break;
+                    }
+                    thread::sleep(Duration::from_millis(200));
+                }
+            }
+        }
     }
 }
 
-fn check_url(url: &str) -> bool {
-    match Command::new("curl").args(["-sf", url]).output() {
-        Ok(out) => out.status.success(),
-        Err(_) => false,
+fn stop_sidecar_if_owned(app: &AppHandle) {
+    if let Some(state) = app.try_state::<SidecarState>() {
+        if let Ok(mut guard) = state.0.lock() {
+            if let Some(child) = guard.take() {
+                let _ = child.kill();
+            }
+        }
     }
 }
 
 fn open_or_recreate_main_window(app: &AppHandle, eval_js: Option<&str>) {
-    ensure_sidecars_running();
+    ensure_sidecars_running(app);
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
         let _ = window.set_focus();
@@ -56,10 +91,13 @@ fn open_or_recreate_main_window(app: &AppHandle, eval_js: Option<&str>) {
 }
 
 fn main() {
-    ensure_sidecars_running();
-
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
+        .manage(SidecarState(Mutex::new(None)))
+        .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
+            ensure_sidecars_running(app.handle());
+
             let open_item = MenuItemBuilder::with_id("open", "Open PraXis Cockpit").build(app)?;
             let pair_item = MenuItemBuilder::with_id("pair", "Pair Mobile Device").build(app)?;
             let sleep_item = MenuItemBuilder::with_id("sleep", "Tray Sleep (Free WebView RAM)").build(app)?;
@@ -87,7 +125,10 @@ fn main() {
                             let _ = window.destroy();
                         }
                     }
-                    "quit" => app.exit(0),
+                    "quit" => {
+                        stop_sidecar_if_owned(app);
+                        app.exit(0);
+                    }
                     _ => {}
                 })
                 .on_tray_icon_event(|tray, event| {
@@ -98,37 +139,28 @@ fn main() {
                     } = event
                     {
                         let app = tray.app_handle();
-                        if let Some(window) = app.get_webview_window("main") {
-                            if window.is_visible().unwrap_or(false) {
-                                let _ = window.destroy();
-                            } else {
-                                let _ = window.show();
-                                let _ = window.set_focus();
-                            }
-                        } else {
-                            open_or_recreate_main_window(app, None);
-                        }
+                        open_or_recreate_main_window(app, None);
                     }
                 })
                 .build(app)?;
-
             Ok(())
         })
         .on_window_event(|window, event| {
-            // Tray-Sleep Mode: destroy WebView on close so WebKit processes exit cleanly
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+            if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let _ = window.destroy();
             }
         })
         .build(tauri::generate_context!())
-        .expect("error building PraXis OS Tauri cockpit")
-        .run(|_app_handle, event| {
-            // Keep Rust tray resident when all WebView windows are destroyed in Tray-Sleep mode
-            if let tauri::RunEvent::ExitRequested { api, code, .. } = event {
-                if code.is_none() {
-                    api.prevent_exit();
-                }
+        .expect("error while building PraXis Desktop");
+
+    app.run(|app_handle, event| {
+        if let RunEvent::ExitRequested { api, code, .. } = event {
+            if code.is_none() {
+                api.prevent_exit();
+            } else {
+                stop_sidecar_if_owned(app_handle);
             }
-        });
+        }
+    });
 }

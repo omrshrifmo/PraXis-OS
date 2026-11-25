@@ -171,5 +171,13 @@
   "product_stage_maintain": "Maintain",
   "github_heading": "GitHub Integration",
   "huggingface_heading": "Hugging Face Integration",
-  "system_profile_label": "Hardware Profile"
+  "system_profile_label": "Hardware Profile",
+  "backups_heading": "Workspace Backups & Restore",
+  "backups_create_btn": "Create Backup Now",
+  "backups_restore_btn": "Restore",
+  "backups_download_btn": "Download",
+  "updates_heading": "Software Updates",
+  "updates_check_btn": "Check for Updates",
+  "onb_connect_accounts": "Connect GitHub & Hugging Face",
+  "onb_starters_heading": "Start Your First Product"
 }

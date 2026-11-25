@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Clock, Play, Settings } from 'lucide-react';
+import { Clock, Download, HardDrive, Play, RefreshCw, RotateCcw, Settings } from 'lucide-react';
 import { translate, type TranslationKey } from '../../lib/i18n';
 import { useCockpitStore } from '../../store/useCockpitStore';
 import type { ThemeId } from '../../types/bus';
@@ -18,8 +18,24 @@ export function SettingsView() {
   const [automations, setAutomations] = useState<AutomationRule[]>([]);
   const [activeProfile, setActiveProfile] = useState<string>('balanced');
   const [hwSummary, setHwSummary] = useState<string>('');
+  const [backups, setBackups] = useState<{ name: string; size_kb: number; created_at: number }[]>([]);
+  const [backupMsg, setBackupMsg] = useState('');
+  const [updateMsg, setUpdateMsg] = useState('v5.1.0 (Current)');
+
+  async function loadBackups() {
+    try {
+      const r = await fetch('/api/v4/system/backups');
+      if (r.ok) {
+        const d = (await r.json()) as { backups?: { name: string; size_kb: number; created_at: number }[] };
+        setBackups(d.backups ?? []);
+      }
+    } catch {
+      // Offline fallback
+    }
+  }
 
   useEffect(() => {
+    void loadBackups();
     void fetch('/api/v4/automations')
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { automations?: AutomationRule[] } | null) => {
@@ -42,6 +58,38 @@ export function SettingsView() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ profile_id: profileId }),
     });
+  }
+
+  async function createBackupNow() {
+    const resp = await fetch('/api/v4/system/backups/create', { method: 'POST', body: '{}' });
+    const d = (await resp.json()) as { ok?: boolean; name?: string; error?: string };
+    setBackupMsg(d.ok ? `Created backup ${d.name}` : d.error || 'Backup failed');
+    await loadBackups();
+  }
+
+  async function restoreBackupNow(name: string) {
+    const resp = await fetch('/api/v4/system/backups/restore', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+    const d = (await resp.json()) as { ok?: boolean; restored_from?: string; error?: string };
+    setBackupMsg(d.ok ? `Restored cleanly from ${d.restored_from}` : d.error || 'Restore failed');
+  }
+
+  async function checkForUpdates() {
+    setUpdateMsg('Checking GitHub Releases...');
+    try {
+      const resp = await fetch('https://api.github.com/repos/omrshrifmo/PraXis-OS/releases/latest');
+      if (resp.ok) {
+        const d = (await resp.json()) as { tag_name?: string };
+        setUpdateMsg(d.tag_name ? `Latest Release: ${d.tag_name}` : 'Up to date (v5.1.0)');
+      } else {
+        setUpdateMsg('Up to date (v5.1.0)');
+      }
+    } catch {
+      setUpdateMsg('Offline — running v5.1.0');
+    }
   }
 
   const themes: { id: ThemeId; key: TranslationKey }[] = [
@@ -153,6 +201,65 @@ export function SettingsView() {
           ))}
           {automations.length === 0 && <div className="text-ink-muted">No scheduled automations registered yet.</div>}
         </div>
+      </section>
+
+      <section className="bg-surface-2 border border-border-subtle rounded-lg p-5 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-medium text-ink-primary">
+            <HardDrive size={16} className="text-primary" />
+            <span>{t('backups_heading')}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void createBackupNow()}
+            className="px-3 py-1.5 rounded bg-primary text-on-primary text-xs font-medium"
+          >
+            {t('backups_create_btn')}
+          </button>
+        </div>
+        {backupMsg && <div className="font-mono text-xs text-success">{backupMsg}</div>}
+        <div className="space-y-2 font-mono text-xs" dir="ltr">
+          {backups.map((b) => (
+            <div key={b.name} className="p-2.5 rounded bg-surface-1 border border-border-subtle flex flex-wrap items-center justify-between gap-2">
+              <span>
+                {b.name} · {b.size_kb} KB
+              </span>
+              <div className="flex items-center gap-2">
+                <a
+                  href={`/api/v4/system/backups/${encodeURIComponent(b.name)}/download`}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-surface-2 text-ink-primary hover:text-primary"
+                >
+                  <Download size={12} />
+                  <span>{t('backups_download_btn')}</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => void restoreBackupNow(b.name)}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-surface-2 text-warning hover:underline"
+                >
+                  <RotateCcw size={12} />
+                  <span>{t('backups_restore_btn')}</span>
+                </button>
+              </div>
+            </div>
+          ))}
+          {backups.length === 0 && <div className="text-ink-muted">No backups yet.</div>}
+        </div>
+      </section>
+
+      <section className="bg-surface-2 border border-border-subtle rounded-lg p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-medium text-ink-primary">{t('updates_heading')}</h2>
+          <div dir="ltr" className="font-mono text-xs text-ink-muted mt-0.5">{updateMsg}</div>
+        </div>
+        <button
+          type="button"
+          onClick={() => void checkForUpdates()}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface-3 border border-border-subtle text-xs text-ink-primary"
+        >
+          <RefreshCw size={13} />
+          <span>{t('updates_check_btn')}</span>
+        </button>
       </section>
     </div>
   );

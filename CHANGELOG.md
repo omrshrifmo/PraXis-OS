@@ -5,6 +5,14 @@ All notable changes to the PraXis OS Civilization project will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.1.0] - 2026-11-25
+
+### Added & Closed (Commercial Closure Release)
+- **3-Tier Real AI Synthesis & General-Purpose Self-Healing (`src/praxis_forge/factory_runner.py`):** Replaced static scaffolding with Peer Coding CLI -> live `BifrostRouter` multi-file JSON synthesis -> transparent offline fallback (`synthesis_mode` logged in SQLite), and general-purpose failing-test AI patcher with path-traversal guards.
+- **Bundled Python Sidecar (`externalBin`) & Signed Auto-Updater (`src-tauri/`, `scripts/build_sidecar.py`):** Added PyInstaller sidecar packaging (`praxis-sidecar-<target-triple>`), `tauri-plugin-shell`, `tauri-plugin-updater`, automatic daemon health probing/spawning on desktop launch, and `Check for Updates` UI in `SettingsView.tsx`.
+- **Upgraded 4-Step `OnboardingWizard.tsx`:** Added Step 1 Hardware Auto-Tune (`ultra_lite`/`balanced`/`full`), Step 2 1-Click GitHub Device Flow & Hugging Face token auth, Step 3 AI Brain + 348-Tool Scan, and Step 4 Quick Starter Templates with full `en`/`ar-EG` parity.
+- **Online Rolling SQLite WAL Backups (`src/praxis_os/backup_manager.py`):** Added `sqlite3.Connection.backup()` online snapshots retaining 7 rolling backups, `PRAGMA integrity_check` restore verification, `/api/v4/system/backups*` endpoints, daily `praxis_aegis` trigger, and UI export/restore in `SettingsView.tsx`.
+
 ## [5.0.0] - 2026-11-25
 
 ### Added (Production Autonomous Factory, GitHub + Hugging Face & Low-Spec PC Mode)

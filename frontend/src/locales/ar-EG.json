@@ -171,5 +171,13 @@
   "product_stage_maintain": "صيانة",
   "github_heading": "ربط جيت هاب",
   "huggingface_heading": "ربط هاجينج فيس",
-  "system_profile_label": "ملف عتاد الجهاز"
+  "system_profile_label": "ملف عتاد الجهاز",
+  "backups_heading": "النسخ الاحتياطي واستعادة مساحة العمل",
+  "backups_create_btn": "إنشاء نسخة احتياطية الآن",
+  "backups_restore_btn": "استعادة",
+  "backups_download_btn": "تنزيل",
+  "updates_heading": "تحديثات البرنامج",
+  "updates_check_btn": "فحص التحديثات",
+  "onb_connect_accounts": "ربط جيت هاب وهاجينج فيس",
+  "onb_starters_heading": "ابدأ أول منتج لك"
 }

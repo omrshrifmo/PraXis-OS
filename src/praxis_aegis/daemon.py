@@ -204,6 +204,11 @@ async def aegis_loop():
                 db.log_telemetry("wal_checkpoint", {"bytes_before": health["wal_bytes"]})
 
             db.checkpoint_to_cache(force=False)
+            try:
+                from praxis_os.backup_manager import maybe_run_daily_backup
+                maybe_run_daily_backup()
+            except Exception:
+                pass
 
             # Scheduled evolution
             ltime = time.localtime()

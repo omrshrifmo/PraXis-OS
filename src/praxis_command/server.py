@@ -950,6 +950,15 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
                 self._send_file(file_path, mime)
                 return
 
+        if path.startswith("/api/v4/system/backups/") and path.endswith("/download"):
+            from praxis_os.backup_manager import get_backup_file_path
+            parts = path.split("/")
+            if len(parts) == 7:
+                bpath = get_backup_file_path(urllib.parse.unquote(parts[5]))
+                if bpath is not None:
+                    self._send_file(bpath, "application/octet-stream")
+                    return
+
         self.send_error(404, f"Path not found: {path}")
 
     def _read_json_payload(self) -> tuple[dict[str, Any], bool]:

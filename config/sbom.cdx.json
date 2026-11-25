@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:3fce4614-f6f9-4d1f-8d87-f80957bff8f9",
+  "serialNumber": "urn:uuid:cfe559c9-74cc-41aa-ace0-56c42dceb08d",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-25T04:51:08Z",
+    "timestamp": "2026-11-25T06:09:34Z",
     "component": {
       "type": "application",
       "name": "praxis-os",
@@ -320,6 +320,18 @@
     },
     {
       "type": "library",
+      "name": "tauri-plugin-shell",
+      "version": "2.0",
+      "purl": "pkg:cargo/tauri-plugin-shell@2.0"
+    },
+    {
+      "type": "library",
+      "name": "tauri-plugin-updater",
+      "version": "2.0",
+      "purl": "pkg:cargo/tauri-plugin-updater@2.0"
+    },
+    {
+      "type": "library",
       "name": "serde",
       "version": "1.0",
       "purl": "pkg:cargo/serde@1.0"
@@ -331,5 +343,5 @@
       "purl": "pkg:cargo/serde_json@1.0"
     }
   ],
-  "digest_sha256": "76230333123c72daba755f36305e88fb11af3636eb591702aec92dc776e741fd"
+  "digest_sha256": "b6ad48a34e5b401185807acc15d0c0cc21b532faef30956d05f058d8eec03b01"
 }

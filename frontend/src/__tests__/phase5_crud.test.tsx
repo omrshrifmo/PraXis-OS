@@ -352,4 +352,66 @@ describe('PraXis OS v4.1 Phase 5 Views & Interactive CRUD', () => {
     fireEvent.click(btn);
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith('/api/v4/system/profile', expect.anything()));
   });
+
+  it('27. SettingsView renders Workspace Backups and creates backup cleanly', async () => {
+    const fetchSpy = mockFetch({
+      backups: [{ name: 'praxis_os_20261125.db', size_kb: 128.4, created_at: 1795550000 }],
+      ok: true,
+      name: 'praxis_os_new.db',
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+    render(<SettingsView />);
+    await waitFor(() => expect(screen.getByText(/praxis_os_20261125\.db/i)).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /Create Backup Now/i }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith('/api/v4/system/backups/create', expect.anything()));
+  });
+
+  it('28. SettingsView restores a selected backup cleanly', async () => {
+    const fetchSpy = mockFetch({
+      backups: [{ name: 'praxis_os_20261125.db', size_kb: 128.4, created_at: 1795550000 }],
+      ok: true,
+      restored_from: 'praxis_os_20261125.db',
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+    render(<SettingsView />);
+    const restoreBtn = await screen.findByRole('button', { name: /Restore/i });
+    fireEvent.click(restoreBtn);
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith('/api/v4/system/backups/restore', expect.anything()));
+  });
+
+  it('29. SettingsView Check for Updates button probes latest release', async () => {
+    const fetchSpy = mockFetch({ tag_name: 'v5.1.0' });
+    vi.stubGlobal('fetch', fetchSpy);
+    render(<SettingsView />);
+    fireEvent.click(screen.getByRole('button', { name: /Check for Updates/i }));
+    await waitFor(() => expect(screen.getByText(/v5\.1\.0/i)).toBeTruthy());
+  });
+
+  it('30. OnboardingWizard Step 1 shows Hardware Auto-Tune profile buttons', async () => {
+    const fetchSpy = mockFetch({ active_profile: 'ultra_lite', hardware: { cpu_cores: 2, ram_total_gb: 4 } });
+    vi.stubGlobal('fetch', fetchSpy);
+    render(<OnboardingWizard />);
+    const btn = await screen.findByRole('button', { name: /ultra-lite/i });
+    fireEvent.click(btn);
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith('/api/v4/system/profile', expect.anything()));
+  });
+
+  it('31. OnboardingWizard Step 2 triggers 1-Click GitHub Device Flow & Hugging Face auth', async () => {
+    const fetchSpy = mockFetch({ ok: true, user_code: 'ABCD-1234', verification_uri: 'https://github.com/login/device', device_code: 'dev_1' });
+    vi.stubGlobal('fetch', fetchSpy);
+    render(<OnboardingWizard />);
+    fireEvent.click(screen.getByRole('button', { name: /Next/i }));
+    fireEvent.click(screen.getByRole('button', { name: /1-Click Device Login/i }));
+    await waitFor(() => expect(screen.getByText(/ABCD-1234/)).toBeTruthy());
+  });
+
+  it('32. OnboardingWizard Step 4 displays Quick Starter product buttons', async () => {
+    vi.stubGlobal('fetch', mockFetch({ ok: true, run: { id: 'run_starter' } }));
+    render(<OnboardingWizard />);
+    fireEvent.click(screen.getByRole('button', { name: /Next/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Next/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Next/i }));
+    expect(screen.getByRole('button', { name: /My Web App/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /REST API Service/i })).toBeTruthy();
+  });
 });

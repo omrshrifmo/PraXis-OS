@@ -1,12 +1,16 @@
-"""Real End-to-End Autonomous Software Factory Runner (PraXis OS v5.0).
+"""Real End-to-End Autonomous Software Factory Runner (PraXis OS v5.1).
 
 Executes a crash-resilient 5-stage pipeline backed by SQLite WAL (`factory_runs`,
 `factory_steps`, `factory_artifacts`) and real Git worktrees/branches on disk:
 1. Plan: Generates `PRODUCT_SPEC.json` and awaits Start Gate approval.
 2. Build: Creates workspace (`~/PraXisProjects/<slug>` or cloned repo), isolates
-   branch `praxis/<run_id>`, synthesizes real source + tests, commits checkpoint.
-3. Verify & Self-Heal: Runs real test/lint commands (`pytest`, `npm test`, `cargo test`,
-   etc.) in a resource-capped subprocess and patches failures up to `max_heal_attempts`.
+   branch `praxis/<run_id>`, synthesizes multi-file code via:
+     - Priority A: Installed Peer Coding CLI (hermes, claude, codex, gemini, aider, openhands, opencode)
+     - Priority B: Live BifrostRouter multi-file JSON codegen (ai_infer_fn)
+     - Priority C: Transparent offline deterministic scaffold fallback
+3. Verify & Self-Heal: Runs real build/lint/test commands in a subprocess and
+   sends any failing logs + file context to the active CLI/BifrostRouter patcher
+   up to `max_heal_attempts`.
 4. Preview & End Gate: Starts an ephemeral localhost preview server, verifies HTTP 200,
    computes `git diff --stat`, and awaits Ship or Undo.
 5. Launch & Maintain: Merges branch, tags release, optionally pushes GitHub Release /
@@ -19,6 +23,7 @@ import importlib
 import json
 import os
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -26,6 +31,7 @@ import sys
 import time
 import urllib.request
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +39,8 @@ from praxis_forge.connectors.github_hub import clone_repo, create_release
 
 # Active preview subprocesses keyed by run_id (in-memory for current daemon lifecycle)
 _PREVIEW_PROCS: dict[str, subprocess.Popen[Any]] = {}
+
+PEER_CODING_CLIS = ("hermes", "claude", "codex", "gemini", "aider", "openhands", "opencode")
 
 
 def _slugify(text: str) -> str:
@@ -44,6 +52,40 @@ def _pick_free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind(("127.0.0.1", 0))
         return int(s.getsockname()[1])
+
+
+def _safe_workspace_path(workspace: Path, rel_path: str) -> Path | None:
+    """Resolve rel_path strictly inside workspace root (zero path traversal)."""
+    raw = str(rel_path or "").strip().replace("\\", "/")
+    if not raw or raw.startswith("/") or ".." in Path(raw).parts:
+        return None
+    root = workspace.resolve()
+    target = (root / raw).resolve()
+    if root == target or root not in target.parents:
+        return None
+    return target
+
+
+def _extract_json_block(text: str) -> dict[str, Any] | None:
+    """Extract a JSON object from raw LLM output or ```json fenced block."""
+    raw = (text or "").strip()
+    if not raw:
+        return None
+    fenced = re.search(r"```(?:json)?\s*(\{.*\})\s*```", raw, re.DOTALL)
+    candidate = fenced.group(1) if fenced else raw
+    try:
+        parsed = json.loads(candidate)
+        return parsed if isinstance(parsed, dict) else None
+    except Exception:
+        start = candidate.find("{")
+        end = candidate.rfind("}")
+        if start != -1 and end > start:
+            try:
+                parsed = json.loads(candidate[start : end + 1])
+                return parsed if isinstance(parsed, dict) else None
+            except Exception:
+                return None
+    return None
 
 
 def _run_git(cwd: Path, args: list[str], timeout: float = 30.0) -> tuple[int, str]:
@@ -66,14 +108,14 @@ def _ensure_git_repo(workspace: Path, branch_name: str) -> tuple[str, str]:
         _run_git(workspace, ["config", "user.email", "factory@praxis-os.local"])
         readme = workspace / "README.md"
         if not readme.exists():
-            readme.write_text(f"# {workspace.name}\n\nInitialized by PraXis OS v5.0 Factory.\n", encoding="utf-8")
+            readme.write_text(f"# {workspace.name}\n\nInitialized by PraXis OS v5.1 Factory.\n", encoding="utf-8")
         _run_git(workspace, ["add", "-A"])
         _run_git(workspace, ["commit", "-m", "chore: initial baseline"])
     else:
         _run_git(workspace, ["config", "user.name", "PraXis Factory"])
         _run_git(workspace, ["config", "user.email", "factory@praxis-os.local"])
 
-    rc, _ = _run_git(workspace, ["checkout", "-B", branch_name])
+    _run_git(workspace, ["checkout", "-B", branch_name])
     _, base_sha = _run_git(workspace, ["rev-parse", "HEAD"])
     return branch_name, base_sha.strip()
 
@@ -91,19 +133,53 @@ def _detect_stack(workspace: Path, intent: str, stack_hint: str) -> str:
     return "python-web"
 
 
-def _synthesize_project_files(workspace: Path, title: str, intent: str, stack: str) -> list[str]:
-    """Generate real, runnable, tested source files for the chosen stack if missing."""
+def _detect_peer_coding_cli() -> str | None:
+    for cli in PEER_CODING_CLIS:
+        if shutil.which(cli):
+            return cli
+    return None
+
+
+def _invoke_peer_cli(cli_name: str, workspace: Path, prompt: str, timeout: float = 90.0) -> str:
+    """Invoke a detected peer coding CLI in non-interactive mode inside workspace."""
+    cmd_map: dict[str, list[str]] = {
+        "claude": ["claude", "-p", prompt, "--output-format", "text"],
+        "codex": ["codex", "exec", prompt],
+        "gemini": ["gemini", "-p", prompt],
+        "aider": ["aider", "--yes", "--message", prompt],
+        "hermes": ["hermes", "run", "--non-interactive", prompt],
+        "openhands": ["openhands", "-t", prompt],
+        "opencode": ["opencode", "run", prompt],
+    }
+    cmd = cmd_map.get(cli_name)
+    if not cmd:
+        return ""
+    try:
+        proc = subprocess.run(cmd, cwd=str(workspace), capture_output=True, text=True, timeout=timeout)
+        if proc.returncode == 0:
+            return (proc.stdout or "").strip()
+    except Exception:
+        pass
+    return ""
+
+
+def _offline_scaffold_files(workspace: Path, title: str, intent: str, stack: str) -> list[str]:
+    """Priority C fallback: offline deterministic scaffold when no CLI/AI provider is reachable."""
     written: list[str] = []
     if stack == "python-web":
         app_dir = workspace / "app"
         tests_dir = workspace / "tests"
         app_dir.mkdir(parents=True, exist_ok=True)
         tests_dir.mkdir(parents=True, exist_ok=True)
+        init_py = app_dir / "__init__.py"
+        if not init_py.exists():
+            init_py.write_text("", encoding="utf-8")
+            written.append("app/__init__.py")
 
         app_py = app_dir / "main.py"
         if not app_py.exists():
             app_py.write_text(
-                f'''"""{title} — Built autonomously by PraXis OS v5.0."""
+                f'''"""{title} — Built autonomously by PraXis OS v5.1."""
 
 from __future__ import annotations
 
@@ -196,7 +272,6 @@ def test_health_payload() -> None:
             )
             written.append("test_static.py")
     else:
-        # Generic / fallback runnable python module + test
         mod = workspace / "main.py"
         if not mod.exists():
             mod.write_text(f"def run():\n    return {{'ok': True, 'title': {title!r}}}\n", encoding="utf-8")
@@ -209,7 +284,91 @@ def test_health_payload() -> None:
     return written
 
 
-def _detect_test_command(workspace: Path) -> list[str]:
+def _apply_json_files(workspace: Path, payload: dict[str, Any]) -> list[str]:
+    """Validate and write {"files": [{"path", "content"}]} strictly inside workspace."""
+    files = payload.get("files")
+    if not isinstance(files, list):
+        return []
+    written: list[str] = []
+    for entry in files:
+        if not isinstance(entry, dict):
+            continue
+        rel = str(entry.get("path") or "").strip()
+        content = entry.get("content")
+        if not isinstance(content, str):
+            continue
+        target = _safe_workspace_path(workspace, rel)
+        if target is None:
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+        written.append(rel.replace("\\", "/"))
+    return written
+
+
+def _synthesize_project_files(
+    workspace: Path,
+    title: str,
+    intent: str,
+    stack: str,
+    spec: dict[str, Any],
+    ai_infer_fn: Callable[..., dict[str, Any]] | None = None,
+    prefer_cli: bool = True,
+) -> tuple[list[str], str, list[str] | None, list[str] | None]:
+    """3-Tier Synthesis Waterfall: Peer Coding CLI -> BifrostRouter JSON -> Offline Scaffold."""
+    prompt = (
+        f"Generate a complete runnable {stack} software product titled '{title}'.\n"
+        f"Intent: {intent}\n"
+        f"Spec JSON: {json.dumps(spec)}\n"
+        'Return ONLY valid JSON: {"files": [{"path": "relative/path.py", "content": "..."}], '
+        '"test_command": "pytest -q", "preview_command": ""}'
+    )
+    sys_prompt = "You are a senior software engineer. Output strict JSON with working source and unit tests."
+
+    # Priority A: Installed Peer Coding CLI
+    if prefer_cli:
+        cli = _detect_peer_coding_cli()
+        if cli:
+            before = {str(p.relative_to(workspace)) for p in workspace.rglob("*") if p.is_file() and ".git" not in p.parts}
+            out = _invoke_peer_cli(cli, workspace, prompt)
+            parsed = _extract_json_block(out)
+            if parsed:
+                written = _apply_json_files(workspace, parsed)
+                if written:
+                    t_cmd = shlex.split(str(parsed.get("test_command") or "")) or None
+                    p_cmd = shlex.split(str(parsed.get("preview_command") or "")) or None
+                    return written, f"peer_cli:{cli}", t_cmd, p_cmd
+            after = {str(p.relative_to(workspace)) for p in workspace.rglob("*") if p.is_file() and ".git" not in p.parts}
+            diff_files = sorted(after - before)
+            if diff_files:
+                return diff_files, f"peer_cli:{cli}", None, None
+
+    # Priority B: Live BifrostRouter Multi-File JSON Codegen
+    if ai_infer_fn is not None:
+        try:
+            res = ai_infer_fn(prompt, sys_prompt)
+            text = str((res or {}).get("text") or "")
+            parsed = _extract_json_block(text)
+            if parsed:
+                written = _apply_json_files(workspace, parsed)
+                if written:
+                    provider = str(res.get("provider") or "bifrost")
+                    t_cmd = shlex.split(str(parsed.get("test_command") or "")) or None
+                    p_cmd = shlex.split(str(parsed.get("preview_command") or "")) or None
+                    return written, f"bifrost_ai:{provider}", t_cmd, p_cmd
+        except Exception:
+            pass
+
+    # Priority C: Transparent Offline Deterministic Fallback
+    written = _offline_scaffold_files(workspace, title, intent, stack)
+    return written, "offline_scaffold", None, None
+
+
+def _detect_test_command(workspace: Path, override: list[str] | None = None) -> list[str]:
+    if override:
+        if override[0] in ("pytest", "python", "python3"):
+            return [sys.executable, "-m", "pytest", "-q"] if override[0] == "pytest" else [sys.executable, *override[1:]]
+        return override
     if (workspace / "package.json").exists() and shutil.which("npm"):
         return ["npm", "test", "--", "--watchAll=false"]
     if (workspace / "Cargo.toml").exists() and shutil.which("cargo"):
@@ -217,14 +376,73 @@ def _detect_test_command(workspace: Path) -> list[str]:
     return [sys.executable, "-m", "pytest", "-q"]
 
 
-def _auto_heal_workspace(workspace: Path, error_output: str) -> tuple[bool, str]:
-    """Attempt deterministic repair on common failing test/import/syntax errors."""
+def _collect_relevant_context(workspace: Path, max_files: int = 4, max_chars: int = 2000) -> str:
+    snippets: list[str] = []
+    for p in sorted(workspace.rglob("*")):
+        if not p.is_file() or ".git" in p.parts or p.name == "PRODUCT_SPEC.json":
+            continue
+        if p.suffix not in (".py", ".ts", ".tsx", ".js", ".rs", ".json", ".toml", ".html"):
+            continue
+        rel = str(p.relative_to(workspace))
+        content = p.read_text(encoding="utf-8", errors="ignore")[:max_chars]
+        snippets.append(f"--- {rel} ---\n{content}")
+        if len(snippets) >= max_files:
+            break
+    return "\n".join(snippets)
+
+
+def _auto_heal_workspace(
+    workspace: Path,
+    test_cmd: list[str],
+    error_output: str,
+    ai_infer_fn: Callable[..., dict[str, Any]] | None = None,
+    prefer_cli: bool = True,
+) -> tuple[bool, str, str]:
+    """Tier-0 deterministic pre-check followed by AI/CLI general-purpose patching."""
+    # Tier-0 fast deterministic pre-check
     if "ModuleNotFoundError: No module named 'app'" in error_output and (workspace / "app" / "main.py").exists():
         init_file = workspace / "app" / "__init__.py"
         if not init_file.exists():
             init_file.write_text("", encoding="utf-8")
-            return True, "Added missing app/__init__.py package marker"
-    return False, "No automatic patch applicable for captured failure"
+            return True, "Added missing app/__init__.py package marker", "tier0_rule"
+
+    context_files = _collect_relevant_context(workspace)
+    heal_prompt = (
+        f"Command failed: {' '.join(test_cmd)}\n"
+        f"Error Output (truncated):\n{error_output[:4000]}\n\n"
+        f"Workspace Files:\n{context_files}\n\n"
+        'Return ONLY valid JSON: {"patches": [{"path": "relative/path", "content": "full updated file content"}], '
+        '"explanation": "plain-English summary of root cause and fix"}'
+    )
+    sys_prompt = "You are a senior debugging engineer. Return minimal, exact file patches in strict JSON."
+
+    # Priority A: Peer CLI patcher
+    if prefer_cli:
+        cli = _detect_peer_coding_cli()
+        if cli:
+            out = _invoke_peer_cli(cli, workspace, heal_prompt)
+            parsed = _extract_json_block(out)
+            if parsed and isinstance(parsed.get("patches"), list):
+                applied = _apply_json_files(workspace, {"files": parsed["patches"]})
+                if applied:
+                    exp = str(parsed.get("explanation") or f"Patched {', '.join(applied)} via {cli}")
+                    return True, exp, f"peer_cli:{cli}"
+
+    # Priority B: Live BifrostRouter patcher
+    if ai_infer_fn is not None:
+        try:
+            res = ai_infer_fn(heal_prompt, sys_prompt)
+            parsed = _extract_json_block(str((res or {}).get("text") or ""))
+            if parsed and isinstance(parsed.get("patches"), list):
+                applied = _apply_json_files(workspace, {"files": parsed["patches"]})
+                if applied:
+                    provider = str(res.get("provider") or "bifrost")
+                    exp = str(parsed.get("explanation") or f"Patched {', '.join(applied)} via {provider}")
+                    return True, exp, f"bifrost_ai:{provider}"
+        except Exception:
+            pass
+
+    return False, "No automatic patch applicable for captured failure", "none"
 
 
 def _stop_preview(run_id: str) -> None:
@@ -237,11 +455,13 @@ def _stop_preview(run_id: str) -> None:
             proc.kill()
 
 
-def _start_preview(run_id: str, workspace: Path) -> tuple[int, str, bool]:
+def _start_preview(run_id: str, workspace: Path, preview_cmd: list[str] | None = None) -> tuple[int, str, bool]:
     _stop_preview(run_id)
     port = _pick_free_port()
     env = {**os.environ, "PORT": str(port), "PYTHONPATH": str(workspace)}
-    if (workspace / "app" / "main.py").exists():
+    if preview_cmd:
+        cmd = preview_cmd
+    elif (workspace / "app" / "main.py").exists():
         cmd = [sys.executable, str(workspace / "app" / "main.py")]
     else:
         cmd = [sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1", "--directory", str(workspace)]
@@ -272,8 +492,15 @@ def _start_preview(run_id: str, workspace: Path) -> tuple[int, str, bool]:
 class FactoryRunner:
     """Real Autonomous Product Factory orchestrator."""
 
-    def __init__(self, db: Any = None) -> None:
+    def __init__(
+        self,
+        db: Any = None,
+        ai_infer_fn: Callable[..., dict[str, Any]] | None = None,
+        prefer_cli: bool = True,
+    ) -> None:
         self.db = db or importlib.import_module("praxis_os.db").PraxisDB()
+        self.ai_infer_fn = ai_infer_fn
+        self.prefer_cli = prefer_cli
 
     def create_and_plan_run(
         self,
@@ -294,8 +521,7 @@ class FactoryRunner:
                 return {"ok": False, "error": cloned.get("error", "Clone failed")}
             workspace = Path(cloned["path"])
         else:
-            base = Path(target_dir).expanduser() if target_dir else (Path.home() / "PraXisProjects" / slug)
-            workspace = base
+            workspace = Path(target_dir).expanduser() if target_dir else (Path.home() / "PraXisProjects" / slug)
 
         branch_name = f"praxis/{run_id}"
         _, base_sha = _ensure_git_repo(workspace, branch_name)
@@ -345,21 +571,30 @@ class FactoryRunner:
         return {"ok": True, "run": run_row, "steps": self.db.list_factory_steps(run_id)}
 
     def approve_and_run(self, run_id: str) -> dict[str, Any]:
-        """Execute Build -> Test/Self-Heal Loop -> Live Preview & Visual Diff."""
+        """Execute Build (3-Tier Synthesis) -> Test/Self-Heal Loop -> Live Preview."""
         run = self.db.get_factory_run(run_id)
         if not run:
             return {"ok": False, "error": f"Factory run not found: {run_id}"}
 
         workspace = Path(run["workspace_path"])
-        spec = run.get("spec") or {}
+        spec = dict(run.get("spec") or {})
         stack = str(spec.get("stack") or "python-web")
         t0 = time.perf_counter()
 
-        # Stage 2: Real File Synthesis & Git Checkpoint
+        # Stage 2: 3-Tier Real File Synthesis & Git Checkpoint
         self.db.upsert_factory_run({**run, "stage": "build", "status": "building"})
-        written = _synthesize_project_files(workspace, run["title"], run["intent"], stack)
+        written, synthesis_mode, test_override, preview_override = _synthesize_project_files(
+            workspace,
+            run["title"],
+            run["intent"],
+            stack,
+            spec,
+            ai_infer_fn=self.ai_infer_fn,
+            prefer_cli=self.prefer_cli,
+        )
+        spec["synthesis_mode"] = synthesis_mode
         _run_git(workspace, ["add", "-A"])
-        _run_git(workspace, ["commit", "-m", f"feat({run_id}): synthesize {stack} implementation"])
+        _run_git(workspace, ["commit", "-m", f"feat({run_id}): synthesize {stack} ({synthesis_mode})"])
         _, sha = _run_git(workspace, ["rev-parse", "--short", "HEAD"])
 
         self.db.create_undo_snapshot(
@@ -373,21 +608,22 @@ class FactoryRunner:
             run_id,
             2,
             "build",
-            f"Synthesized {len(written)} files & committed {sha.strip()}",
+            f"Synthesized {len(written)} files via {synthesis_mode} ({sha.strip()})",
             status="completed",
-            detail=", ".join(written) if written else "Used existing workspace source",
+            detail=json.dumps({"synthesis_mode": synthesis_mode, "files": written}),
             duration_ms=round((time.perf_counter() - t0) * 1000, 1),
         )
         for rel in written:
-            self.db.add_factory_artifact(run_id, "source", str(workspace / rel), f"Generated {rel}")
+            self.db.add_factory_artifact(run_id, "source", str(workspace / rel), f"Generated {rel} ({synthesis_mode})")
 
-        # Stage 3: Real Test Execution & Self-Heal Loop
-        self.db.upsert_factory_run({**run, "stage": "verify", "status": "testing"})
-        test_cmd = _detect_test_command(workspace)
+        # Stage 3: Real Test Execution & General-Purpose Self-Heal Loop
+        self.db.upsert_factory_run({**run, "stage": "verify", "status": "testing", "spec": spec})
+        test_cmd = _detect_test_command(workspace, override=test_override)
         max_heal = int(run.get("max_heal_attempts") or 5)
         heal_count = 0
         test_passed = False
         last_output = ""
+        heal_explanations: list[str] = []
 
         for attempt in range(max_heal + 1):
             t_test = time.perf_counter()
@@ -408,32 +644,43 @@ class FactoryRunner:
                     "verify",
                     f"Test suite passed ({' '.join(test_cmd)})",
                     status="completed",
+                    detail=json.dumps({"synthesis_mode": synthesis_mode, "heal_explanations": heal_explanations}),
                     output_log=last_output[-1000:],
                     duration_ms=round((time.perf_counter() - t_test) * 1000, 1),
                 )
                 break
             heal_count += 1
-            healed, heal_note = _auto_heal_workspace(workspace, last_output)
+            healed, heal_note, heal_mode = _auto_heal_workspace(
+                workspace,
+                test_cmd,
+                last_output,
+                ai_infer_fn=self.ai_infer_fn,
+                prefer_cli=self.prefer_cli,
+            )
+            heal_explanations.append(heal_note)
             self.db.add_factory_step(
                 run_id,
                 3 + attempt,
                 "verify",
                 f"Test failure (attempt {attempt + 1}) -> {heal_note}",
                 status="healed" if healed else "failed",
+                detail=json.dumps({"heal_mode": heal_mode, "heal_explanation": heal_note}),
                 output_log=last_output[-1000:],
                 duration_ms=round((time.perf_counter() - t_test) * 1000, 1),
             )
             if not healed:
                 break
             _run_git(workspace, ["add", "-A"])
-            _run_git(workspace, ["commit", "-m", f"fix({run_id}): auto-heal {heal_note}"])
+            _run_git(workspace, ["commit", "-m", f"fix(auto-heal): {heal_note[:72]}"])
 
+        spec["heal_explanations"] = heal_explanations
         if not test_passed:
             failed_run = self.db.upsert_factory_run(
                 {
                     **run,
                     "stage": "verify",
                     "status": "failed",
+                    "spec": spec,
                     "heal_attempts": heal_count,
                     "test_summary": last_output[-400:],
                     "error_message": "Automated tests failed; inspect logs to repair.",
@@ -442,7 +689,7 @@ class FactoryRunner:
             return {"ok": False, "run": failed_run, "steps": self.db.list_factory_steps(run_id)}
 
         # Stage 4: Live Preview & Plain-English Diff
-        port, preview_url, healthy = _start_preview(run_id, workspace)
+        port, preview_url, healthy = _start_preview(run_id, workspace, preview_cmd=preview_override)
         _, diff_stat = _run_git(workspace, ["diff", "--stat", "main..HEAD"])
         self.db.add_factory_step(
             run_id,
@@ -458,6 +705,7 @@ class FactoryRunner:
                 **run,
                 "stage": "preview",
                 "status": "awaiting_ship",
+                "spec": spec,
                 "preview_url": preview_url,
                 "preview_port": port,
                 "diff_summary": diff_stat.strip() or f"{len(written)} files added",
@@ -468,6 +716,7 @@ class FactoryRunner:
         return {
             "ok": True,
             "run": ready_run,
+            "synthesis_mode": synthesis_mode,
             "steps": self.db.list_factory_steps(run_id),
             "artifacts": self.db.list_factory_artifacts(run_id),
         }

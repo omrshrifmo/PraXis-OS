@@ -170,3 +170,49 @@ def test_sidecar_and_updater_packaging_configs():
     # Clean syntax check of build_sidecar.py
     proc = subprocess.run(["python3", "-m", "py_compile", str(REPO_ROOT / "scripts" / "build_sidecar.py")])
     assert proc.returncode == 0
+    assert tauri_conf["bundle"].get("createUpdaterArtifacts") is True
+    assert bool(tauri_conf["plugins"]["updater"].get("pubkey"))
+
+
+def test_bifrost_execute_inference_uses_keyring_and_hf_token(tmp_path: Path, monkeypatch):
+    from praxis_mind.router import BifrostRouter
+    from praxis_os.secrets_store import set_secret
+
+    monkeypatch.setenv("PRAXIS_SECRETS_DIR", str(tmp_path / "sec"))
+    for k in (
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+        "GROQ_API_KEY",
+        "MISTRAL_API_KEY",
+        "CEREBRAS_API_KEY",
+        "OPENROUTER_API_KEY",
+        "GITHUB_TOKEN",
+        "HF_TOKEN",
+        "HUGGING_FACE_HUB_TOKEN",
+    ):
+        monkeypatch.delenv(k, raising=False)
+
+    set_secret("huggingface_token", "hf_keyring_test_token")
+    router = BifrostRouter()
+    captured: list[tuple[str, str]] = []
+
+    def fake_openai(endpoint: str, api_key: str, model: str, prompt: str, sys_prompt: str, timeout: float) -> str:
+        captured.append((endpoint, api_key))
+        return '{"ok": true}'
+
+    monkeypatch.setattr(router, "_call_openai_compatible", fake_openai)
+    res = router.execute_inference("hello", timeout=2.0)
+    assert res["status"] == "SUCCESS"
+    assert res["provider"] == "huggingface-inference"
+    assert captured == [("https://router.huggingface.co/v1/chat/completions", "hf_keyring_test_token")]
+
+
+def test_sidecar_main_aegis_tick_runs_cleanly(tmp_path: Path, monkeypatch):
+    from praxis_command.sidecar_main import run_aegis_tick
+
+    monkeypatch.setenv("PRAXIS_DB_PATH", str(tmp_path / "sidecar.db"))
+    monkeypatch.setenv("PRAXIS_BACKUPS_DIR", str(tmp_path / "backups"))
+    db = PraxisDB(tmp_path / "sidecar.db")
+    res = run_aegis_tick(db=db)
+    assert res["ok"] is True
+    assert res["backup_created"] is True

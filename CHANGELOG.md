@@ -5,6 +5,13 @@ All notable changes to the PraXis OS Civilization project will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.1.1] - 2026-11-25
+
+### Fixed (Runtime Keyring Inference, Full Sidecar Aegis Loop & Signed Updater)
+- **Keyring + Hugging Face Inference in `BifrostRouter.execute_inference()` (`src/praxis_mind/router.py`):** Reads saved API keys from `praxis_os.secrets_store` (`hf_token`, `huggingface_token`, cloud provider keys) and `~/.cache/huggingface/token` when env vars are unset, and routes Hugging Face Serverless Inference natively in Tier 1.
+- **Full `praxis_aegis` Tick Loop in `src/praxis_command/sidecar_main.py`:** Runs pending missions, scheduled automations, WAL health/checkpointing, daily rolling SQLite WAL backups, and `malloc_trim(0)` with clean `SIGTERM`/`SIGINT` shutdown.
+- **Signed Tauri v2 Auto-Updater (`src-tauri/tauri.conf.json`, `.github/workflows/build-desktop.yml`):** Enabled `bundle.createUpdaterArtifacts: true`, configured `plugins.updater.pubkey`, and wired `TAURI_SIGNING_PRIVATE_KEY` in GitHub Actions release builds.
+
 ## [5.1.0] - 2026-11-25
 
 ### Added & Closed (Commercial Closure Release)

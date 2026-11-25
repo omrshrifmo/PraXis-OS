@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 PRAXIS_ROOT = Path(__file__).parent.parent.parent
-VERSION = "5.1.0"
+VERSION = "5.1.1"
 
 MCP_APP_RESOURCES: dict[str, dict[str, Any]] = {
     "ui://praxis/diff-card": {

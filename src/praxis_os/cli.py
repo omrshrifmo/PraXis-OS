@@ -16,7 +16,7 @@ from rich.table import Table
 
 console = Console()
 PRAXIS_ROOT = Path(__file__).parent.parent.parent
-VERSION = "5.1.0"
+VERSION = "5.1.1"
 
 
 @click.group()

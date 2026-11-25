@@ -9,6 +9,7 @@ Routes inference across:
 from __future__ import annotations
 
 import base64
+import importlib
 import json
 import os
 import shutil
@@ -585,15 +586,47 @@ class BifrostRouter:
             "response": f"[DeterministicCouncil:{norm_platform}] Verified specification invariants for: {query[:120]}",
         }
 
+    def _resolve_tier_secret(self, env_key: str, alt_key: str = "") -> str:
+        """Resolve provider key from env vars, OS keyring secrets_store, or HF cache."""
+        for k in (env_key, alt_key):
+            if k and os.environ.get(k, "").strip():
+                return os.environ[k].strip()
+        try:
+            sec = importlib.import_module("praxis_os.secrets_store")
+            for k in (env_key, env_key.lower(), alt_key, alt_key.lower()):
+                if k:
+                    val = sec.get_secret(k)
+                    if val:
+                        return str(val).strip()
+        except Exception:
+            pass
+        if env_key == "HF_TOKEN":
+            try:
+                from praxis_mind.connectors.huggingface_hub import resolve_hf_token
+                tok, _ = resolve_hf_token()
+                if tok:
+                    return tok
+            except Exception:
+                pass
+        return ""
+
     def execute_inference(
         self, prompt: str, system_prompt: str = "", timeout: float = 10.0
     ) -> dict[str, Any]:
-        """Execute inference across all 10 Free Cloud API Tiers, then WebChat/Ollama, then SpecKit."""
-        # Tier 1: Loop across all 10 permanent free cloud API tiers configured with keys
-        for tier_cfg in self.FREE_API_TIERS:
+        """Execute inference across Free Cloud APIs + HF Serverless, then WebChat/Ollama, then SpecKit."""
+        hf_tier = {
+            "id": "huggingface-inference",
+            "env_key": "HF_TOKEN",
+            "alt_env_key": "HUGGING_FACE_HUB_TOKEN",
+            "endpoint": "https://router.huggingface.co/v1/chat/completions",
+            "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+            "protocol": "openai",
+        }
+        # Tier 1: Loop across all 10 permanent free cloud API tiers + Hugging Face Serverless
+        for tier_cfg in [*self.FREE_API_TIERS, hf_tier]:
             env_key = tier_cfg.get("env_key", "")
             alt_key = tier_cfg.get("alt_env_key", "")
-            api_key = os.environ.get(env_key) or (os.environ.get(alt_key) if alt_key else None)
+            api_key = self._resolve_tier_secret(env_key, alt_key)
             if not api_key:
                 continue
             try:

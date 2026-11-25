@@ -113,6 +113,9 @@ export function CompaniesBrandsView() {
   const [brandTagline, setBrandTagline] = useState('');
   const [brandPrimary, setBrandPrimary] = useState('#3BA1E3');
   const [brandAccent, setBrandAccent] = useState('#8B5CF6');
+  const [brandFontDisplay, setBrandFontDisplay] = useState('Space Grotesk');
+  const [brandFontMono, setBrandFontMono] = useState('JetBrains Mono');
+  const [brandWebsite, setBrandWebsite] = useState('');
   const [brandBanned, setBrandBanned] = useState('');
   const [brandLogoSvg, setBrandLogoSvg] = useState(
     '<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><rect width="32" height="32" rx="8" fill="#3BA1E3"/><circle cx="16" cy="16" r="7" fill="#FFFFFF"/></svg>',
@@ -122,6 +125,7 @@ export function CompaniesBrandsView() {
   const [memberName, setMemberName] = useState('');
   const [memberEmail, setMemberEmail] = useState('');
   const [memberRole, setMemberRole] = useState('engineer');
+  const [memberScopeType, setMemberScopeType] = useState('global');
 
   const loadPortfolio = useCallback(async () => {
     try {
@@ -212,12 +216,15 @@ export function CompaniesBrandsView() {
         tagline: brandTagline.trim(),
         primary_color: brandPrimary,
         accent_color: brandAccent,
+        typography: { display: brandFontDisplay.trim() || 'Space Grotesk', mono: brandFontMono.trim() || 'JetBrains Mono' },
+        website_url: brandWebsite.trim(),
         logo_svg: brandLogoSvg,
         voice_tone: { banned_terms: bannedTerms },
       }),
     });
     setBrandName('');
     setBrandTagline('');
+    setBrandWebsite('');
     setBrandBanned('');
     await loadPortfolio();
   }
@@ -241,6 +248,7 @@ export function CompaniesBrandsView() {
         display_name: memberName.trim(),
         email: memberEmail.trim(),
         role: memberRole,
+        scope_type: memberScopeType,
       }),
     });
     setMemberName('');
@@ -613,6 +621,30 @@ export function CompaniesBrandsView() {
                 <input type="color" value={brandAccent} onChange={(e) => setBrandAccent(e.target.value)} />
               </label>
             </div>
+            <div className="grid grid-cols-2 gap-3" dir="ltr">
+              <input
+                type="text"
+                value={brandFontDisplay}
+                onChange={(e) => setBrandFontDisplay(e.target.value)}
+                placeholder="Display font (e.g. Space Grotesk)"
+                className="px-3 py-2 rounded bg-surface-1 border border-border-subtle font-mono text-xs text-ink-primary"
+              />
+              <input
+                type="text"
+                value={brandFontMono}
+                onChange={(e) => setBrandFontMono(e.target.value)}
+                placeholder="Mono font (e.g. JetBrains Mono)"
+                className="px-3 py-2 rounded bg-surface-1 border border-border-subtle font-mono text-xs text-ink-primary"
+              />
+            </div>
+            <input
+              type="url"
+              dir="ltr"
+              value={brandWebsite}
+              onChange={(e) => setBrandWebsite(e.target.value)}
+              placeholder="Brand website URL (optional)"
+              className="px-3 py-2 rounded bg-surface-1 border border-border-subtle font-mono text-xs text-ink-primary"
+            />
             <input
               type="text"
               value={brandBanned}
@@ -731,6 +763,16 @@ export function CompaniesBrandsView() {
               <option value="engineer">Engineer</option>
               <option value="designer">Designer</option>
               <option value="viewer">Viewer</option>
+            </select>
+            <select
+              value={memberScopeType}
+              onChange={(e) => setMemberScopeType(e.target.value)}
+              className="px-3 py-1.5 rounded bg-surface-1 border border-border-subtle text-xs text-ink-primary"
+            >
+              <option value="global">Global</option>
+              <option value="org">Company</option>
+              <option value="brand">Brand</option>
+              <option value="product">Product</option>
             </select>
             <button type="submit" className="px-3 py-1.5 rounded bg-primary text-on-primary text-xs font-medium">
               {t('team_add_member')}

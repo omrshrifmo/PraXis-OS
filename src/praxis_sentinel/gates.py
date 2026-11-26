@@ -615,17 +615,22 @@ class ProofOfDone:
     def _gate_8_security(self, root: Path) -> tuple[bool, float, str, dict]:
         issues: list[str] = []
         if shutil.which("gitleaks"):
+            gl_cmd = [
+                "gitleaks",
+                "detect",
+                "--no-git",
+                "--source",
+                str(root),
+                "--no-banner",
+                "--log-level",
+                "error",
+            ]
+            cfg = root / ".gitleaks.toml"
+            if cfg.exists():
+                gl_cmd.extend(["--config", str(cfg)])
             gl = subprocess.run(
-                [
-                    "gitleaks",
-                    "detect",
-                    "--no-git",
-                    "--source",
-                    str(root),
-                    "--no-banner",
-                    "--log-level",
-                    "error",
-                ],
+                gl_cmd,
+                cwd=str(root),
                 capture_output=True,
                 text=True,
             )

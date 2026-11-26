@@ -678,15 +678,23 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
 
             if not gates_data:
                 gates_data = [
-                    {"id": i + 1, "name": lbl, "status": "pass", "details": "Verified deterministic check"}
+                    {"id": i + 1, "name": lbl, "status": "pending", "details": "No gate audit recorded yet"}
                     for i, lbl in enumerate(GATE_LABELS)
                 ]
-            self._send_json(200, {"gates": gates_data, "total": len(GATE_LABELS), "passed": len(GATE_LABELS)})
+            passed_count = sum(1 for g in gates_data if g.get("status") == "pass")
+            self._send_json(200, {"gates": gates_data, "total": len(GATE_LABELS), "passed": passed_count})
             return
 
         if path == "/api/agents":
+            db = _get_db()
+            db_statuses: dict[str, str] = {}
+            try:
+                for row in db.conn.execute("SELECT id, status FROM swarm_agents").fetchall():
+                    db_statuses[str(row[0])] = str(row[1])
+            except Exception:
+                pass
             agents = [
-                {"id": i + 1, "role": role, "status": "idle" if i % 2 == 0 else "ready", "max_ram_mb": 64}
+                {"id": i + 1, "role": role, "status": db_statuses.get(role, "registered"), "max_ram_mb": 64}
                 for i, role in enumerate(AGENT_ROLES)
             ]
             self._send_json(200, {"agents": agents, "total": len(agents)})
@@ -801,7 +809,7 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
         if path == "/api/ag-ui/stream":
             _trim_process_memory()
             live_telemetry_count = 0
-            live_gates_passed = 12
+            live_gates_passed = 0
             active_missions = 0
             try:
                 with _get_db() as conn:
@@ -943,7 +951,7 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             rel_path = path[len("/workspaces/"):]
             ws_base = paths.WORKSPACES_DIR.resolve()
             file_path = (ws_base / rel_path).resolve()
-            if not str(file_path).startswith(str(ws_base)):
+            if not file_path.is_relative_to(ws_base):
                 self.send_error(403, "Forbidden")
                 return
             if file_path.exists() and file_path.is_file():
@@ -1013,6 +1021,8 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
                 return
 
         if path.startswith("/api/v4/system/backups/") and path.endswith("/download"):
+            if not self._require_auth():
+                return
             from praxis_os.backup_manager import get_backup_file_path
             parts = path.split("/")
             if len(parts) == 7:
@@ -1431,17 +1441,28 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             return
 
         if path == "/api/voice/commission":
-            whisper_bin = shutil.which("whisper") or shutil.which("whisper.cpp")
+            import base64
+            import tempfile
             audio_b64 = payload.get("audio_base64") or payload.get("audio")
             audio_path_raw = payload.get("audio_path")
+            if audio_path_raw:
+                target_audio = Path(str(audio_path_raw)).resolve()
+                allowed_roots = (
+                    paths.WORKSPACES_DIR.resolve(),
+                    paths.PRAXIS_CACHE_DIR.resolve(),
+                    paths.PRAXIS_CONFIG_DIR.resolve(),
+                    Path(tempfile.gettempdir()).resolve(),
+                )
+                if not any(target_audio.is_relative_to(r) for r in allowed_roots):
+                    self._send_json(403, {"status": "forbidden", "detail": "audio_path outside allowed PraXis directories"})
+                    return
+            whisper_bin = shutil.which("whisper") or shutil.which("whisper.cpp")
             if not whisper_bin or (not audio_b64 and not audio_path_raw):
                 self._send_json(501, {
                     "status": "unavailable",
                     "detail": "Whisper STT transcription requires installed whisper binary and audio input",
                 })
                 return
-            import base64
-            import tempfile
             tmp_audio: Path | None = None
             tmp_out_dir: str | None = None
             try:
@@ -1452,13 +1473,18 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
                         tmp_audio = Path(tf.name)
                     target_audio = tmp_audio
                 else:
-                    target_audio = Path(str(audio_path_raw)).resolve()
                     if not target_audio.is_file():
                         self._send_json(400, {"status": "error", "detail": "Audio file not found"})
                         return
                 tmp_out_dir = tempfile.mkdtemp(prefix="praxis_whisper_")
+                is_cpp = "whisper.cpp" in Path(whisper_bin).name
+                if is_cpp:
+                    out_prefix = str(Path(tmp_out_dir) / "transcript")
+                    cmd = [whisper_bin, "-f", str(target_audio), "-otxt", "-of", out_prefix]
+                else:
+                    cmd = [whisper_bin, str(target_audio), "--output_format", "txt", "--output_dir", tmp_out_dir]
                 proc = subprocess.run(
-                    [whisper_bin, str(target_audio), "--output_format", "txt", "--output_dir", tmp_out_dir],
+                    cmd,
                     shell=False,
                     capture_output=True,
                     text=True,

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import os
 import socket
 import threading
 from http.server import ThreadingHTTPServer
@@ -160,7 +161,7 @@ def test_deploy_providers_and_dry_run_audit(v54_server) -> None:
     st_prov, raw_prov = _req(host, port, "GET", "/api/v4/deploy/providers", headers=hdrs)
     assert st_prov == 200
     ids = {p["id"] for p in json.loads(raw_prov)["providers"]}
-    assert {"cloudflare", "cloud_run", "kamal", "coolify", "github_pages"}.issubset(ids)
+    assert {"cloudflare", "cloud_run", "kamal", "coolify", "github_releases"}.issubset(ids)
 
     # Unknown provider rejected with 400
     st_bad, _ = _req(
@@ -228,12 +229,69 @@ def test_39_table_count_and_version_540() -> None:
 
     m = collect_readme_metrics(PRAXIS_ROOT)
     assert m["table_count"] == 39, f"Expected 39 tables, got {m['table_count']}"
-    assert m["version"] == "5.4.0"
+    assert m["version"] == "5.4.1"
 
     mission = (PRAXIS_ROOT / "MISSION.yaml").read_text(encoding="utf-8")
     assert "39-table" in mission
-    assert "5.4.0" in mission
+    assert "5.4.1" in mission
 
     readme_preview = generate_readme(PRAXIS_ROOT, write_file=False)
-    assert "5.4.0" in readme_preview
+    assert "5.4.1" in readme_preview
     assert "39-Table" in readme_preview
+
+
+def test_v541_security_honesty_and_cleanup(v54_server, monkeypatch: pytest.MonkeyPatch) -> None:
+    host, port, token, cache_dir = v54_server
+    hdrs = {"Authorization": f"Bearer {token}"}
+
+    # 1. Unauthenticated GET /api/v4/system/backups/x/download and GET /api/v4/cockpit -> 401
+    st_bk, _ = _req(host, port, "GET", "/api/v4/system/backups/x/download")
+    assert st_bk == 401
+    st_ck, _ = _req(host, port, "GET", "/api/v4/cockpit")
+    assert st_ck == 401
+
+    # 2. /api/voice/commission rejects /etc/passwd with 403
+    st_voice, _ = _req(
+        host,
+        port,
+        "POST",
+        "/api/voice/commission",
+        json.dumps({"audio_path": "/etc/passwd"}).encode(),
+        headers=hdrs,
+    )
+    assert st_voice == 403
+
+    # 3. /api/gates does not fabricate "pass" when evidence_store is empty
+    st_gates, raw_gates = _req(host, port, "GET", "/api/gates", headers=hdrs)
+    assert st_gates == 200
+    g_data = json.loads(raw_gates)
+    assert g_data["passed"] == 0
+    assert all(g["status"] == "pending" for g in g_data["gates"])
+
+    # 4. cloud_run defaults to --no-allow-unauthenticated; --allow-unauthenticated only when public=True
+    from praxis_forge.deployer import _build_deploy_command
+    cmd_priv = _build_deploy_command("cloud_run", "demo", cache_dir, public=False, region="europe-west1")
+    assert "--no-allow-unauthenticated" in cmd_priv
+    assert "--allow-unauthenticated" not in cmd_priv
+    assert "europe-west1" in cmd_priv
+    cmd_pub = _build_deploy_command("cloud_run", "demo", cache_dir, public=True, region="us-central1")
+    assert "--allow-unauthenticated" in cmd_pub
+
+    # 5. PUT /api/v4/projects/{id}/file cleans up temp file on write error
+    proj_dir = cache_dir / "workspaces" / "proj_v54_demo"
+    before_files = set(p.name for p in proj_dir.iterdir())
+    def _fail_replace(_src, _dst):
+        raise OSError("simulated disk error")
+    monkeypatch.setattr(os, "replace", _fail_replace)
+    with pytest.raises(Exception):
+        _req(
+            host,
+            port,
+            "PUT",
+            "/api/v4/projects/proj_v54_demo/file",
+            json.dumps({"path": "main.py", "content": "fail"}).encode(),
+            headers=hdrs,
+        )
+    after_files = set(p.name for p in proj_dir.iterdir())
+    assert after_files == before_files
+

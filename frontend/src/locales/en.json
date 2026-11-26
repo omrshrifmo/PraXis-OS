@@ -216,6 +216,7 @@
   "code_open_zed": "Open in Zed",
   "deploy_btn": "Deploy",
   "deploy_providers_label": "Cloud Provider",
+  "deploy_github_releases": "GitHub Releases",
   "hw_toolchains_title": "Embedded Toolchains",
   "hw_ports_title": "Serial Ports",
   "hw_build_flash_btn": "Build & Flash"

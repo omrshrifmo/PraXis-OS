@@ -216,6 +216,7 @@
   "code_open_zed": "فتح في المحرر",
   "deploy_btn": "نشر",
   "deploy_providers_label": "مزود السحابة",
+  "deploy_github_releases": "إصدارات جيت هب",
   "hw_toolchains_title": "أدوات البرمجة المدمجة",
   "hw_ports_title": "منافذ الاتصال التسلسلي",
   "hw_build_flash_btn": "بناء وتفليش"

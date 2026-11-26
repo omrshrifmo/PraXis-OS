@@ -182,6 +182,8 @@ def test_v4_facade_lifecycle_and_mcp_apps(tmp_path: Path) -> None:
 
 
 def test_live_server_v4_rest_and_agui_websocket() -> None:
+    from praxis_command.auth import get_or_create_session_token
+    tok = get_or_create_session_token()
     for ep in (
         "/api/v4/cockpit",
         "/api/v4/architecture/graph",
@@ -195,14 +197,16 @@ def test_live_server_v4_rest_and_agui_websocket() -> None:
         "/api/v4/telemetry/otel",
         "/api/v4/mcp/resources?uri=ui://praxis/diff-card",
     ):
-        with urllib.request.urlopen(f"http://127.0.0.1:8420{ep}", timeout=4) as resp:
+        req = urllib.request.Request(
+            f"http://127.0.0.1:8420{ep}",
+            headers={"Authorization": f"Bearer {tok}"},
+        )
+        with urllib.request.urlopen(req, timeout=4) as resp:
             assert resp.status == 200
             data = json.loads(resp.read().decode("utf-8"))
             assert data.get("status") == "ok"
 
     # Real RFC-6455 WebSocket handshake & ping-pong on /ws/ag-ui
-    from praxis_command.auth import get_or_create_session_token
-    tok = get_or_create_session_token()
     ws_key = base64.b64encode(os.urandom(16)).decode("ascii")
     s = socket.create_connection(("127.0.0.1", 8420), timeout=4.0)
     try:

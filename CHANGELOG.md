@@ -5,6 +5,15 @@ All notable changes to the PraXis OS Civilization project will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.1] - 2026-11-27
+
+### Fixed & Hardened (Global GET Auth, Path Confinement, Honest Telemetry & Zero Warnings)
+- **Global `GET /api/v4/*` Auth & Frontend Credentials (`api_v4.py`, `server.py`, `main.tsx`):** Enforced `_require_auth()` at the top of `handle_v4_get` and on `GET /api/v4/system/backups/{name}/download`; wired `credentials: "include"` and optional Bearer token in `frontend/src/main.tsx`.
+- **Strict Path Confinement & `whisper.cpp` Flags (`server.py`, `api_v4.py`):** Replaced `startswith` with `is_relative_to` on `/workspaces/` static serving, confined `audio_path` in `/api/voice/commission` and `workspace` in `POST /api/v4/hardware/build` (`HTTP 403` on traversal), and added `-f`/`-otxt` flags for `whisper.cpp`.
+- **Removed Residual Theater (`server.py`):** `/api/gates` returns `status: "pending"` and `passed: 0` when `evidence_store` is empty; `/api/agents` reads DB status instead of alternating `i % 2`; `/api/ag-ui/stream` initializes `live_gates_passed = 0`.
+- **Honest Deployer & Atomic Temp Cleanup (`deployer.py`, `api_v4.py`):** Renamed `github_pages` to `github_releases` (with alias), defaulted `cloud_run` to `--no-allow-unauthenticated` with configurable `region`, and added `try/except` temp-file cleanup on `PUT /api/v4/projects/{id}/file`.
+- **Zero Pytest Warnings (`pyproject.toml`):** Registered `live_llm` marker.
+
 ## [5.4.0] - 2026-11-27
 
 ### Added & Hardened (`server.py` Polish, Inline Code/Diff Viewer, 1-Click Cloud Deploy & Hardware-in-the-Loop)

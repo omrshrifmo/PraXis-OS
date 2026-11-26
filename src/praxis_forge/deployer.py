@@ -28,7 +28,11 @@ DEPLOY_PROVIDERS: dict[str, dict[str, str]] = {
     "cloud_run": {"name": "Google Cloud Run", "binary": "gcloud", "kind": "cli"},
     "kamal": {"name": "Kamal Docker Deploy", "binary": "kamal", "kind": "cli"},
     "coolify": {"name": "Coolify Webhook", "binary": "coolify_webhook", "kind": "webhook"},
-    "github_pages": {"name": "GitHub Pages / Releases", "binary": "gh", "kind": "cli"},
+    "github_releases": {"name": "GitHub Releases", "binary": "gh", "kind": "cli"},
+}
+
+_PROVIDER_ALIASES: dict[str, str] = {
+    "github_pages": "github_releases",
 }
 
 
@@ -68,17 +72,25 @@ def probe_deploy_providers() -> list[dict[str, Any]]:
     return providers
 
 
-def _build_deploy_command(provider: str, project_id: str, workspace: Path) -> list[str]:
+def _build_deploy_command(
+    provider: str,
+    project_id: str,
+    workspace: Path,
+    *,
+    public: bool = False,
+    region: str = "us-central1",
+) -> list[str]:
     slug = re.sub(r"[^a-z0-9-]+", "-", project_id.lower()).strip("-") or "praxis-app"
     if provider == "cloudflare":
         dist = workspace / "dist"
         target_dir = str(dist if dist.is_dir() else workspace)
         return ["wrangler", "pages", "deploy", target_dir, "--project-name", slug]
     if provider == "cloud_run":
-        return ["gcloud", "run", "deploy", slug, "--source", str(workspace), "--region", "us-central1", "--allow-unauthenticated"]
+        auth_flag = "--allow-unauthenticated" if public else "--no-allow-unauthenticated"
+        return ["gcloud", "run", "deploy", slug, "--source", str(workspace), "--region", region, auth_flag]
     if provider == "kamal":
         return ["kamal", "deploy", "-c", str(workspace / "config" / "deploy.yml")]
-    if provider == "github_pages":
+    if provider == "github_releases":
         return ["gh", "release", "create", f"deploy-{int(time.time())}", "--title", f"Deploy {slug}"]
     return []
 
@@ -89,17 +101,27 @@ def deploy_project(
     workspace_path: str | Path,
     *,
     dry_run: bool = False,
+    public: bool = False,
+    region: str = "us-central1",
     actor_id: str = "operator",
     db: Any = None,
 ) -> dict[str, Any]:
     """Validate provider against allowlist, run or dry-run deploy, and log to SQLite."""
-    prov = str(provider or "").strip().lower()
+    raw_prov = str(provider or "").strip().lower()
+    prov = _PROVIDER_ALIASES.get(raw_prov, raw_prov)
     if prov not in DEPLOY_PROVIDERS:
         return {
             "ok": False,
             "status_code": 400,
             "error": f"Unknown deploy provider: {provider!r}",
             "allowed_providers": sorted(DEPLOY_PROVIDERS.keys()),
+        }
+    clean_region = str(region or "us-central1").strip()
+    if not re.match(r"^[a-z0-9-]+$", clean_region):
+        return {
+            "ok": False,
+            "status_code": 400,
+            "error": f"Invalid region: {region!r}",
         }
 
     ws = Path(workspace_path).resolve()
@@ -133,7 +155,7 @@ def deploy_project(
                 status = "failed"
                 log_excerpt = f"Coolify webhook error: {exc}"
     else:
-        cmd = _build_deploy_command(prov, project_id, ws)
+        cmd = _build_deploy_command(prov, project_id, ws, public=public, region=clean_region)
         if dry_run:
             target_url = f"https://{project_id}.{prov}.preview.local"
             log_excerpt = f"Dry-run command: {' '.join(cmd)}"

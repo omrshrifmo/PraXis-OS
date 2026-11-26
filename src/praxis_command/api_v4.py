@@ -232,6 +232,8 @@ def handle_v4_get(handler: Any, path: str, query_str: str) -> bool:
     """Handle GET /api/v4/* endpoints. Returns True if handled."""
     if not path.startswith("/api/v4/"):
         return False
+    if hasattr(handler, "_require_auth") and not handler._require_auth():
+        return True
 
     t0 = time.perf_counter()
     qs = urllib.parse.parse_qs(query_str)
@@ -807,10 +809,19 @@ def handle_v4_write(handler: Any, method: str, path: str, payload: dict[str, Any
             handler._send_json(413, {"status": "error", "error": "Content exceeds 1 MiB limit"})
             return True
         target.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=str(target.parent), delete=False) as tf:
-            tf.write(content)
-            tmp_name = tf.name
-        os.replace(tmp_name, target)
+        tmp_name = ""
+        try:
+            with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=str(target.parent), delete=False) as tf:
+                tmp_name = tf.name
+                tf.write(content)
+            os.replace(tmp_name, target)
+        except Exception:
+            if tmp_name and os.path.exists(tmp_name):
+                try:
+                    os.unlink(tmp_name)
+                except OSError:
+                    pass
+            raise
         try:
             db.conn.execute(
                 "INSERT INTO undo_snapshots (id, mission_id, label, git_ref, worktree_path, db_checkpoint_json, restored, created_at) "
@@ -830,6 +841,8 @@ def handle_v4_write(handler: Any, method: str, path: str, payload: dict[str, Any
             provider=str(payload.get("provider") or ""),
             workspace_path=root or paths.WORKSPACES_DIR,
             dry_run=bool(payload.get("dry_run", False)),
+            public=bool(payload.get("public", False)),
+            region=str(payload.get("region") or "us-central1"),
             actor_id=str(payload.get("actor_id") or "operator"),
             db=db,
         )
@@ -843,6 +856,16 @@ def handle_v4_write(handler: Any, method: str, path: str, payload: dict[str, Any
         meta = _HARDWARE_TOOLCHAINS[tc_id]
         dry_run = bool(payload.get("dry_run", False))
         cmd = [meta["binary"], *meta["build_args"]]
+        ws_raw = payload.get("workspace")
+        ws_dir = Path(str(ws_raw)).resolve() if ws_raw else paths.WORKSPACES_DIR.resolve()
+        allowed_hw_roots = (
+            paths.WORKSPACES_DIR.resolve(),
+            paths.PRAXIS_HOME.resolve(),
+            (Path.home() / "PraXisProjects").resolve(),
+        )
+        if not any(ws_dir.is_relative_to(r) for r in allowed_hw_roots):
+            handler._send_json(403, {"status": "error", "error": "Hardware build workspace outside allowed roots"})
+            return True
         if dry_run:
             handler._send_json(200, {"status": "ok", "toolchain": tc_id, "dry_run": True, "command": " ".join(cmd)})
             return True
@@ -850,7 +873,6 @@ def handle_v4_write(handler: Any, method: str, path: str, payload: dict[str, Any
         if not bin_path:
             handler._send_json(501, {"status": "unavailable", "error": f"Toolchain '{meta['binary']}' not installed"})
             return True
-        ws_dir = Path(str(payload.get("workspace") or paths.WORKSPACES_DIR)).resolve()
         proc = subprocess.run([bin_path, *meta["build_args"]], cwd=str(ws_dir) if ws_dir.is_dir() else None, shell=False, capture_output=True, text=True, timeout=60)
         handler._send_json(200 if proc.returncode == 0 else 500, {"status": "ok" if proc.returncode == 0 else "error", "toolchain": tc_id, "returncode": proc.returncode, "output": (proc.stdout + "\n" + proc.stderr).strip()[:2000]})
     elif (v5_res := handle_v5_write(method, path, payload, db=db)) is not None:

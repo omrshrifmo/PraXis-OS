@@ -373,7 +373,7 @@ export function ProductWorkspaceView() {
                       { id: 'cloud_run', name: 'Google Cloud Run', installed: false },
                       { id: 'kamal', name: 'Kamal', installed: false },
                       { id: 'coolify', name: 'Coolify', installed: false },
-                      { id: 'github_pages', name: 'GitHub Pages', installed: false },
+                      { id: 'github_releases', name: t('deploy_github_releases'), installed: false },
                     ]
                 ).map((p) => (
                   <option key={p.id} value={p.id}>

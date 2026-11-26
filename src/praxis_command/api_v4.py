@@ -5,14 +5,20 @@ import hashlib
 import hmac
 import json
 import logging
+import os
 import re
+import shutil
 import socket
+import subprocess
+import tempfile
 import time
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from typing import Any
 
 from praxis_command.ws_agui import AGUI_HUB
+from praxis_os import paths
 from praxis_os.db import PraxisDB
 from praxis_os.kernel_facade import (
     compile_visual_studio_v4,
@@ -73,6 +79,98 @@ _ECOSYSTEM_CATEGORIES: dict[str, str] = {
     "/api/v4/plugins": "plugin",
     "/api/v4/remote/nodes": "remote_node",
 }
+
+
+_HARDWARE_TOOLCHAINS: dict[str, dict[str, Any]] = {
+    "pio": {"name": "PlatformIO", "binary": "pio", "version_args": ["--version"], "build_args": ["run"]},
+    "idf.py": {"name": "ESP-IDF", "binary": "idf.py", "version_args": ["--version"], "build_args": ["build"]},
+    "west": {"name": "Zephyr West", "binary": "west", "version_args": ["--version"], "build_args": ["build"]},
+    "cargo": {"name": "Embedded Rust (Cargo)", "binary": "cargo", "version_args": ["--version"], "build_args": ["check"]},
+    "esptool.py": {"name": "esptool.py", "binary": "esptool.py", "version_args": ["version"], "build_args": ["chip_id"]},
+    "openocd": {"name": "OpenOCD", "binary": "openocd", "version_args": ["--version"], "build_args": ["--version"]},
+}
+
+
+def _resolve_project_root(db: PraxisDB, project_id: str) -> Path | None:
+    """Resolve project workspace root safely from factory_runs, missions, or workspaces dir."""
+    pid = str(project_id or "").strip()
+    if not pid or ".." in Path(pid).parts or "/" in pid or "\\" in pid:
+        return None
+    run = db.get_factory_run(pid)
+    if run and run.get("workspace_path"):
+        cand = Path(str(run["workspace_path"])).resolve()
+        if cand.is_dir():
+            return cand
+    mission = db.get_mission(pid)
+    if mission and mission.get("yaml_path"):
+        cand = Path(str(mission["yaml_path"])).resolve().parent
+        if cand.is_dir():
+            return cand
+    for pattern in (f"mission_{pid}_*", f"mission_{pid}", pid):
+        for match in sorted(paths.WORKSPACES_DIR.glob(pattern)):
+            if match.is_dir():
+                return match.resolve()
+    return None
+
+
+def _safe_project_file(project_root: Path, rel_path: str) -> Path | None:
+    """Confine relative file path strictly inside project_root."""
+    raw = str(rel_path or "").strip().replace("\\", "/")
+    if not raw or raw.startswith("/") or ".." in Path(raw).parts:
+        return None
+    root = project_root.resolve()
+    target = (root / raw).resolve()
+    if not target.is_relative_to(root) or target == root:
+        return None
+    return target
+
+
+def _probe_hardware_toolchains() -> list[dict[str, Any]]:
+    results: list[dict[str, Any]] = []
+    for tid, meta in _HARDWARE_TOOLCHAINS.items():
+        bin_path = shutil.which(meta["binary"])
+        version = ""
+        if bin_path:
+            try:
+                proc = subprocess.run(
+                    [bin_path, *meta["version_args"]],
+                    shell=False,
+                    capture_output=True,
+                    text=True,
+                    timeout=2,
+                )
+                out = (proc.stdout or proc.stderr or "").strip().splitlines()
+                version = out[0][:120] if out else "installed"
+            except Exception:
+                version = "installed"
+        results.append({
+            "id": tid,
+            "name": meta["name"],
+            "binary": meta["binary"],
+            "installed": bool(bin_path),
+            "path": bin_path or "",
+            "version": version,
+        })
+    return results
+
+
+def _discover_serial_ports() -> list[dict[str, str]]:
+    ports: list[dict[str, str]] = []
+    try:
+        import glob
+        for pat in ("/dev/ttyUSB*", "/dev/ttyACM*", "/dev/cu.*"):
+            for dev in sorted(glob.glob(pat)):
+                ports.append({"device": dev, "description": "Serial Port"})
+    except Exception:
+        pass
+    if not ports:
+        try:
+            from serial.tools import list_ports  # type: ignore[import-not-found]
+            for p in list_ports.comports():
+                ports.append({"device": p.device, "description": p.description or "Serial Port"})
+        except Exception:
+            pass
+    return ports
 
 
 def _match_ecosystem_prefix(path: str) -> tuple[str, str, str | None] | None:
@@ -270,6 +368,80 @@ def handle_v4_get(handler: Any, path: str, query_str: str) -> bool:
             handler._send_json(200, {"status": "ok", "resource": MCP_APP_RESOURCES[uri], "html": _render_mcp_app_resource(uri)})
         else:
             handler._send_json(200, {"status": "ok", "resources": list(MCP_APP_RESOURCES.values())})
+    elif re.match(r"^/api/v4/projects/([^/]+)/files$", path):
+        if not handler._require_auth():
+            return True
+        pid = urllib.parse.unquote(path.split("/")[4])
+        root = _resolve_project_root(db, pid)
+        if root is None:
+            handler._send_json(404, {"status": "error", "error": f"Project workspace not found: {pid}"})
+            return True
+        skip = {".git", "node_modules", "__pycache__", "dist", ".venv"}
+        files: list[str] = []
+        for f in sorted(root.rglob("*")):
+            if len(files) >= 500:
+                break
+            rel = f.relative_to(root)
+            if any(part in skip for part in rel.parts):
+                continue
+            if f.is_file():
+                files.append(rel.as_posix())
+        handler._send_json(200, {"status": "ok", "project_id": pid, "root": str(root), "files": files})
+    elif re.match(r"^/api/v4/projects/([^/]+)/file$", path):
+        if not handler._require_auth():
+            return True
+        pid = urllib.parse.unquote(path.split("/")[4])
+        root = _resolve_project_root(db, pid)
+        if root is None:
+            handler._send_json(404, {"status": "error", "error": f"Project workspace not found: {pid}"})
+            return True
+        rel_path = qs.get("path", [""])[0]
+        target = _safe_project_file(root, rel_path)
+        if target is None:
+            handler._send_json(400, {"status": "error", "error": "Invalid or forbidden file path"})
+            return True
+        if not target.is_file():
+            handler._send_json(404, {"status": "error", "error": f"File not found: {rel_path}"})
+            return True
+        if target.stat().st_size > 1024 * 1024:
+            handler._send_json(413, {"status": "error", "error": "File exceeds 1 MiB limit"})
+            return True
+        handler._send_json(200, {"status": "ok", "path": rel_path, "content": target.read_text(encoding="utf-8", errors="replace")})
+    elif re.match(r"^/api/v4/projects/([^/]+)/diff$", path):
+        if not handler._require_auth():
+            return True
+        pid = urllib.parse.unquote(path.split("/")[4])
+        root = _resolve_project_root(db, pid)
+        if root is None:
+            handler._send_json(404, {"status": "error", "error": f"Project workspace not found: {pid}"})
+            return True
+        diff_txt = ""
+        if (root / ".git").exists():
+            try:
+                proc = subprocess.run(["git", "diff"], cwd=str(root), shell=False, capture_output=True, text=True, timeout=10)
+                diff_txt = proc.stdout
+            except Exception as exc:
+                diff_txt = f"git diff unavailable: {exc}"
+        handler._send_json(200, {"status": "ok", "project_id": pid, "diff": diff_txt})
+    elif path == "/api/v4/deploy/providers":
+        if not handler._require_auth():
+            return True
+        from praxis_forge.deployer import probe_deploy_providers
+        handler._send_json(200, {"status": "ok", "providers": probe_deploy_providers()})
+    elif re.match(r"^/api/v4/projects/([^/]+)/deployments$", path):
+        if not handler._require_auth():
+            return True
+        pid = urllib.parse.unquote(path.split("/")[4])
+        from praxis_forge.deployer import list_deployments
+        handler._send_json(200, {"status": "ok", "deployments": list_deployments(db, pid)})
+    elif path == "/api/v4/hardware/toolchains":
+        if not handler._require_auth():
+            return True
+        handler._send_json(200, {"status": "ok", "toolchains": _probe_hardware_toolchains()})
+    elif path == "/api/v4/hardware/ports":
+        if not handler._require_auth():
+            return True
+        handler._send_json(200, {"status": "ok", "ports": _discover_serial_ports()})
     elif (v5_res := handle_v5_get(path, qs, db=db)) is not None:
         handler._send_json(v5_res[0], v5_res[1])
     else:
@@ -619,6 +791,68 @@ def handle_v4_write(handler: Any, method: str, path: str, payload: dict[str, Any
         handler._send_json(200, {"status": "ok", **explain_error_plain_language(str(payload.get("error") or payload.get("trace") or ""))})
     elif path == "/api/v4/ide/handoff" and method == "POST":
         handler._send_json(200, {"status": "ok", **ide_handoff_v4(ide=str(payload.get("ide") or "zed"), file_path=str(payload.get("file_path") or ""))})
+    elif re.match(r"^/api/v4/projects/([^/]+)/file$", path) and method == "PUT":
+        pid = urllib.parse.unquote(path.split("/")[4])
+        root = _resolve_project_root(db, pid)
+        if root is None:
+            handler._send_json(404, {"status": "error", "error": f"Project workspace not found: {pid}"})
+            return True
+        rel_path = str(payload.get("path") or "")
+        target = _safe_project_file(root, rel_path)
+        if target is None:
+            handler._send_json(400, {"status": "error", "error": "Invalid or forbidden file path"})
+            return True
+        content = str(payload.get("content") or "")
+        if len(content.encode("utf-8")) > 1024 * 1024:
+            handler._send_json(413, {"status": "error", "error": "Content exceeds 1 MiB limit"})
+            return True
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=str(target.parent), delete=False) as tf:
+            tf.write(content)
+            tmp_name = tf.name
+        os.replace(tmp_name, target)
+        try:
+            db.conn.execute(
+                "INSERT INTO undo_snapshots (id, mission_id, label, git_ref, worktree_path, db_checkpoint_json, restored, created_at) "
+                "VALUES (?, ?, ?, '', ?, '{}', 0, ?)",
+                (f"snap_{uuid.uuid4().hex[:12]}", pid, f"Edit {rel_path}", str(root), time.time()),
+            )
+            db.conn.commit()
+        except Exception as exc:
+            logging.getLogger(__name__).warning("Failed to create undo snapshot for %s: %s", rel_path, exc)
+        handler._send_json(200, {"status": "ok", "path": rel_path, "bytes": len(content.encode("utf-8"))})
+    elif re.match(r"^/api/v4/projects/([^/]+)/deploy$", path) and method == "POST":
+        pid = urllib.parse.unquote(path.split("/")[4])
+        root = _resolve_project_root(db, pid)
+        from praxis_forge.deployer import deploy_project
+        res = deploy_project(
+            project_id=pid,
+            provider=str(payload.get("provider") or ""),
+            workspace_path=root or paths.WORKSPACES_DIR,
+            dry_run=bool(payload.get("dry_run", False)),
+            actor_id=str(payload.get("actor_id") or "operator"),
+            db=db,
+        )
+        code = int(res.pop("status_code", 200 if res.get("ok") else 400))
+        handler._send_json(code, {"status": "ok" if res.get("ok") else "error", **res})
+    elif path == "/api/v4/hardware/build" and method == "POST":
+        tc_id = str(payload.get("toolchain") or "").strip()
+        if tc_id not in _HARDWARE_TOOLCHAINS:
+            handler._send_json(400, {"status": "error", "error": f"Unknown toolchain: {tc_id!r}", "allowed": sorted(_HARDWARE_TOOLCHAINS.keys())})
+            return True
+        meta = _HARDWARE_TOOLCHAINS[tc_id]
+        dry_run = bool(payload.get("dry_run", False))
+        cmd = [meta["binary"], *meta["build_args"]]
+        if dry_run:
+            handler._send_json(200, {"status": "ok", "toolchain": tc_id, "dry_run": True, "command": " ".join(cmd)})
+            return True
+        bin_path = shutil.which(meta["binary"])
+        if not bin_path:
+            handler._send_json(501, {"status": "unavailable", "error": f"Toolchain '{meta['binary']}' not installed"})
+            return True
+        ws_dir = Path(str(payload.get("workspace") or paths.WORKSPACES_DIR)).resolve()
+        proc = subprocess.run([bin_path, *meta["build_args"]], cwd=str(ws_dir) if ws_dir.is_dir() else None, shell=False, capture_output=True, text=True, timeout=60)
+        handler._send_json(200 if proc.returncode == 0 else 500, {"status": "ok" if proc.returncode == 0 else "error", "toolchain": tc_id, "returncode": proc.returncode, "output": (proc.stdout + "\n" + proc.stderr).strip()[:2000]})
     elif (v5_res := handle_v5_write(method, path, payload, db=db)) is not None:
         handler._send_json(v5_res[0], v5_res[1])
     else:

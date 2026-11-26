@@ -38,7 +38,7 @@ def _count_db_tables() -> tuple[int, int, int]:
         wal = total - fts5
         return total, wal, fts5
     except Exception:
-        return 38, 33, 5
+        return 39, 34, 5
 
 
 def collect_readme_metrics(root: Path | None = None) -> dict[str, Any]:

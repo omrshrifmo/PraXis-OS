@@ -444,6 +444,18 @@ CREATE TABLE IF NOT EXISTS clarifying_questions (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS deployments (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    target_url TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending',
+    log_excerpt TEXT DEFAULT '',
+    created_at REAL
+);
+
+CREATE INDEX IF NOT EXISTS idx_deployments_project ON deployments(project_id, created_at);
+
 CREATE INDEX IF NOT EXISTS idx_orgs_parent ON organizations(parent_org_id, org_type);
 CREATE INDEX IF NOT EXISTS idx_brands_org ON brands(org_id, status);
 CREATE INDEX IF NOT EXISTS idx_audit_created ON portfolio_audit_log(created_at);

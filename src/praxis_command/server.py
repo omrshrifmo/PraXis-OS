@@ -212,7 +212,7 @@ def _get_agent_manifest() -> dict[str, Any]:
             "vault": f"http://{PRAXIS_HOST}:{PRAXIS_PORT}/api/vault",
             "gates": f"http://{PRAXIS_HOST}:{PRAXIS_PORT}/api/gates",
             "sql": f"http://{PRAXIS_HOST}:{PRAXIS_PORT}/api/sql",
-            "cockpit": f"http://{PRAXIS_HOST}:{PRAXIS_PORT}/web/command_cockpit.html",
+            "cockpit": f"http://{PRAXIS_HOST}:{PRAXIS_PORT}/",
         },
     }
 
@@ -301,7 +301,7 @@ INSTALL_HTML = """<!DOCTYPE html>
     <div class="card">
       <h2>2. Launch & Install PWA</h2>
       <p>Open the live Cockpit in full-screen mode, then tap "Add to Home screen" in browser menu.</p>
-      <a href="https://100.104.63.40:8443/web/command_cockpit.html" class="btn btn-primary">Open PraXis Cockpit (HTTPS)</a>
+      <a href="/" class="btn btn-primary">Open PraXis Cockpit</a>
     </div>
 
     <div class="card">
@@ -479,9 +479,10 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             if (FRONTEND_DIST / "index.html").exists():
                 self._send_file(FRONTEND_DIST / "index.html", "text/html; charset=utf-8")
                 return
-            self.send_response(302)
-            self.send_header("Location", "/web/command_cockpit.html")
-            self.end_headers()
+            self._send_json(503, {
+                "status": "unavailable",
+                "detail": "Frontend build missing. Run: pnpm --dir frontend build",
+            })
             return
 
         if path == "/favicon.ico":
@@ -642,13 +643,23 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             if mob_html.exists():
                 self._send_file(mob_html, "text/html; charset=utf-8")
                 return
-            file_path = WEB_ROOT / "command_cockpit.html"
-            self._send_file(file_path, "text/html; charset=utf-8")
+            if (FRONTEND_DIST / "index.html").exists():
+                self._send_file(FRONTEND_DIST / "index.html", "text/html; charset=utf-8")
+                return
+            self._send_json(503, {
+                "status": "unavailable",
+                "detail": "Frontend build missing. Run: pnpm --dir frontend build",
+            })
             return
 
         if path in ("/cockpit.html", "/web/cockpit.html"):
-            file_path = WEB_ROOT / "command_cockpit.html"
-            self._send_file(file_path, "text/html; charset=utf-8")
+            if (FRONTEND_DIST / "index.html").exists():
+                self._send_file(FRONTEND_DIST / "index.html", "text/html; charset=utf-8")
+                return
+            self._send_json(503, {
+                "status": "unavailable",
+                "detail": "Frontend build missing. Run: pnpm --dir frontend build",
+            })
             return
 
         if path == "/api/gates":
@@ -832,9 +843,9 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
                 theorems_proven = int(z3_res.get("theorems_proven", 3))
                 z3_cert = str(z3_res.get("certificate", "Z3-SMT-MATHEMATICAL-SEAL-VERIFIED"))
             except Exception:
-                live_z3_solver = "z3-smt2"
-                theorems_proven = 3
-                z3_cert = "Z3-SMT-MATHEMATICAL-SEAL-VERIFIED"
+                live_z3_solver = "unavailable"
+                theorems_proven = 0
+                z3_cert = "Z3-UNAVAILABLE"
 
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -1421,36 +1432,70 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
 
         if path == "/api/voice/commission":
             whisper_bin = shutil.which("whisper") or shutil.which("whisper.cpp")
-            has_audio = bool(payload.get("audio") or payload.get("audio_base64") or payload.get("audio_path"))
-            if not whisper_bin or not has_audio:
+            audio_b64 = payload.get("audio_base64") or payload.get("audio")
+            audio_path_raw = payload.get("audio_path")
+            if not whisper_bin or (not audio_b64 and not audio_path_raw):
                 self._send_json(501, {
                     "status": "unavailable",
                     "detail": "Whisper STT transcription requires installed whisper binary and audio input",
                 })
                 return
-            text_intent = str(payload.get("text") or payload.get("intent") or "").strip()
-            if not text_intent:
-                self._send_json(501, {
-                    "status": "unavailable",
-                    "detail": "Whisper STT transcription requires installed whisper binary and audio input",
+            import base64
+            import tempfile
+            tmp_audio: Path | None = None
+            tmp_out_dir: str | None = None
+            try:
+                if audio_b64:
+                    raw_bytes = base64.b64decode(str(audio_b64), validate=True)
+                    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
+                        tf.write(raw_bytes)
+                        tmp_audio = Path(tf.name)
+                    target_audio = tmp_audio
+                else:
+                    target_audio = Path(str(audio_path_raw)).resolve()
+                    if not target_audio.is_file():
+                        self._send_json(400, {"status": "error", "detail": "Audio file not found"})
+                        return
+                tmp_out_dir = tempfile.mkdtemp(prefix="praxis_whisper_")
+                proc = subprocess.run(
+                    [whisper_bin, str(target_audio), "--output_format", "txt", "--output_dir", tmp_out_dir],
+                    shell=False,
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                )
+                txt_files = list(Path(tmp_out_dir).glob("*.txt"))
+                transcription = (
+                    txt_files[0].read_text(encoding="utf-8", errors="ignore").strip()
+                    if txt_files
+                    else proc.stdout.strip()
+                )
+                if proc.returncode != 0 or not transcription:
+                    self._send_json(501, {
+                        "status": "unavailable",
+                        "detail": "Whisper STT transcription produced no output",
+                    })
+                    return
+                db = _get_db()
+                mission_id = f"msn_voice_{int(time.time() * 1000)}"
+                now_ts = time.time()
+                db.conn.execute(
+                    "INSERT INTO missions (id, objective, autonomy_level, status, created_at, updated_at) VALUES (?, ?, 4, 'pending', ?, ?)",
+                    (mission_id, transcription, now_ts, now_ts),
+                )
+                db.conn.commit()
+                self._send_json(200, {
+                    "success": True,
+                    "mission_id": mission_id,
+                    "transcription": transcription,
+                    "mission_commissioned": True,
                 })
                 return
-            transcription = text_intent
-            db = _get_db()
-            mission_id = f"msn_voice_{int(time.time() * 1000)}"
-            now_ts = time.time()
-            db.conn.execute(
-                "INSERT INTO missions (id, objective, autonomy_level, status, created_at, updated_at) VALUES (?, ?, 4, 'pending', ?, ?)",
-                (mission_id, transcription, now_ts, now_ts),
-            )
-            db.conn.commit()
-            self._send_json(200, {
-                "success": True,
-                "mission_id": mission_id,
-                "transcription": transcription,
-                "mission_commissioned": True,
-            })
-            return
+            finally:
+                if tmp_audio and tmp_audio.exists():
+                    tmp_audio.unlink(missing_ok=True)
+                if tmp_out_dir:
+                    shutil.rmtree(tmp_out_dir, ignore_errors=True)
 
         if path == "/api/mcp/call":
             tool_name = payload.get("tool") or payload.get("name") or "kernel_prompt_compile"

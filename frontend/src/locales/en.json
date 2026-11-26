@@ -209,5 +209,14 @@
   "narrative_next": "Up Next",
   "questions_pending_title": "Clarifying Question",
   "questions_answer_btn": "Send Answer",
-  "questions_answer_placeholder": "Type your answer..."
+  "questions_answer_placeholder": "Type your answer...",
+  "code_diff_tab": "Code & Diff",
+  "code_save_btn": "Save",
+  "code_undo_btn": "Undo",
+  "code_open_zed": "Open in Zed",
+  "deploy_btn": "Deploy",
+  "deploy_providers_label": "Cloud Provider",
+  "hw_toolchains_title": "Embedded Toolchains",
+  "hw_ports_title": "Serial Ports",
+  "hw_build_flash_btn": "Build & Flash"
 }

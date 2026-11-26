@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { Cpu, Zap } from 'lucide-react';
+import { Cpu, Hammer, Usb, Zap } from 'lucide-react';
 import { translate, type TranslationKey } from '../../lib/i18n';
 import { useCockpitStore } from '../../store/useCockpitStore';
 
@@ -36,6 +36,10 @@ export function HardwareStudioView() {
   const t = (k: TranslationKey) => translate(locale, k);
   const [mcu, setMcu] = useState('esp32-s3');
   const [data, setData] = useState<SiliconPayload | null>(null);
+  const [toolchains, setToolchains] = useState<{ id: string; name: string; installed: boolean; version: string }[]>([]);
+  const [ports, setPorts] = useState<{ device: string; description: string }[]>([]);
+  const [selectedTc, setSelectedTc] = useState('cargo');
+  const [buildMsg, setBuildMsg] = useState('');
 
   const loadSilicon = useCallback(async (targetMcu: string) => {
     try {
@@ -51,7 +55,34 @@ export function HardwareStudioView() {
 
   useEffect(() => {
     void loadSilicon(mcu);
+    void fetch('/api/v4/hardware/toolchains')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { toolchains?: { id: string; name: string; installed: boolean; version: string }[] } | null) => {
+        if (d?.toolchains) setToolchains(d.toolchains);
+      })
+      .catch(() => {});
+    void fetch('/api/v4/hardware/ports')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { ports?: { device: string; description: string }[] } | null) => {
+        if (d?.ports) setPorts(d.ports);
+      })
+      .catch(() => {});
   }, [loadSilicon, mcu]);
+
+  async function runHardwareBuild() {
+    setBuildMsg('');
+    try {
+      const resp = await fetch('/api/v4/hardware/build', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ toolchain: selectedTc, dry_run: true }),
+      });
+      const json = (await resp.json()) as { command?: string; error?: string };
+      setBuildMsg(resp.ok ? `Ready: ${json.command ?? selectedTc}` : json.error || 'Build check failed');
+    } catch {
+      setBuildMsg('Hardware endpoint unavailable');
+    }
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -129,6 +160,71 @@ export function HardwareStudioView() {
             <div>Flash: {data?.memory_budget.flash_used_kb ?? 412} / {data?.memory_budget.flash_total_kb ?? 8192} KB</div>
             <div>SRAM: {data?.memory_budget.sram_used_kb ?? 84.5} / {data?.memory_budget.sram_total_kb ?? 512} KB</div>
           </div>
+        </section>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <section className="bg-surface-2 border border-border-subtle rounded-lg p-4 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-medium text-ink-primary">{t('hw_toolchains_title')}</span>
+            <div className="flex items-center gap-2">
+              <select
+                value={selectedTc}
+                onChange={(e) => setSelectedTc(e.target.value)}
+                className="px-2 py-1 rounded bg-surface-1 border border-border-subtle font-mono text-xs text-ink-primary"
+              >
+                {(toolchains.length > 0 ? toolchains : [{ id: 'cargo', name: 'Embedded Rust (Cargo)', installed: false, version: '' }]).map((tc) => (
+                  <option key={tc.id} value={tc.id}>
+                    {tc.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => void runHardwareBuild()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary text-on-primary text-xs font-medium"
+              >
+                <Hammer size={13} />
+                <span>{t('hw_build_flash_btn')}</span>
+              </button>
+            </div>
+          </div>
+          {buildMsg && (
+            <div className="font-mono text-xs text-success" dir="ltr">
+              {buildMsg}
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-2 font-mono text-xs" dir="ltr">
+            {toolchains.map((tc) => (
+              <div key={tc.id} className="px-2.5 py-1.5 rounded bg-surface-1 border border-border-subtle flex items-center justify-between">
+                <span className="text-ink-primary">{tc.id}</span>
+                <span className={tc.installed ? 'text-success' : 'text-ink-muted'}>
+                  {tc.installed ? tc.version || 'installed' : 'absent'}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="bg-surface-2 border border-border-subtle rounded-lg p-4 flex flex-col gap-3">
+          <div className="flex items-center gap-2 text-sm font-medium text-ink-primary">
+            <Usb size={15} className="text-primary" />
+            <span>{t('hw_ports_title')}</span>
+          </div>
+          {ports.length === 0 ? (
+            <div className="text-xs text-ink-muted font-mono" dir="ltr">
+              No serial devices detected (/dev/ttyUSB*, /dev/ttyACM*)
+            </div>
+          ) : (
+            <div className="space-y-1.5 font-mono text-xs" dir="ltr">
+              {ports.map((p) => (
+                <div key={p.device} className="px-2.5 py-1.5 rounded bg-surface-1 border border-border-subtle flex items-center justify-between">
+                  <span className="text-ink-primary">{p.device}</span>
+                  <span className="text-ink-muted">{p.description}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </div>

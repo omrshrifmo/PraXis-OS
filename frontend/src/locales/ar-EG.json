@@ -209,5 +209,14 @@
   "narrative_next": "التالي",
   "questions_pending_title": "سؤال توضيحي",
   "questions_answer_btn": "إرسال الإجابة",
-  "questions_answer_placeholder": "اكتب إجابتك..."
+  "questions_answer_placeholder": "اكتب إجابتك...",
+  "code_diff_tab": "الكود والفروقات",
+  "code_save_btn": "حفظ",
+  "code_undo_btn": "تراجع",
+  "code_open_zed": "فتح في المحرر",
+  "deploy_btn": "نشر",
+  "deploy_providers_label": "مزود السحابة",
+  "hw_toolchains_title": "أدوات البرمجة المدمجة",
+  "hw_ports_title": "منافذ الاتصال التسلسلي",
+  "hw_build_flash_btn": "بناء وتفليش"
 }

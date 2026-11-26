@@ -5,6 +5,15 @@ All notable changes to the PraXis OS Civilization project will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.0] - 2026-11-27
+
+### Added & Hardened (`server.py` Polish, Inline Code/Diff Viewer, 1-Click Cloud Deploy & Hardware-in-the-Loop)
+- **Zero-Leftover `server.py` Polish (`src/praxis_command/server.py`):** Removed all `command_cockpit.html` references (returning `HTTP 503` when `frontend/dist/index.html` is missing), eliminated the hardcoded Z3 success fallback in `/api/ag-ui/stream` (`Z3-UNAVAILABLE`, `theorems_proven: 0`), and wired real `whisper`/`whisper.cpp` CLI subprocess transcription with temp-file cleanup (`shell=False`, 60s timeout) in `/api/voice/commission`.
+- **Built-In Inline Code Editor & Diff Drawer (`api_v4.py`, `CodeDiffDrawer.tsx`, `ProductWorkspaceView.tsx`):** Added Bearer-authenticated `GET /api/v4/projects/{id}/files`, `GET/PUT /api/v4/projects/{id}/file` (strict `is_relative_to` path confinement, 1 MiB cap, atomic write + undo snapshot), and `GET /api/v4/projects/{id}/diff`, plus a lazy-loaded React Code & Diff tab with Save, Undo, and Open in Zed.
+- **1-Click Production Cloud Deploy Orchestrator (`src/praxis_forge/deployer.py`, `src/praxis_os/db.py`):** Added the `deployments` SQLite table (39 user-facing tables), external CLI probing (`wrangler`, `gcloud`, `kamal`, `coolify`, `gh`), and authenticated `/api/v4/deploy/providers`, `/api/v4/projects/{id}/deploy`, and `/api/v4/projects/{id}/deployments` endpoints.
+- **Hardware-in-the-Loop Probe (`api_v4.py`, `HardwareStudioView.tsx`):** Added authenticated `/api/v4/hardware/toolchains`, `/api/v4/hardware/ports`, and `/api/v4/hardware/build` endpoints with UI integration and EN/`ar-EG` i18n parity.
+- **v5.4.0 Regression & Live Smoke Suite (`tests/test_v54_features.py`, `tests/test_v54_live_smoke.py`):** Added full API/security/honesty tests and `@pytest.mark.live_llm` non-mocked synthesis benchmark.
+
 ## [5.3.1] - 2026-11-26
 
 ### Fixed & Hardened (Spotless Cleanup, Full Pytest CI, Z3 Cartridge FSMs & Wiki README)

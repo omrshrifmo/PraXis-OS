@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, CheckCircle2, ExternalLink, Play, Rocket, RotateCcw, ShieldCheck } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { ArrowLeft, CheckCircle2, CloudUpload, Code2, ExternalLink, Play, Rocket, RotateCcw, ShieldCheck } from 'lucide-react';
 import { translate, type TranslationKey } from '../../lib/i18n';
 import { useCockpitStore } from '../../store/useCockpitStore';
 import { NarrativeStatusCard } from './NarrativeStatusCard';
+
+const CodeDiffDrawer = lazy(() => import('./CodeDiffDrawer'));
 
 interface FactoryStep {
   id: string;
@@ -55,6 +57,10 @@ export function ProductWorkspaceView() {
   const [githubRepo, setGithubRepo] = useState('');
   const [hfSpace, setHfSpace] = useState('');
   const [actionMsg, setActionMsg] = useState('');
+  const [showCodeDiff, setShowCodeDiff] = useState(false);
+  const [deployProvider, setDeployProvider] = useState('cloudflare');
+  const [deployProviders, setDeployProviders] = useState<{ id: string; name: string; installed: boolean }[]>([]);
+  const [deployUrl, setDeployUrl] = useState('');
 
   const loadDetail = useCallback(async () => {
     if (!selectedRunId) return;
@@ -73,7 +79,31 @@ export function ProductWorkspaceView() {
 
   useEffect(() => {
     void loadDetail();
+    void fetch('/api/v4/deploy/providers')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { providers?: { id: string; name: string; installed: boolean }[] } | null) => {
+        if (d?.providers) setDeployProviders(d.providers);
+      })
+      .catch(() => {});
   }, [loadDetail]);
+
+  async function deployProduct() {
+    if (!selectedRunId) return;
+    setBusy(true);
+    setActionMsg('');
+    try {
+      const resp = await fetch(`/api/v4/projects/${encodeURIComponent(selectedRunId)}/deploy`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: deployProvider, dry_run: true }),
+      });
+      const data = (await resp.json()) as { ok?: boolean; deployment?: { target_url?: string; status?: string }; error?: string };
+      if (data.deployment?.target_url) setDeployUrl(data.deployment.target_url);
+      setActionMsg(data.ok ? `Deploy (${deployProvider}): ${data.deployment?.status ?? 'ok'}` : data.error || 'Deploy failed');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function approveAndBuild() {
     if (!selectedRunId) return;
@@ -191,8 +221,26 @@ export function ProductWorkspaceView() {
             <RotateCcw size={14} />
             <span>Undo</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setShowCodeDiff((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded border text-xs ${
+              showCodeDiff
+                ? 'bg-primary-soft text-primary border-primary/40'
+                : 'bg-surface-2 border-border-subtle text-ink-primary'
+            }`}
+          >
+            <Code2 size={14} />
+            <span>{t('code_diff_tab')}</span>
+          </button>
         </div>
       </div>
+
+      {showCodeDiff && (
+        <Suspense fallback={<div className="p-4 text-xs text-ink-muted">Loading Code & Diff...</div>}>
+          <CodeDiffDrawer projectId={run.id} onUndo={() => void undoRun()} />
+        </Suspense>
+      )}
 
       {actionMsg && (
         <div className="p-3 rounded-lg bg-surface-2 border border-primary/40 text-xs text-ink-primary font-mono">
@@ -302,15 +350,59 @@ export function ProductWorkspaceView() {
                 className="px-3 py-1.5 rounded bg-surface-1 border border-border-subtle font-mono text-xs text-ink-primary"
               />
             </div>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void shipProduct()}
-              className="self-start inline-flex items-center gap-1.5 px-4 py-2 rounded bg-success text-on-primary text-xs font-medium disabled:opacity-50"
-            >
-              <Rocket size={14} />
-              <span>Approve & Ship Release</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void shipProduct()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-success text-on-primary text-xs font-medium disabled:opacity-50"
+              >
+                <Rocket size={14} />
+                <span>Approve & Ship Release</span>
+              </button>
+              <select
+                aria-label={t('deploy_providers_label')}
+                value={deployProvider}
+                onChange={(e) => setDeployProvider(e.target.value)}
+                className="px-2.5 py-1.5 rounded bg-surface-1 border border-border-subtle font-mono text-xs text-ink-primary"
+              >
+                {(deployProviders.length > 0
+                  ? deployProviders
+                  : [
+                      { id: 'cloudflare', name: 'Cloudflare (wrangler)', installed: false },
+                      { id: 'cloud_run', name: 'Google Cloud Run', installed: false },
+                      { id: 'kamal', name: 'Kamal', installed: false },
+                      { id: 'coolify', name: 'Coolify', installed: false },
+                      { id: 'github_pages', name: 'GitHub Pages', installed: false },
+                    ]
+                ).map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void deployProduct()}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-primary text-on-primary text-xs font-medium disabled:opacity-50"
+              >
+                <CloudUpload size={14} />
+                <span>{t('deploy_btn')}</span>
+              </button>
+              {deployUrl && (
+                <a
+                  href={deployUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  dir="ltr"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-success-bg text-success font-mono text-[11px]"
+                >
+                  <ExternalLink size={11} />
+                  <span>{deployUrl}</span>
+                </a>
+              )}
+            </div>
           </section>
         </div>
       </div>

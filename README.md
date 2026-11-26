@@ -1,13 +1,13 @@
-# PraXis OS v5.3.1 — The Autonomous Software Civilization
+# PraXis OS v5.4.0 — The Autonomous Software Civilization
 
 > **Intelligence, made real.** From intent to living software.  
-> **Version:** `v5.3.1` | **License:** Proprietary (Copyright (c) 2026 PraXis OS, Omar Sherif. All Rights Reserved.)
+> **Version:** `v5.4.0` | **License:** Proprietary (Copyright (c) 2026 PraXis OS, Omar Sherif. All Rights Reserved.)
 
 ---
 
 ## 1. What PraXis OS Is & Proprietary License Notice
 
-PraXis OS (`v5.3.1`) is a sovereign, localhost-first autonomous software engineering platform that turns plain-language product intent into verified, runnable software, desktop applications, mobile bundles, and audited release artifacts.
+PraXis OS (`v5.4.0`) is a sovereign, localhost-first autonomous software engineering platform that turns plain-language product intent into verified, runnable software, desktop applications, mobile bundles, and audited release artifacts.
 
 Instead of acting as a single chat box, PraXis OS orchestrates a complete engineering civilization on your own machine: persistent SQLite WAL + FTS5 memory, mathematical verification via Z3 SMT, combinatorial scheduling via OR-Tools, a 4-tier LLM routing fabric (`BifrostRouter`), 12 external capability adapter slots, and a calm React + Tauri v2 desktop cockpit paired with an Android companion bundle.
 
@@ -32,7 +32,7 @@ PraXis OS is distributed under a **Proprietary License (All Rights Reserved)** �
 
 | Module | Package | Responsibility |
 | :--- | :--- | :--- |
-| **PraXis OS (Kernel)** | `src/praxis_os/` | 38-table SQLite WAL/FTS5 spine, 76 MCP tools (`praxis-os --mcp-stdio`), XDG paths, CLI, and release pipeline (`praxis ship`). |
+| **PraXis OS (Kernel)** | `src/praxis_os/` | 39-table SQLite WAL/FTS5 spine, 76 MCP tools (`praxis-os --mcp-stdio`), XDG paths, CLI, and release pipeline (`praxis ship`). |
 | **PraXis Mind** | `src/praxis_mind/` | Hybrid FTS5 + ONNX memory vault, `BifrostRouter` (Tier 0–4), and deterministic reasoning & prompt compilation. |
 | **PraXis Forge** | `src/praxis_forge/` | 12-slot Universal Tool Registry, `factory_runner`, `spec_kit`, dual browser routing, and Zig/APE/WASM/Tauri builders. |
 | **PraXis Sentinel** | `src/praxis_sentinel/` | 12-Gate Proof-of-Done engine, Z3 SMT theorem prover (including cartridge FSM verification), Gitleaks, CycloneDX 1.5 SBOM, and SLSA-3 provenance. |
@@ -46,9 +46,9 @@ PraXis OS is distributed under a **Proprietary License (All Rights Reserved)** �
 - **Desktop Shell (`src-tauri/`):** Native Tauri v2 binary (`praxis-desktop`) embedding the compiled React frontend (`frontend/dist/`) with `--features custom-protocol`.
 - **Bundled Sidecar (`sidecar_main.py`):** PyInstaller-compiled `praxis-sidecar` manages the local `127.0.0.1:8420` Command server and Aegis daemon lifecycle automatically when launching the desktop app.
 
-### 38-Table SQLite WAL + FTS5 Spine
+### 39-Table SQLite WAL + FTS5 Spine
 
-- **Exact Schema:** **38** user-facing tables (**38** transactional WAL tables + **0** FTS5 full-text virtual tables; SQLite's internal FTS5 shadow tables `*_data`, `*_idx`, `*_content`, `*_docsize`, `*_config` are excluded from the logical count).
+- **Exact Schema:** **39** user-facing tables (**39** transactional WAL tables + **0** FTS5 full-text virtual tables; SQLite's internal FTS5 shadow tables `*_data`, `*_idx`, `*_content`, `*_docsize`, `*_config` are excluded from the logical count).
 - **XDG Storage (`src/praxis_os/paths.py`):** All runtime databases, caches, workspaces, and session tokens live under `$XDG_CACHE_HOME/praxis` (`~/.cache/praxis`) and `$XDG_CONFIG_HOME/praxis`, keeping the repository working tree spotless.
 
 ### Dual Autonomous Browsers
@@ -64,7 +64,7 @@ You do not need to be a systems engineer to use PraXis OS. Follow this path from
 
 ### Installing on Linux, Windows, macOS & Android
 
-- **Linux / macOS / Windows (Desktop App):** Download the latest `v5.3.1` Tauri v2 installer or AppImage/DMG/MSI from GitHub Releases, or launch locally via `praxis-desktop`. The bundled sidecar starts the local engine automatically on `127.0.0.1:8420`.
+- **Linux / macOS / Windows (Desktop App):** Download the latest `v5.4.0` Tauri v2 installer or AppImage/DMG/MSI from GitHub Releases, or launch locally via `praxis-desktop`. The bundled sidecar starts the local engine automatically on `127.0.0.1:8420`.
 - **Python / CLI Install:**
   ```bash
   pip install -e ".[solver]"
@@ -252,4 +252,4 @@ PraXis Command is **localhost-first and fail-closed by default**:
 
 ---
 
-*PraXis OS v5.3.1 — Built for deterministic, verified software engineering.*
+*PraXis OS v5.4.0 — Built for deterministic, verified software engineering.*

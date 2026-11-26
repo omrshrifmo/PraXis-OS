@@ -54,6 +54,7 @@ const NAV_ITEMS: NavEntry[] = [
   { id: 'aegis', labelKey: 'nav_aegis', code: 'PRX-14', icon: Shield, proOnly: true },
   { id: 'remote', labelKey: 'nav_remote', code: 'PRX-15', icon: Radio, proOnly: true },
   { id: 'gates', labelKey: 'nav_gates', code: 'PRX-16', icon: ShieldCheck, badge: '12/12', proOnly: true },
+  { id: 'settings', labelKey: 'nav_settings', code: 'PRX-17', icon: Settings },
 ];
 
 const THEMES: ThemeId[] = ['onyx-dark', 'slate-obsidian', 'hc-terminal', 'daylight-light'];
@@ -86,7 +87,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const [orgs, setOrgs] = useState<{ id: string; name: string }[]>([]);
   const [brands, setBrands] = useState<{ id: string; org_id: string; name: string }[]>([]);
-  const [focusMode, setFocusMode] = useState<boolean>(false);
+  const [focusMode, setFocusMode] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem('praxis_focus_mode');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
 
   const FOCUS_IDS = new Set<RouteId>(['my-products', 'factory-floor', 'aegis', 'settings']);
 
@@ -130,7 +138,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               data-testid="focus-mode-toggle"
-              onClick={() => setFocusMode((v) => !v)}
+              onClick={() =>
+                setFocusMode((v) => {
+                  const next = !v;
+                  try {
+                    window.localStorage.setItem('praxis_focus_mode', String(next));
+                  } catch {
+                    // ignore storage errors in headless tests
+                  }
+                  return next;
+                })
+              }
               className={`flex-1 px-2 py-1 rounded text-[11px] font-mono border transition-colors ${
                 focusMode
                   ? 'bg-primary-soft text-primary border-primary/30'

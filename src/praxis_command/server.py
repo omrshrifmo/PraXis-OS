@@ -40,8 +40,8 @@ PRAXIS_HOST = os.environ.get("PRAXIS_HOST", "127.0.0.1")
 PRAXIS_PORT = int(os.environ.get("PRAXIS_PORT", "8420"))
 PRAXIS_SSL_PORT = int(os.environ.get("PRAXIS_SSL_PORT", "8443"))
 PRAXIS_ROOT = paths.PRAXIS_HOME
-WEB_ROOT = Path(__file__).parent / "web_suite"
 FRONTEND_DIST = PRAXIS_ROOT / "frontend" / "dist"
+WEB_ROOT = FRONTEND_DIST
 MOBILE_ROOT = Path(__file__).parent / "mobile"
 LOCALES_ROOT = Path(__file__).parent / "locales"
 ASSETS_ROOT = PRAXIS_ROOT / "assets"
@@ -730,6 +730,8 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             return
 
         if path.startswith("/api/mission/") and path.endswith("/download"):
+            if not self._require_auth():
+                return
             mission_id = path[len("/api/mission/"):-len("/download")].strip("/")
             ws_root = paths.WORKSPACES_DIR
             matched = list(ws_root.glob(f"mission_{mission_id}*"))
@@ -1281,7 +1283,7 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
                 pass
 
             # Trigger build execution via ProductSynthesizer
-            from praxis_forge.product_builder import ProductSynthesizer
+            from praxis_forge.factory_runner import ProductSynthesizer
             synthesizer = ProductSynthesizer(db=db)
             synth_res = synthesizer.synthesize_product(mission_id=mission_id, objective=objective, preset=preset)
 
@@ -1419,14 +1421,21 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
 
         if path == "/api/voice/commission":
             whisper_bin = shutil.which("whisper") or shutil.which("whisper.cpp")
-            if not whisper_bin:
+            has_audio = bool(payload.get("audio") or payload.get("audio_base64") or payload.get("audio_path"))
+            if not whisper_bin or not has_audio:
                 self._send_json(501, {
-                    "status": "not_implemented",
-                    "error": "Local Whisper binary not installed",
+                    "status": "unavailable",
+                    "detail": "Whisper STT transcription requires installed whisper binary and audio input",
                 })
                 return
-            text_intent = payload.get("text") or payload.get("intent")
-            transcription = text_intent or "Build and verify autonomous software civilization module."
+            text_intent = str(payload.get("text") or payload.get("intent") or "").strip()
+            if not text_intent:
+                self._send_json(501, {
+                    "status": "unavailable",
+                    "detail": "Whisper STT transcription requires installed whisper binary and audio input",
+                })
+                return
+            transcription = text_intent
             db = _get_db()
             mission_id = f"msn_voice_{int(time.time() * 1000)}"
             now_ts = time.time()

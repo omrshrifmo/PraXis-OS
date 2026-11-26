@@ -5,6 +5,15 @@ All notable changes to the PraXis OS Civilization project will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.3.1] - 2026-11-26
+
+### Fixed & Hardened (Spotless Cleanup, Full Pytest CI, Z3 Cartridge FSMs & Wiki README)
+- **Security & Import Guards (`server.py`, `z3_verifier.py`, `api_v4.py`):** Added `_require_auth()` to `GET /api/mission/*/download`, replaced fake `/api/voice/commission` fallback with honest `HTTP 501`, guarded top-level `import z3` with graceful fallback, and replaced silent exception swallowing on `portfolio_audit_log` with `logging.warning(...)`.
+- **Honest Sentinel Gates (`gates.py`, `z3_verifier.py`):** Added `Z3Verifier.verify_cartridge_fsms()` for Gate 4 real YAML FSM verification, scoped Gate 6 exclusively to React `frontend/` + Vitest with honest failure reporting, updated Gate 9 README assertions (`>= 10 KB`, `Proprietary`, `Beginner Guide`, `Pro`), and updated Gate 11 docstrings from Apache-2.0 to Proprietary License.
+- **Exact 38-Table Count & Wiki `README.md` (`readme_generator.py`, `MISSION.yaml`):** Excluded SQLite FTS5 internal shadow tables (`38` tables: 33 WAL + 5 FTS5) and upgraded `readme_generator.py` to generate a complete `>= 12 KB` encyclopedic Wiki `README.md` covering architecture, Beginner Guide, Pro Guide, security, and troubleshooting.
+- **Focus Mode & Legacy Pruning (`AppShell.tsx`, `PeerEnginesView.tsx`):** Defaulted `focusMode` to `true` (persisted in `localStorage`) with all 4 Focus items (`My Products`, `Build`, `Activity & Questions`, `Settings`) + `All Workspaces (⌘K)`, removed `/cache/praxis/worktrees` from `PeerEnginesView.tsx`, migrated `desktop/` configs to `config/`, migrated `ProductSynthesizer` to `factory_runner.py`, and pruned dead `web_suite/`, `desktop/`, and `product_builder.py` while keeping `mobile/` intact.
+- **Full Pytest CI (`.github/workflows/ci-quality.yml`):** Removed 3-file filtering so CI runs the full `pytest -q -k "not live_server"` suite.
+
 ## [5.2.2] - 2026-11-25
 
 ### Fixed & Hardened (Single-Source Versioning, Team Approval Security & Android CI Accuracy)

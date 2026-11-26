@@ -98,7 +98,7 @@ export function PeerEnginesView() {
         <div className="p-3.5 rounded-lg bg-surface-2 border border-border-subtle">
           <div className="font-mono text-[10px] text-ink-muted uppercase">Worktree Root</div>
           <div className="font-mono text-sm text-ink-primary truncate mt-1.5">
-            {data?.worktree_root ?? '/cache/praxis/worktrees'}
+            {data?.worktree_root ?? '~/.cache/praxis/worktrees'}
           </div>
           <div className="text-[11px] text-ink-muted mt-0.5">Isolated git sandboxes</div>
         </div>

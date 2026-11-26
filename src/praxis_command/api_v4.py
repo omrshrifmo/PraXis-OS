@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import logging
 import re
 import socket
 import time
@@ -505,8 +506,8 @@ def handle_v4_write(handler: Any, method: str, path: str, payload: dict[str, Any
                 ),
             )
             db.conn.commit()
-        except Exception:
-            pass
+        except Exception as exc:
+            logging.getLogger(__name__).warning("Failed to record tool_install audit log for %s: %s", tid, exc)
         handler._send_json(200, {"status": "ok" if res.get("ok") or res.get("status") == "approval_required" else "error", **res})
     elif re.match(r"^/api/v4/tools/([^/]+)/enforce$", path) and method == "POST":
         tid = urllib.parse.unquote(path.split("/")[4])

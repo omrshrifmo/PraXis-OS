@@ -291,7 +291,7 @@ def generate_handbook(root: Path, version: str = "4.0.0") -> str:
         "",
         "### 7.1 Command Cockpit Web Suite Architecture (`command_cockpit.html`)",
         "",
-        "The primary human interface is served at `http://127.0.0.1:8420/` via `src/praxis_command/web_suite/command_cockpit.html`.",
+        "The primary human interface is served at `http://127.0.0.1:8420/` via `frontend/dist/index.html`.",
         "It provides a dual-experience interface optimized for both zero-distraction focus and deep engineering introspection:",
         "",
         "#### 1. Calm Focus Mode (Default View, `ui_mode == 'focus'`)",

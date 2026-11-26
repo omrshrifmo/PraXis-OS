@@ -8,9 +8,13 @@ Uses native Z3 SMT solver (z3-solver) to mathematically prove:
 from __future__ import annotations
 
 import time
+from pathlib import Path
 from typing import Any
 
-import z3
+try:
+    import z3
+except ImportError:
+    z3 = None  # type: ignore[assignment]
 
 
 class Z3Verifier:
@@ -19,7 +23,16 @@ class Z3Verifier:
     def __init__(self) -> None:
         """Initialize the Z3 SMT verification engine."""
         self.engine = "z3-smt2"
-        self.version = z3.get_version_string()
+        self.version = z3.get_version_string() if z3 is not None else "unavailable"
+
+    def _unavailable(self, name: str) -> dict[str, Any]:
+        return {
+            "name": name,
+            "passed": False,
+            "verified": False,
+            "reason": "z3-solver not installed",
+            "engine": self.engine,
+        }
 
     def verify_no_deadlocks(self, dag_json: dict[str, Any] | None = None) -> dict[str, Any]:
         """Prove DAG/FSM deadlock and cycle freedom via Z3 integer topological ranking.
@@ -29,6 +42,8 @@ class Z3Verifier:
         r(u) < r(v). Furthermore, under those edge constraints, asserting that any
         reachable ancestor-descendant pair (src, dst) satisfies r(dst) <= r(src) is UNSAT.
         """
+        if z3 is None:
+            return self._unavailable("deadlock_freedom")
         t0 = time.perf_counter()
         if not dag_json:
             dag_json = {
@@ -146,6 +161,8 @@ class Z3Verifier:
              RealVal expressions and verifies that each row satisfies the conservation equation
              within 1e-4 tolerance and non-negative constraints.
         """
+        if z3 is None:
+            return self._unavailable("financial_conservation")
         t0 = time.perf_counter()
         solver = z3.Solver()
 
@@ -243,6 +260,10 @@ class Z3Verifier:
           2. Concrete operation batch check: verifies each operation in `operations` carries a
              deterministic dedup_token / op_id so duplicate replays never increment applied_count > 1.
         """
+        if z3 is None:
+            return self._unavailable("financial_conservation")
+        if z3 is None:
+            return self._unavailable("sync_idempotency")
         t0 = time.perf_counter()
         solver = z3.Solver()
 
@@ -318,6 +339,92 @@ class Z3Verifier:
                 if passed
                 else f"Z3 Theorem Prover (v{self.version}): Non-idempotent operations lacking dedup tokens: {non_idempotent_ops}"
             ),
+        }
+
+    def verify_cartridge_fsms(self, cartridges_dir: Path) -> dict[str, Any]:
+        """Parse cartridges/*.yaml and prove FSM deadlock-freedom via Z3 bounded reachability."""
+        if z3 is None:
+            return self._unavailable("cartridge_fsms")
+        import yaml
+
+        t0 = time.perf_counter()
+        c_dir = Path(cartridges_dir)
+        yaml_files = sorted(c_dir.glob("*.yaml")) if c_dir.is_dir() else []
+        if not yaml_files:
+            return {
+                "name": "cartridge_fsms",
+                "passed": False,
+                "verified": False,
+                "checked": 0,
+                "failures": ["No cartridge YAML files found"],
+                "engine": self.engine,
+                "duration_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+            }
+
+        failures: list[str] = []
+        checked = 0
+        for p in yaml_files:
+            data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+            states = [str(s) for s in (data.get("fsm_states") or [])]
+            trans = data.get("fsm_transitions") or []
+            if not states or not trans:
+                failures.append(f"{p.name}: missing fsm_states or fsm_transitions")
+                continue
+            idx = {s: i for i, s in enumerate(states)}
+            edges: list[tuple[int, int]] = []
+            bad_ref = False
+            for t in trans:
+                u_s, v_s = str(t.get("from", "")), str(t.get("to", ""))
+                if u_s not in idx or v_s not in idx:
+                    failures.append(f"{p.name}: transition {u_s!r}->{v_s!r} references unknown state")
+                    bad_ref = True
+                    break
+                edges.append((idx[u_s], idx[v_s]))
+            if bad_ref:
+                continue
+
+            n = len(states)
+            out_deg = {i: 0 for i in range(n)}
+            for u, _v in edges:
+                out_deg[u] += 1
+            terminals = [i for i in range(n) if out_deg[i] == 0]
+
+            def _z3_can_reach(start: int, targets: list[int]) -> bool:
+                s = z3.Solver()
+                steps = [z3.Int(f"st_{k}") for k in range(n + 1)]
+                s.add(steps[0] == start)
+                for k in range(n):
+                    step_edges = (
+                        z3.Or([z3.And(steps[k] == u, steps[k + 1] == v) for u, v in edges])
+                        if edges
+                        else False
+                    )
+                    s.add(z3.Or(steps[k] == steps[k + 1], step_edges))
+                s.add(z3.Or([steps[n] == t for t in targets]))
+                return s.check() == z3.sat
+
+            if terminals:
+                trapped = [states[i] for i in range(n) if not _z3_can_reach(i, terminals)]
+                if trapped:
+                    failures.append(f"{p.name}: cyclic/deadlock trap in states {trapped}")
+                    continue
+            else:
+                stuck = [states[i] for i in range(n) if out_deg[i] == 0]
+                if stuck:
+                    failures.append(f"{p.name}: dead-end states {stuck}")
+                    continue
+            checked += 1
+
+        passed = len(failures) == 0 and checked == len(yaml_files)
+        return {
+            "name": "cartridge_fsms",
+            "passed": passed,
+            "verified": passed,
+            "checked": checked,
+            "total": len(yaml_files),
+            "failures": failures,
+            "engine": self.engine,
+            "duration_ms": round((time.perf_counter() - t0) * 1000.0, 3),
         }
 
     def verify_all(self) -> dict[str, Any]:

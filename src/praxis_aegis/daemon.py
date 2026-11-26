@@ -68,7 +68,7 @@ def process_one_mission(db: PraxisDB, mission_id: str, objective: str) -> dict:
     db.conn.execute("UPDATE missions SET status = 'building', updated_at = ? WHERE id = ?", (now, mission_id))
     db.conn.commit()
 
-    from praxis_forge.product_builder import ProductSynthesizer
+    from praxis_forge.factory_runner import ProductSynthesizer
     synthesizer = ProductSynthesizer(db=db)
     synth_res = synthesizer.synthesize_product(mission_id=mission_id, objective=objective)
 

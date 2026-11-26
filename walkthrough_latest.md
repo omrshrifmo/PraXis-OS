@@ -1,6 +1,6 @@
 # PraXis OS Architectural Walkthrough & Verification Summary
-> **Version:** 4.1.0  
-> **Timestamp:** 2026-11-25 02:55:31 UTC  
+> **Version:** 5.3.1  
+> **Timestamp:** 2026-11-26 21:15:17 UTC  
 
 ## 1. Executive Summary
 PraXis OS is the Autonomous Software Civilization: a fully self-contained, zero-bloat runtime
@@ -17,7 +17,7 @@ executing from natural language intent directly to verified, living production s
 8. **PraXis Silicon:** Hardware Studio MCU pinout solver (`ESP32-S3`, `Zephyr`, `RISC-V`), ISR waveform analyzer, energy/latency optimizer.
 
 ## 3. Human Experience & Cockpit Architecture (`command_cockpit.html`)
-The PraXis Command UI (`src/praxis_command/web_suite/command_cockpit.html`) provides a human-centered control plane:
+The PraXis Command UI (`frontend/dist/index.html`) provides a human-centered control plane:
 - **Calm Focus Mode (Default View):** Zero internal jargon or telemetry walls visible. 3-zone layout:
   - *Left Sidebar:* Active projects, recent tasks, phone pairing status, and pure single-language switcher (`en` vs `ar-EG`).
   - *Center Workspace:* Large natural prompt bar, 4 visual starter cards (*Build a Web App*, *Fix an Existing Repo*, *Build a POS / Store*, *Automate a Workflow*), 3-level autonomy slider (*Ask Me First* | *Balanced* | *Full Autopilot*), 4-step plain-language live stepper (*Planning* → *Building* → *Checking Quality* → *Ready to Preview*), and plain-language Error Doctor banner with 1-click auto-fix (`POST /api/doctor/fix`).

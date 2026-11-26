@@ -1,6 +1,6 @@
 [package]
 name = "praxis-desktop"
-version = "5.3.0"
+version = "5.3.1"
 description = "PraXis OS — Onyx Command Cockpit (Tauri v2)"
 authors = ["PraXis OS Civilization Team"]
 edition = "2021"

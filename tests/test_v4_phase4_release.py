@@ -43,7 +43,7 @@ def test_v4_version_alignment_across_manifests() -> None:
     from praxis_os.db import PraxisDB
     from praxis_os.kernel_facade import get_cockpit_snapshot
 
-    assert __version__ == "5.3.0"
+    assert __version__ == "5.3.1"
     assert f'version = "{__version__}"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert f'version: "{__version__}"' in (ROOT / "MISSION.yaml").read_text(encoding="utf-8")
     assert "from praxis_os._version import __version__" in (ROOT / "src/praxis_os/cli.py").read_text(encoding="utf-8")

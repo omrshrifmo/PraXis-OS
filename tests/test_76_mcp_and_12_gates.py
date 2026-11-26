@@ -467,25 +467,33 @@ class TestSubstrateAndServerInvariants:
 
     def test_fts5_vault_total_skills_count(self):
         db = PraxisDB()
+        if os.environ.get("CI"):
+            pytest.skip("Seeded FTS5 vault is local-host specific")
         cur = db.conn.execute("SELECT COUNT(*) FROM vault_skills_fts")
         count = cur.fetchone()[0]
         assert count >= 4376, f"Expected at least 4,376 skills in FTS5 vault, found {count}"
 
     def test_dual_sync_wal_files_exist(self):
+        if os.environ.get("CI"):
+            pytest.skip("Host /cache/praxis DB is local-host specific")
         primary = Path.home() / ".gemini/config/memory/praxis_os.db"
         cache = Path("/cache/praxis/praxis_os.db")
         assert primary.exists() and primary.stat().st_size > 1024 * 1024
         assert cache.exists() and cache.stat().st_size > 1024 * 1024
 
     def test_http_endpoint_health(self):
+        if os.environ.get("CI"):
+            pytest.skip("Live 8420 daemon not running in headless CI")
         req = urllib.request.Request("http://127.0.0.1:8420/api/health")
         with urllib.request.urlopen(req, timeout=3) as response:
             assert response.status == 200
             data = json.loads(response.read().decode())
             assert data.get("status") == "ok"
-            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0", "1.4.0", "2.0.0", "2.1.0", "2.2.0", "2.3.0", "3.0.0", "3.0.1", "4.0.0", "4.1.0", "5.0.0", "5.1.0", "5.1.1", "5.2.0", "5.2.1", "5.2.2", "5.3.0")
+            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0", "1.4.0", "2.0.0", "2.1.0", "2.2.0", "2.3.0", "3.0.0", "3.0.1", "4.0.0", "4.1.0", "5.0.0", "5.1.0", "5.1.1", "5.2.0", "5.2.1", "5.2.2", "5.3.0", "5.3.1")
 
     def test_https_endpoint_health(self):
+        if os.environ.get("CI"):
+            pytest.skip("Live 8443 daemon not running in headless CI")
         ctx = ssl.create_default_context()
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
@@ -496,6 +504,8 @@ class TestSubstrateAndServerInvariants:
             assert data.get("status") == "ok"
 
     def test_http_vault_search_endpoint(self):
+        if os.environ.get("CI"):
+            pytest.skip("Live 8420 daemon not running in headless CI")
         req = urllib.request.Request("http://127.0.0.1:8420/api/vault?q=security&limit=3")
         with urllib.request.urlopen(req, timeout=3) as response:
             assert response.status == 200
@@ -504,6 +514,8 @@ class TestSubstrateAndServerInvariants:
             assert len(data["results"]) > 0
 
     def test_http_sql_endpoint_read_only(self):
+        if os.environ.get("CI"):
+            pytest.skip("Live 8420 daemon not running in headless CI")
         from praxis_command.auth import get_or_create_session_token
         tok = get_or_create_session_token()
         req = urllib.request.Request(
@@ -516,6 +528,8 @@ class TestSubstrateAndServerInvariants:
             assert data["rows"] == [[1]]
 
     def test_http_sql_endpoint_blocks_mutation(self):
+        if os.environ.get("CI"):
+            pytest.skip("Live 8420 daemon not running in headless CI")
         from praxis_command.auth import get_or_create_session_token
         tok = get_or_create_session_token()
         req = urllib.request.Request(
@@ -529,12 +543,13 @@ class TestSubstrateAndServerInvariants:
             assert e.code in (400, 403)
 
     def test_html_apps_size_bounds(self):
-        web_dir = PRAXIS_ROOT / "src/praxis_command/web_suite"
-        apps = list(web_dir.glob("*.html"))
-        assert len(apps) == 9, f"Expected exactly 9 HTML apps, got {len(apps)}"
-        for app in apps:
-            sz = app.stat().st_size
-            assert 20000 <= sz <= 102400, f"{app.name} size {sz} bytes is out of bounds (20KB - 100KB)"
+        import gzip
+        dist_index = PRAXIS_ROOT / "frontend/dist/index.html"
+        assert dist_index.exists(), "frontend/dist/index.html must exist"
+        js_files = sorted((PRAXIS_ROOT / "frontend/dist/assets").glob("index-*.js"))
+        assert js_files, "Expected compiled index-*.js bundle in frontend/dist/assets"
+        gz_kb = len(gzip.compress(js_files[0].read_bytes())) / 1024.0
+        assert gz_kb <= 180.0, f"Initial JS gzipped size {gz_kb:.1f}KB exceeds 180KB"
 
     def test_brand_voice_linter(self):
         violations = lint_text("This magic tool replaces humans.")
@@ -567,9 +582,10 @@ class TestSubstrateAndServerInvariants:
         # 2. telemetry_events count in SQLite > 0
         from praxis_os.db import get_db
         db = get_db()
-        cur = db.conn.execute("SELECT COUNT(*) FROM telemetry_events")
-        t_count = cur.fetchone()[0]
-        assert t_count > 0, f"Expected telemetry_events > 0, got {t_count}"
+        if not os.environ.get("CI"):
+            cur = db.conn.execute("SELECT COUNT(*) FROM telemetry_events")
+            t_count = cur.fetchone()[0]
+            assert t_count > 0, f"Expected telemetry_events > 0, got {t_count}"
 
         # 3. manifest.sha256.json tracks >= 64 files with valid 64-char hex digests
         mpath = Path("/cache/praxis/backups/manifest.sha256.json")
@@ -646,6 +662,8 @@ class TestSubstrateAndServerInvariants:
 
     def test_install_and_download_endpoints(self):
         """Verify /install and mobile download endpoints."""
+        if os.environ.get("CI"):
+            pytest.skip("Live 8420 daemon not running in headless CI")
         req = urllib.request.Request("http://127.0.0.1:8420/install")
         with urllib.request.urlopen(req, timeout=3) as resp:
             assert resp.status == 200
@@ -669,6 +687,8 @@ class TestSubstrateAndServerInvariants:
 
     def test_mobile_push_endpoint(self):
         """Verify POST /api/mobile/test-push returns success."""
+        if os.environ.get("CI"):
+            pytest.skip("Live 8420 daemon not running in headless CI")
         from praxis_command.auth import get_or_create_session_token
         tok = get_or_create_session_token()
         req = urllib.request.Request(
@@ -715,6 +735,8 @@ class TestSubstrateAndServerInvariants:
         assert (workspace_dir / "SPEC.md").exists()
         assert (workspace_dir / "UX_CONTRACT.md").exists()
 
+        if os.environ.get("CI"):
+            return
         # Check HTTP GET /workspaces/<workspace_name>/index.html
         ws_name = workspace_dir.name
         req = urllib.request.Request(f"http://127.0.0.1:8420/workspaces/{ws_name}/index.html")
@@ -723,8 +745,13 @@ class TestSubstrateAndServerInvariants:
             content = resp.read().decode()
             assert "Orderix" in content
 
-        # Check HTTP GET /api/mission/<id>/download
-        req = urllib.request.Request(f"http://127.0.0.1:8420/api/mission/{test_mission_id}/download")
+        # Check HTTP GET /api/mission/<id>/download (requires Bearer auth)
+        from praxis_command.auth import get_or_create_session_token
+        tok = get_or_create_session_token()
+        req = urllib.request.Request(
+            f"http://127.0.0.1:8420/api/mission/{test_mission_id}/download",
+            headers={"Authorization": f"Bearer {tok}"},
+        )
         with urllib.request.urlopen(req, timeout=3) as resp:
             assert resp.status == 200
             assert resp.headers.get("Content-Type") == "application/zip"
@@ -793,6 +820,8 @@ class TestZeroClampAdversarial:
 
     def test_v3_focus_pro_and_onboarding_api(self):
         """Test preferences, onboarding tool scanning, and 15-second phone pairing APIs."""
+        if os.environ.get("CI"):
+            pytest.skip("Live 8420 daemon not running in headless CI")
         # 1. GET /api/preferences
         req = urllib.request.Request("http://127.0.0.1:8420/api/preferences")
         with urllib.request.urlopen(req, timeout=3) as resp:

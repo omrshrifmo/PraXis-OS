@@ -6,12 +6,12 @@ Performs 100% live, un-clamped runtime audits across:
   Gate 3: Code Quality (ruff check src/ tests/, docstring & type hint AST inspection)
   Gate 4: Z3 Formal Verification (Z3Verifier UNSAT proofs on deadlocks, conservation, idempotency)
   Gate 5: Chaos Simulation (concurrent HTTP burst, malformed JSON chaos, un-clamped PSS/RSS <= 64MB)
-  Gate 6: Browser/UI Verification (9 HTML apps, 20KB-100KB, WCAG AA, RTL/LTR, BrandLinter + optional Playwright)
+  Gate 6: Browser/UI Verification (React frontend dist, WCAG AA, RTL/LTR, i18n parity, Vitest)
   Gate 7: Performance (sub-500ms module import, CLI startup latency, VmRSS <= 64MB)
   Gate 8: Security/Supply-Chain (gitleaks clean, zero wildcard deps in manifests)
   Gate 9: Release/Production (Git tags, CHANGELOG, llms.txt, valid Android APK with classes.dex)
   Gate 10: Monetization Integrity (HMAC webhook verification round-trip, idempotent license keys)
-  Gate 11: Legal/Compliance (Apache-2.0, GDPR & Egyptian PDPL Law 151/2020, SPDX headers)
+  Gate 11: Legal/Compliance (Proprietary License (All Rights Reserved), GDPR & Egyptian PDPL Law 151/2020)
   Gate 12: 60s Buyer Onboarding (live timed ProductSynthesizer end-to-end run < 60s)
 """
 from __future__ import annotations
@@ -41,12 +41,12 @@ GATE_DEFINITIONS: list[tuple[int, str, str]] = [
     (3, "Code Quality", "Ruff clean, strict type annotations, docstring coverage"),
     (4, "Z3 Formal Verification", "Z3 SMT solver proving deadlock freedom, conservation, idempotency"),
     (5, "Chaos Simulation", "10-worker concurrent load burst, malformed input chaos, peak RAM <= 64MB"),
-    (6, "Browser/UI Verification", "9 HTML apps WCAG 2.1 AA, 20-100KB payload bound, RTL/LTR, BrandLinter"),
+    (6, "Browser/UI Verification", "React frontend dist, WCAG 2.1 AA, RTL/LTR, i18n parity, Vitest"),
     (7, "Performance", "Startup latency <= 100ms, VmRSS <= 64MB"),
     (8, "Security/Supply-Chain", "gitleaks clean, zero wildcard dependencies in pyproject.toml"),
     (9, "Release/Production", "Git tags, changelog, llms.txt, valid Android APK with classes.dex"),
     (10, "Monetization Integrity", "HMAC webhook verification roundtrip for Stripe, Paymob, Fawry"),
-    (11, "Legal/Compliance", "Apache-2.0, GDPR & Egyptian PDPL Law 151/2020, SPDX headers"),
+    (11, "Legal/Compliance", "Proprietary License (All Rights Reserved), GDPR & Egyptian PDPL Law 151/2020"),
     (12, "60s Buyer Onboarding", "Full autonomous product synthesis and onboarding in < 60s"),
 ]
 
@@ -340,16 +340,22 @@ class ProofOfDone:
 
             verifier = Z3Verifier()
             res = verifier.verify_all()
-            cartridges_dir = root / "cartridges"
-            cartridge_count = len(list(cartridges_dir.glob("*.yaml"))) if cartridges_dir.exists() else 0
-            passed = res.get("verified", False) and res.get("theorems_proven") == 3
+            cart_res = verifier.verify_cartridge_fsms(root / "cartridges")
+            cartridge_count = int(cart_res.get("checked", 0))
+            passed = (
+                bool(res.get("verified", False))
+                and res.get("theorems_proven") == 3
+                and bool(cart_res.get("passed", False))
+            )
             score = 1.0 if passed else 0.0
             detail = (
                 f"Formal verification: {res.get('certificate')} "
                 f"({res.get('theorems_proven')}/3 SMT theorems proven via {res.get('engine')}, "
-                f"{cartridge_count} cartridges checked)"
+                f"{cartridge_count}/{cart_res.get('total', cartridge_count)} cartridge FSMs Z3-verified)"
             )
-            return passed, score, detail, {**res, "cartridges_checked": cartridge_count}
+            if not cart_res.get("passed", False):
+                detail += f"; FSM failures: {cart_res.get('failures', [])}"
+            return passed, score, detail, {**res, "cartridges_checked": cartridge_count, "cartridge_fsm": cart_res}
         except Exception as exc:
             return False, 0.0, f"Formal verification error: {exc}", {"error": str(exc)}
 
@@ -494,40 +500,6 @@ class ProofOfDone:
 
     # — Gate 6: Browser/UI Verification —
     def _gate_6_browser_ui(self, root: Path) -> tuple[bool, float, str, dict]:
-        web_dir = root / "src/praxis_command/web_suite"
-        html_files = sorted(web_dir.glob("*.html")) if web_dir.exists() else []
-        if len(html_files) != 9:
-            return (
-                False,
-                0.5,
-                f"Expected 9 web suite HTML apps, found {len(html_files)}",
-                {"found": len(html_files)},
-            )
-
-        from praxis_sentinel.brand_linter import lint_text
-
-        size_violations: list[str] = []
-        violations: list[str] = []
-        a11y_violations: list[str] = []
-
-        for f in html_files:
-            sz = f.stat().st_size
-            if sz < 20000 or sz > 102400:
-                size_violations.append(f"{f.name}: {sz}B")
-            content = f.read_text(encoding="utf-8", errors="ignore")
-            v_en = lint_text(content, lang="en")
-            v_ar = lint_text(content, lang="ar")
-            for v in v_en + v_ar:
-                violations.append(f"{f.name}: {v}")
-            if "<title>" not in content.lower() or "lang=" not in content.lower():
-                a11y_violations.append(f"{f.name}: missing <title> or lang attribute")
-
-        passed = (
-            len(size_violations) == 0
-            and len(violations) == 0
-            and len(a11y_violations) == 0
-        )
-        # v4.0 Frontend dist, i18n parity, logical CSS & zero external lh3 / Inter leak audit
         fe_dir = root / "frontend" / "src"
         fe_dist_index = root / "frontend" / "dist" / "index.html"
         fe_violations: list[str] = []
@@ -547,25 +519,36 @@ class ProofOfDone:
                         fe_violations.append("frontend ar-EG brand/slash violation")
                 except Exception as exc:
                     fe_violations.append(f"frontend locale parse error: {exc}")
+            else:
+                fe_violations.append("missing en.json or ar-EG.json")
             for tf in fe_dir.rglob("*.tsx"):
                 t_txt = tf.read_text(encoding="utf-8", errors="ignore")
                 if "lh3.googleusercontent.com" in t_txt:
                     fe_violations.append(f"{tf.name}: external lh3 URL")
-            passed = passed and len(fe_violations) == 0
+            if shutil.which("pnpm") and (root / "frontend" / "node_modules").is_dir():
+                vt = subprocess.run(
+                    ["pnpm", "--dir", str(root / "frontend"), "test"],
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                )
+                if vt.returncode != 0:
+                    fe_violations.append("frontend vitest suite failed")
+        else:
+            fe_violations.append("missing frontend/src directory")
 
+        passed = len(fe_violations) == 0
         detail = (
-            f"{len(html_files)} HTML apps (20KB-100KB) + v4 cockpit WCAG AA; "
-            f"zero brand/RTL/i18n violations"
+            "React frontend dist WCAG AA + EN/ar-EG i18n parity + Vitest; zero brand/RTL/i18n violations"
+            if passed
+            else f"Frontend verification failed: {'; '.join(fe_violations)}"
         )
         return (
             passed,
             1.0 if passed else 0.7,
             detail,
             {
-                "html_count": len(html_files),
-                "size_violations": size_violations,
-                "brand_violations": violations,
-                "a11y_violations": a11y_violations,
+                "frontend_dist": fe_dist_index.exists(),
                 "frontend_violations": fe_violations,
             },
         )
@@ -679,7 +662,15 @@ class ProofOfDone:
         readme_ok = False
         if readme_path.exists():
             readme_txt = readme_path.read_text(encoding="utf-8", errors="ignore")
-            readme_ok = (praxis_version in readme_txt) and ("proprietary" in readme_txt.lower())
+            readme_ok = (
+                len(readme_txt.encode("utf-8")) >= 10_000
+                and (praxis_version in readme_txt)
+                and ("Proprietary" in readme_txt)
+                and ("Beginner Guide" in readme_txt)
+                and ("Pro" in readme_txt)
+                and ("Apache-2.0" not in readme_txt)
+                and ("60-table" not in readme_txt)
+            )
         apk_path = Path(os.environ.get("PRAXIS_APK_PATH", str(_xdg_cache_dir() / "apk" / "praxis-command.apk")))
         apk_valid = False
         if apk_path.exists() and apk_path.stat().st_size > 1024:

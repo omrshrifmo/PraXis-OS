@@ -1,5 +1,5 @@
 # PraXis OS Master Engineering & Operations Handbook
-> **Version:** 4.1.0  
+> **Version:** 5.3.1  
 > **Tagline:** Intelligence, made real.  
 > **Core Promise:** From intent to living software.  
 > **Classification:** Sovereign Production Autonomous Software Civilization  
@@ -19,7 +19,7 @@ to deterministic sovereignty, strict RAM ceilings (<= 64MB per worker), and math
 | Sub-Brand Module | Binary / Service | Port / Protocol | Architectural Substrate & Core Role |
 | :--- | :--- | :--- | :--- |
 | **PraXis** | Master Brand | N/A | The Autonomous Software Civilization ("From intent to living software.") |
-| **PraXis OS** | `praxis-os` (`autonomy-kernel`) | stdio JSON-RPC 2.0 | 20-table SQLite WAL spine (`/cache/praxis/praxis_os.db`), 76 native MCP tools, cross-OS APE runtime |
+| **PraXis OS** | `praxis-os` (`autonomy-kernel`) | stdio JSON-RPC 2.0 | 20-table SQLite WAL spine (`~/.cache/praxis/praxis_os.db`), 76 native MCP tools, cross-OS APE runtime |
 | **PraXis Mind** | `praxis-mind` | Internal IPC / CDP | Reasoning & planning: Bifrost 4-Tier router, 12 WebChat council, ML Oracle, <1ms FTS5 vault |
 | **PraXis Forge** | `praxis-forge` | Fork/Exec & Worktree | Engineering & construction: 22 subagent genomes, 11 peer engines, Zig/APE/WASM/Tauri builders |
 | **PraXis Sentinel** | `praxis-sentinel` | Z3 SMT / cgroups | Assurance & security: 12-Gate Proof-of-Done, Z3 SMT prover, chaos load simulation, legal bots |
@@ -1608,7 +1608,7 @@ PraXis OS exposes 76 native MCP tools over standard JSON-RPC 2.0 (`praxis-os --m
 ## Section 3: Dual-Sync SQLite WAL Architecture & All 20 Database Tables
 
 PraXis OS operates a zero-lock, high-concurrency storage substrate using SQLite in Write-Ahead Logging (`WAL`) mode.
-Primary database persistence is held at `~/.gemini/config/memory/praxis_os.db` with dual-sync fallback to `/cache/praxis/praxis_os.db`.
+Primary database persistence is held at `~/.gemini/config/memory/praxis_os.db` with dual-sync fallback to `~/.cache/praxis/praxis_os.db`.
 
 ### 3.1 Pragma Configurations
 ```sql
@@ -1888,6 +1888,120 @@ PRAGMA temp_store=MEMORY;
 - `created_at REAL`
 - `updated_at REAL`
 
+#### Table: `system_settings`
+**Columns:**
+- `key TEXT PRIMARY KEY`
+- `value TEXT NOT NULL`
+- `updated_at REAL`
+
+#### Table: `factory_runs`
+**Columns:**
+- `id TEXT PRIMARY KEY`
+- `title TEXT NOT NULL`
+- `intent TEXT NOT NULL`
+- `repo_url TEXT DEFAULT ''`
+- `workspace_path TEXT NOT NULL`
+- `branch_name TEXT NOT NULL`
+- `stage TEXT NOT NULL DEFAULT 'plan'`
+- `status TEXT NOT NULL DEFAULT 'awaiting_approval'`
+- *...and 12 additional columns*
+
+#### Table: `factory_steps`
+**Columns:**
+- `id TEXT PRIMARY KEY`
+- `run_id TEXT NOT NULL`
+- `step_index INTEGER NOT NULL`
+- `stage TEXT NOT NULL`
+- `title TEXT NOT NULL`
+- `status TEXT NOT NULL DEFAULT 'pending'`
+- `detail TEXT DEFAULT ''`
+- `output_log TEXT DEFAULT ''`
+- *...and 2 additional columns*
+
+#### Table: `factory_artifacts`
+**Columns:**
+- `id TEXT PRIMARY KEY`
+- `run_id TEXT NOT NULL`
+- `kind TEXT NOT NULL`
+- `path TEXT NOT NULL`
+- `summary TEXT DEFAULT ''`
+- `created_at REAL`
+
+#### Table: `organizations`
+**Columns:**
+- `id TEXT PRIMARY KEY`
+- `parent_org_id TEXT DEFAULT NULL`
+- `org_type TEXT NOT NULL DEFAULT 'mother'`
+- `slug TEXT UNIQUE NOT NULL`
+- `name TEXT NOT NULL`
+- `description TEXT DEFAULT ''`
+- `legal_entity TEXT DEFAULT ''`
+- `domain TEXT DEFAULT ''`
+- *...and 7 additional columns*
+
+#### Table: `org_relationships`
+**Columns:**
+- `id TEXT PRIMARY KEY`
+- `source_org_id TEXT NOT NULL`
+- `target_org_id TEXT NOT NULL`
+- `relation_type TEXT NOT NULL DEFAULT 'sister_of'`
+- `notes TEXT DEFAULT ''`
+- `created_at REAL`
+
+#### Table: `brands`
+**Columns:**
+- `id TEXT PRIMARY KEY`
+- `org_id TEXT NOT NULL`
+- `slug TEXT UNIQUE NOT NULL`
+- `name TEXT NOT NULL`
+- `tagline TEXT DEFAULT ''`
+- `logo_svg TEXT DEFAULT ''`
+- `primary_color TEXT DEFAULT '#00F0FF'`
+- `accent_color TEXT DEFAULT '#3BA1E3'`
+- *...and 6 additional columns*
+
+#### Table: `workspace_members`
+**Columns:**
+- `id TEXT PRIMARY KEY`
+- `display_name TEXT NOT NULL`
+- `handle TEXT NOT NULL`
+- `email TEXT DEFAULT ''`
+- `github_username TEXT DEFAULT ''`
+- `role TEXT NOT NULL DEFAULT 'owner'`
+- `scope_type TEXT NOT NULL DEFAULT 'global'`
+- `scope_id TEXT DEFAULT ''`
+- *...and 3 additional columns*
+
+#### Table: `org_memberships`
+**Columns:**
+- `id TEXT PRIMARY KEY`
+- `member_id TEXT NOT NULL`
+- `org_id TEXT NOT NULL`
+- `brand_id TEXT DEFAULT ''`
+- `role TEXT NOT NULL DEFAULT 'engineer'`
+- `created_at REAL`
+
+#### Table: `portfolio_audit_log`
+**Columns:**
+- `id TEXT PRIMARY KEY`
+- `actor_id TEXT NOT NULL`
+- `actor_name TEXT DEFAULT ''`
+- `action TEXT NOT NULL`
+- `entity_type TEXT NOT NULL`
+- `entity_id TEXT NOT NULL`
+- `org_id TEXT DEFAULT ''`
+- `brand_id TEXT DEFAULT ''`
+- *...and 3 additional columns*
+
+#### Table: `clarifying_questions`
+**Columns:**
+- `id INTEGER PRIMARY KEY AUTOINCREMENT`
+- `question TEXT NOT NULL`
+- `status TEXT NOT NULL DEFAULT 'pending'`
+- `answer TEXT`
+- `created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`
+- `updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`
+
 ---
 
 ## Section 4: 22 Subagent Genomes & 10 Peer Coding Engines
@@ -1928,17 +2042,17 @@ PraXis coordinates 11 local peer coding engines using non-overlapping worktree l
 
 | Engine Name | Binary | Execution Mode | Worktree Isolation Protocol |
 | :--- | :--- | :--- | :--- |
-| **agy** | `agy` | CLI | Dedicated worktree: `/cache/praxis/worktrees/agy` |
-| **aider** | `aider` | CLI | Dedicated worktree: `/cache/praxis/worktrees/aider` |
-| **claude** | `claude` | CLI | Dedicated worktree: `/cache/praxis/worktrees/claude` |
-| **cline** | `cline` | CLI | Dedicated worktree: `/cache/praxis/worktrees/cline` |
-| **codex** | `codex` | CLI | Dedicated worktree: `/cache/praxis/worktrees/codex` |
-| **goose** | `goose` | CLI | Dedicated worktree: `/cache/praxis/worktrees/goose` |
-| **hermes** | `hermes` | CLI | Dedicated worktree: `/cache/praxis/worktrees/hermes` |
-| **mini-swe-agent** | `sweagent` | CLI | Dedicated worktree: `/cache/praxis/worktrees/mini-swe-agent` |
-| **open-interpreter** | `interpreter` | CLI | Dedicated worktree: `/cache/praxis/worktrees/open-interpreter` |
-| **opencode** | `opencode` | CLI | Dedicated worktree: `/cache/praxis/worktrees/opencode` |
-| **openhands** | `openhands` | CLI | Dedicated worktree: `/cache/praxis/worktrees/openhands` |
+| **agy** | `agy` | CLI | Dedicated worktree: `~/.cache/praxis/worktrees/agy` |
+| **aider** | `aider` | CLI | Dedicated worktree: `~/.cache/praxis/worktrees/aider` |
+| **claude** | `claude` | CLI | Dedicated worktree: `~/.cache/praxis/worktrees/claude` |
+| **cline** | `cline` | CLI | Dedicated worktree: `~/.cache/praxis/worktrees/cline` |
+| **codex** | `codex` | CLI | Dedicated worktree: `~/.cache/praxis/worktrees/codex` |
+| **goose** | `goose` | CLI | Dedicated worktree: `~/.cache/praxis/worktrees/goose` |
+| **hermes** | `hermes` | CLI | Dedicated worktree: `~/.cache/praxis/worktrees/hermes` |
+| **mini-swe-agent** | `sweagent` | CLI | Dedicated worktree: `~/.cache/praxis/worktrees/mini-swe-agent` |
+| **open-interpreter** | `interpreter` | CLI | Dedicated worktree: `~/.cache/praxis/worktrees/open-interpreter` |
+| **opencode** | `opencode` | CLI | Dedicated worktree: `~/.cache/praxis/worktrees/opencode` |
+| **openhands** | `openhands` | CLI | Dedicated worktree: `~/.cache/praxis/worktrees/openhands` |
 
 ---
 
@@ -2063,7 +2177,7 @@ PraXis OS bridges 24 external enterprise platforms via real REST/RPC adapters in
 
 ### 7.1 Command Cockpit Web Suite Architecture (`command_cockpit.html`)
 
-The primary human interface is served at `http://127.0.0.1:8420/` via `src/praxis_command/web_suite/command_cockpit.html`.
+The primary human interface is served at `http://127.0.0.1:8420/` via `frontend/dist/index.html`.
 It provides a dual-experience interface optimized for both zero-distraction focus and deep engineering introspection:
 
 #### 1. Calm Focus Mode (Default View, `ui_mode == 'focus'`)
@@ -2135,9 +2249,9 @@ PraXis OS runs as a first-class native desktop application (`src/praxis_command/
 
 ### 7.6 Android Mobile Operations (`praxis-command.apk`)
 - **Installation:**
-  Download `praxis-command.apk` from GitHub Releases (`/cache/praxis/apk/praxis-command.apk`) and install via ADB:
+  Download `praxis-command.apk` from GitHub Releases (`~/.cache/praxis/apk/praxis-command.apk`) and install via ADB:
   ```bash
-  adb install -r /cache/praxis/apk/praxis-command.apk
+  adb install -r ~/.cache/praxis/apk/praxis-command.apk
   ```
 - **Tailscale & Remote Zero-Trust Mesh:**
   Access the dashboard remotely over encrypted Tailscale VPN at `https://omrshrifmo-pc.tail811f30.ts.net:8443`.

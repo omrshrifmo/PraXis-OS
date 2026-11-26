@@ -625,17 +625,13 @@ def _tool_doctor(fix: bool) -> dict:
     # Dir structure
     required_dirs = ["src/praxis_os", "src/praxis_mind", "src/praxis_forge",
                      "src/praxis_sentinel", "src/praxis_aegis", "src/praxis_genesis",
-                     "src/praxis_silicon", "src/praxis_command/web_suite"]
+                     "src/praxis_silicon", "frontend/src"]
     missing = [d for d in required_dirs if not (PRAXIS_ROOT / d).exists()]
     checks["dirs"] = {"ok": len(missing) == 0, "missing": missing}
 
-    # HTML apps
-    web_dir = PRAXIS_ROOT / "src/praxis_command/web_suite"
-    expected_apps = ["command_cockpit.html", "genesis_portal.html", "time_travel.html",
-                     "interactive_app.html", "kb_prompt_studio.html", "motion_studio.html",
-                     "stitch_preview.html", "data_sheet.html", "whiteboard.html"]
-    missing_apps = [a for a in expected_apps if not (web_dir / a).exists()]
-    checks["html_apps"] = {"ok": len(missing_apps) == 0, "missing": missing_apps, "total": 9}
+    # Frontend dist
+    dist_ok = (PRAXIS_ROOT / "frontend/dist/index.html").exists()
+    checks["frontend_dist"] = {"ok": dist_ok}
 
     # Binaries
     for bin_name in ["git", "python3", "zig", "uv"]:

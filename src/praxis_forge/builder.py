@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Any
 
 from praxis_forge.builders import build_ape, build_wasm, build_zig
-from praxis_forge.product_builder import ProductSynthesizer
+from praxis_forge.factory_runner import ProductSynthesizer
 from praxis_mind.router import BifrostRouter
 
 

@@ -55,17 +55,13 @@ def doctor(fix: bool) -> None:
 
     # 3. Directory structure
     required = ["src/praxis_os", "src/praxis_mind", "src/praxis_forge",
-                "src/praxis_sentinel", "src/praxis_command/web_suite"]
+                "src/praxis_sentinel", "frontend/dist"]
     missing = [d for d in required if not (PRAXIS_ROOT / d).exists()]
     checks["directories"] = {"ok": not missing, "details": f"{len(required)-len(missing)}/{len(required)} present"}
 
-    # 4. HTML apps
-    web_dir = PRAXIS_ROOT / "src/praxis_command/web_suite"
-    apps = ["command_cockpit.html", "genesis_portal.html", "time_travel.html",
-            "interactive_app.html", "kb_prompt_studio.html", "motion_studio.html",
-            "stitch_preview.html", "data_sheet.html", "whiteboard.html"]
-    present = sum(1 for a in apps if (web_dir / a).exists())
-    checks["html_apps"] = {"ok": present == 9, "details": f"{present}/9 apps"}
+    # 4. Frontend dist bundle
+    dist_index = PRAXIS_ROOT / "frontend/dist/index.html"
+    checks["frontend_dist"] = {"ok": dist_index.exists(), "details": "frontend/dist/index.html"}
 
     # 5. Git repo
     result = subprocess.run(["git", "log", "--oneline", "-1"], cwd=str(PRAXIS_ROOT),
@@ -258,7 +254,7 @@ def ship_cmd(preset: str) -> None:
 def build_cmd(preset: str, objective: str) -> None:
     """Build living software product from domain cartridge."""
     sys.path.insert(0, str(PRAXIS_ROOT / "src"))
-    from praxis_forge.product_builder import build_product
+    from praxis_forge.factory_runner import build_product
     res = build_product(mission_id=f"cli_{preset}", objective=objective, preset=preset)
     console.print(f"[bold green]✓ Synthesized {preset}: {res.get('product_url')}[/bold green]")
 
@@ -278,9 +274,7 @@ def desktop_cmd() -> None:
     if launcher.exists() and os.access(launcher, os.X_OK):
         subprocess.run([str(launcher)])
     else:
-        import importlib
-        run_desktop = getattr(importlib.import_module("praxis_command.desktop.praxis_desktop"), "main")
-        run_desktop()
+        subprocess.run(["xdg-open", "http://127.0.0.1:8420/"])
 
 
 # Allow: python3 mcp_server.py (called directly for --mcp-stdio mode)

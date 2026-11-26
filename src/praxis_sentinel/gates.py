@@ -620,7 +620,7 @@ class ProofOfDone:
                 "detect",
                 "--no-git",
                 "--source",
-                str(root),
+                ".",
                 "--no-banner",
                 "--log-level",
                 "error",

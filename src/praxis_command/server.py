@@ -1473,6 +1473,7 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             return
 
         db = _get_db()
+        _ = db.conn  # Ensure DB file and schema exist before opening read-only URI
         ro_conn = None
         try:
             t0 = time.perf_counter()

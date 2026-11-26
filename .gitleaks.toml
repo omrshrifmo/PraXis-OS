@@ -10,4 +10,6 @@ paths = [
   '''^frontend/node_modules/''',
   '''^frontend/dist/''',
   '''^config/manifest\.sha256\.json$''',
+  '''__pycache__/''',
+  '''\.pytest_cache/''',
 ]

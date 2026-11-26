@@ -135,6 +135,12 @@ def test_live_praxis_db_wal_migration_and_fts5_sub_1ms() -> None:
     assert integrity == "ok"
 
     # Warm & measure median over 5 iterations on vault_skills_fts
+    if not db.search_skills("python", limit=5):
+        db.conn.execute(
+            "INSERT INTO vault_skills_fts (name, description, path, keywords) VALUES (?, ?, ?, ?)",
+            ("ci_python_skill", "CI seeded python skill", "src/praxis_os", "python engineering"),
+        )
+        db.conn.commit()
     db.search_skills("python", limit=5)
     timings = []
     for _ in range(5):

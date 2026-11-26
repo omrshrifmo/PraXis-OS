@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-PRAXIS_ROOT = Path("/home/omrshrifmo/PraXis-OS")
+PRAXIS_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PRAXIS_ROOT / "src"))
 
 from praxis_forge.genomes import GENOMES  # noqa: E402

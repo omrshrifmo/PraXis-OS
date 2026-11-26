@@ -10,7 +10,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-PRAXIS_ROOT = Path("/home/omrshrifmo/PraXis-OS")
+PRAXIS_ROOT = Path(__file__).resolve().parents[1]
 if str(PRAXIS_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(PRAXIS_ROOT / "src"))
 

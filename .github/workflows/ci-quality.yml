@@ -45,8 +45,8 @@ jobs:
           npm install -g pnpm@latest
           pnpm --dir frontend install --no-frozen-lockfile
           pnpm --dir frontend build
-      - name: Seed DB & run Lint and Test
+      - name: Lint and Test
         run: |
           ruff check src/ tests/
-          PYTHONPATH=src python3 -c "from praxis_os.db import PraxisDB; from praxis_os.tool_implementations import tool_seed_domains; db = PraxisDB(); tool_seed_domains({})"
+          PYTHONPATH=src python3 -c "from praxis_os.db import PraxisDB; PraxisDB()"
           PYTHONPATH=src pytest -q tests/test_v53_hardening.py tests/test_v4_phase4_release.py tests/test_v4_phase1_kernel.py -k "not live_server"

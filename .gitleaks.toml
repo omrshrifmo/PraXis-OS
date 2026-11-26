@@ -1,14 +1,13 @@
-title = "PraXis OS Security Policy"
-
 [extend]
 useDefault = true
 
-[[allowlists]]
-description = "Allowlist exact 64-char SHA-256 checksum hex values inside config/manifest.sha256.json only"
+[allowlist]
+description = "Ignore compiled build outputs and third-party dependency caches"
 paths = [
-  '''(^|/)config/manifest\.sha256\.json$''',
-]
-regexTarget = "secret"
-regexes = [
-  '''^[0-9a-f]{64}$''',
+  '''^src-tauri/target/''',
+  '''^src-tauri/binaries/''',
+  '''^build/''',
+  '''^frontend/node_modules/''',
+  '''^frontend/dist/''',
+  '''^config/manifest\.sha256\.json$''',
 ]

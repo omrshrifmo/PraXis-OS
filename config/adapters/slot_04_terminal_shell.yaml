@@ -269,3 +269,15 @@ adapters:
     cargo: just
   capabilities:
   - task-runner
+- id: human-takeover-browser
+  name: Human-Takeover Visible Browser
+  transport: cli
+  binary: google-chrome
+  cost_weight: 0.05
+  packages:
+    pacman: chromium
+    apt: chromium
+  capabilities:
+  - human-takeover
+  - interactive-login
+  - cdp

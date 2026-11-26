@@ -201,12 +201,15 @@ def test_live_server_v4_rest_and_agui_websocket() -> None:
             assert data.get("status") == "ok"
 
     # Real RFC-6455 WebSocket handshake & ping-pong on /ws/ag-ui
+    from praxis_command.auth import get_or_create_session_token
+    tok = get_or_create_session_token()
     ws_key = base64.b64encode(os.urandom(16)).decode("ascii")
     s = socket.create_connection(("127.0.0.1", 8420), timeout=4.0)
     try:
         req = (
             "GET /ws/ag-ui HTTP/1.1\r\n"
             "Host: 127.0.0.1:8420\r\n"
+            f"Authorization: Bearer {tok}\r\n"
             "Upgrade: websocket\r\n"
             "Connection: Upgrade\r\n"
             f"Sec-WebSocket-Key: {ws_key}\r\n"

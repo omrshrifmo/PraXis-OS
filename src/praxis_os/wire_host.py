@@ -10,8 +10,10 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from praxis_os import paths
+
 HOME = Path.home()
-PRAXIS_ROOT = Path("/home/omrshrifmo/PraXis-OS")
+PRAXIS_ROOT = paths.PRAXIS_HOME
 BIN_DIR = HOME / ".local/bin"
 
 
@@ -52,7 +54,7 @@ def wire_zed() -> dict:
 
     data["context_servers"] = {
         "praxis-os": {
-            "command": "/home/omrshrifmo/.local/bin/praxis-os",
+            "command": str(Path.home() / ".local/bin/praxis-os"),
             "args": ["--mcp-stdio"],
         },
         "serena-lsp": {
@@ -154,7 +156,7 @@ def wire_shell_and_binaries() -> dict:
 if not contains "$HOME/.local/bin" $PATH
     set -gx PATH "$HOME/.local/bin" $PATH
 end
-set -gx PRAXIS_ROOT "/home/omrshrifmo/PraXis-OS"
+set -gx PRAXIS_ROOT "$HOME/PraXis-OS"
 """
     fish_conf.write_text(fish_script, encoding="utf-8")
     return {"binaries_checked": bins, "fish_config": str(fish_conf)}

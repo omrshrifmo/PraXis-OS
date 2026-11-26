@@ -15,6 +15,7 @@ import secrets
 import shutil
 import socket
 import socketserver
+import sqlite3
 import ssl
 import subprocess
 import sys
@@ -25,6 +26,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from praxis_os import paths
 from praxis_os._version import __version__ as VERSION
 
 # Enforce ultra-low-RAM thread stacks (256 KB vs 8 MB default) to prevent glibc arena bloat
@@ -33,18 +35,31 @@ try:
 except Exception:
     pass
 
-PRAXIS_HOST = os.environ.get("PRAXIS_HOST", "0.0.0.0")
+MAX_BODY_BYTES = 10 * 1024 * 1024  # 10 MiB hard cap before reading request body
+PRAXIS_HOST = os.environ.get("PRAXIS_HOST", "127.0.0.1")
 PRAXIS_PORT = int(os.environ.get("PRAXIS_PORT", "8420"))
 PRAXIS_SSL_PORT = int(os.environ.get("PRAXIS_SSL_PORT", "8443"))
-PRAXIS_ROOT = Path(__file__).parent.parent.parent
+PRAXIS_ROOT = paths.PRAXIS_HOME
 WEB_ROOT = Path(__file__).parent / "web_suite"
 FRONTEND_DIST = PRAXIS_ROOT / "frontend" / "dist"
 MOBILE_ROOT = Path(__file__).parent / "mobile"
 LOCALES_ROOT = Path(__file__).parent / "locales"
 ASSETS_ROOT = PRAXIS_ROOT / "assets"
-TLS_CERT = Path("/cache/praxis/tls/praxis.pem")
-TLS_KEY = Path("/cache/praxis/tls/praxis.key")
+TLS_CERT = paths.TLS_DIR / "praxis.pem"
+TLS_KEY = paths.TLS_DIR / "praxis.key"
 START_TIME = time.time()
+
+
+def resolve_bind_host(host: str | None = None) -> str:
+    """Block 0.0.0.0 LAN binding unless PRAXIS_ALLOW_LAN=1 and session token is ready."""
+    target = (host or os.environ.get("PRAXIS_HOST", "127.0.0.1")).strip() or "127.0.0.1"
+    if target in ("0.0.0.0", "::"):
+        if os.environ.get("PRAXIS_ALLOW_LAN") != "1":
+            return "127.0.0.1"
+        from praxis_command.auth import get_or_create_session_token
+        if not get_or_create_session_token():
+            return "127.0.0.1"
+    return target
 
 # Global in-memory pairing pin storage: pin -> data
 ACTIVE_PAIRING_PINS: dict[str, dict[str, Any]] = {}
@@ -55,6 +70,14 @@ if str(sys_path_src) not in sys.path:
     sys.path.insert(0, str(sys_path_src))
 
 from praxis_command.api_v4 import handle_v4_get, handle_v4_post, handle_v4_write  # noqa: E402
+from praxis_command.auth import (  # noqa: E402
+    check_pair_rate_limit,
+    clear_pair_failures,
+    get_or_create_session_token,
+    is_allowed_origin,
+    is_authenticated,
+    record_pair_failure,
+)
 from praxis_command.ws_agui import handle_agui_websocket  # noqa: E402
 from praxis_os.db import PraxisDB  # noqa: E402
 
@@ -118,6 +141,7 @@ def _sys_status() -> dict[str, Any]:
     db = _get_db()
     skills_count = 0
     missions_count = 0
+    gates_passed_count = 0
     try:
         cur = db.conn.execute("SELECT COUNT(*) FROM vault_skills_fts")
         skills_count = cur.fetchone()[0]
@@ -129,6 +153,14 @@ def _sys_status() -> dict[str, Any]:
         missions_count = cur.fetchone()[0]
     except Exception:
         pass
+
+    try:
+        cur = db.conn.execute(
+            "SELECT COUNT(DISTINCT gate_id) FROM evidence_store WHERE passed = 1"
+        )
+        gates_passed_count = int(cur.fetchone()[0] or 0)
+    except Exception:
+        gates_passed_count = 0
 
     db_size_bytes = 0
     if db.db_path.exists():
@@ -150,7 +182,7 @@ def _sys_status() -> dict[str, Any]:
         "missions_count": missions_count,
         "agents_count": len(AGENT_ROLES),
         "gates_count": len(GATE_LABELS),
-        "gates_passed": 12,
+        "gates_passed": gates_passed_count,
         "ssl_enabled": TLS_CERT.exists() and TLS_KEY.exists(),
         "http_port": PRAXIS_PORT,
         "https_port": PRAXIS_SSL_PORT,
@@ -410,9 +442,19 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
         pass
 
     def _send_cors_headers(self):
-        self.send_header("Access-Control-Allow-Origin", "*")
+        origin = self.headers.get("Origin")
+        if is_allowed_origin(origin):
+            self.send_header("Access-Control-Allow-Origin", origin.strip().rstrip("/"))
+            self.send_header("Access-Control-Allow-Credentials", "true")
+            self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Praxis-Token")
+
+    def _require_auth(self) -> bool:
+        if is_authenticated(self.headers):
+            return True
+        self._send_json(401, {"status": "error", "error": "Unauthorized"})
+        return False
 
     def do_OPTIONS(self):
         self.send_response(204)
@@ -463,7 +505,7 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             return
 
         if path == "/download/praxis-ca.crt":
-            ca_path = Path("/cache/praxis/tls/praxis-ca.crt")
+            ca_path = paths.TLS_DIR / "praxis-ca.crt"
             if not ca_path.exists():
                 ca_path = TLS_CERT
             if ca_path.exists():
@@ -473,7 +515,7 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             return
 
         if path == "/download/praxis-command.apk":
-            apk_path = Path("/cache/praxis/apk/praxis-command.apk")
+            apk_path = paths.APK_DIR / "praxis-command.apk"
             if apk_path.exists():
                 self._send_file(apk_path, "application/vnd.android.package-archive")
                 return
@@ -680,6 +722,8 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             return
 
         if path == "/api/sql":
+            if not self._require_auth():
+                return
             qs = urllib.parse.parse_qs(parsed.query)
             query = qs.get("query", [""])[0].strip()
             self._handle_sql_query(query)
@@ -687,7 +731,7 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
 
         if path.startswith("/api/mission/") and path.endswith("/download"):
             mission_id = path[len("/api/mission/"):-len("/download")].strip("/")
-            ws_root = Path("/cache/praxis/workspaces")
+            ws_root = paths.WORKSPACES_DIR
             matched = list(ws_root.glob(f"mission_{mission_id}*"))
             if not matched:
                 matched = list(ws_root.glob(f"*{mission_id}*"))
@@ -722,7 +766,7 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
                     clean_slug = re.sub(r"[^\w\s-]", "", (obj or "").lower())
                     slug = re.sub(r"[\s_-]+", "_", clean_slug).strip("_")[:32] or "app"
                     ws_name = f"mission_{m_id}_{slug}"
-                    ws_dir = Path("/cache/praxis/workspaces") / ws_name
+                    ws_dir = paths.WORKSPACES_DIR / ws_name
                     prod_url = f"/workspaces/{ws_name}/index.html" if ws_dir.exists() else None
                     missions.append({
                         "id": m_id,
@@ -884,7 +928,11 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
 
         if path.startswith("/workspaces/"):
             rel_path = path[len("/workspaces/"):]
-            file_path = Path("/cache/praxis/workspaces") / rel_path
+            ws_base = paths.WORKSPACES_DIR.resolve()
+            file_path = (ws_base / rel_path).resolve()
+            if not str(file_path).startswith(str(ws_base)):
+                self.send_error(403, "Forbidden")
+                return
             if file_path.exists() and file_path.is_file():
                 if file_path.suffix == ".html":
                     mime = "text/html; charset=utf-8"
@@ -962,17 +1010,29 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
 
         self.send_error(404, f"Path not found: {path}")
 
-    def _read_json_payload(self) -> tuple[dict[str, Any], bool]:
-        content_len = int(self.headers.get("Content-Length", 0))
+    def _read_json_payload(self) -> tuple[dict[str, Any], bool, int]:
+        try:
+            content_len = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            return {}, False, 400
+        if content_len < 0:
+            return {}, False, 400
+        if content_len > MAX_BODY_BYTES:
+            return {}, False, 413
         body = self.rfile.read(content_len) if content_len > 0 else b"{}"
         try:
-            return json.loads(body.decode("utf-8")), True
+            return json.loads(body.decode("utf-8")), True, 200
         except Exception:
-            return {}, False
+            return {}, False, 400
 
     def _dispatch_v4_write(self, method: str) -> None:
+        if not self._require_auth():
+            return
         parsed = urllib.parse.urlparse(self.path)
-        payload, valid_json = self._read_json_payload()
+        payload, valid_json, err_code = self._read_json_payload()
+        if err_code == 413:
+            self._send_json(413, {"status": "error", "error": "Payload Too Large"})
+            return
         if not valid_json and parsed.path.startswith("/api/"):
             self._send_json(400, {"status": "error", "error": "Invalid JSON payload"})
             return
@@ -993,19 +1053,51 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
 
-        content_len = int(self.headers.get("Content-Length", 0))
-        body = self.rfile.read(content_len) if content_len > 0 else b"{}"
-
-        valid_json = True
-        try:
-            payload = json.loads(body.decode("utf-8"))
-        except Exception:
-            payload = {}
-            valid_json = False
+        payload, valid_json, err_code = self._read_json_payload()
+        if err_code == 413:
+            self._send_json(413, {"status": "error", "error": "Payload Too Large"})
+            return
 
         if not valid_json and path.startswith("/api/"):
             self._send_json(400, {"status": "error", "error": "Invalid JSON payload"})
             return
+
+        # Public endpoints: /api/pair/verify (rate-limited PIN) & /api/auth/session (bearer or PIN)
+        if path == "/api/auth/session":
+            client_ip = self.client_address[0] if self.client_address else "unknown"
+            pin = str(payload.get("pin", "")).strip()
+            authed = is_authenticated(self.headers)
+            if not authed and pin:
+                if not check_pair_rate_limit(client_ip):
+                    self._send_json(429, {"status": "error", "error": "Too many failed pairing attempts"})
+                    return
+                now = time.time()
+                if pin in ACTIVE_PAIRING_PINS and ACTIVE_PAIRING_PINS[pin]["expires_at"] > now:
+                    ACTIVE_PAIRING_PINS.pop(pin)
+                    clear_pair_failures(client_ip)
+                    authed = True
+                else:
+                    record_pair_failure(client_ip)
+            if not authed:
+                self._send_json(401, {"status": "error", "error": "Unauthorized"})
+                return
+            token = get_or_create_session_token()
+            body = json.dumps({"status": "ok", "authenticated": True}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header(
+                "Set-Cookie",
+                f"praxis_session={token}; HttpOnly; SameSite=Strict; Path=/",
+            )
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if path != "/api/pair/verify":
+            if not self._require_auth():
+                return
 
         if handle_v4_post(self, path, payload):
             return
@@ -1106,11 +1198,20 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             return
 
         if path == "/api/pair/verify":
+            client_ip = self.client_address[0] if self.client_address else "unknown"
+            if not check_pair_rate_limit(client_ip):
+                self._send_json(429, {
+                    "status": "error",
+                    "paired": False,
+                    "error": "Too many failed pairing attempts",
+                })
+                return
             pin = str(payload.get("pin", "")).strip()
             device_name = str(payload.get("device_name", "Mobile Device")).strip()
             now = time.time()
             if pin in ACTIVE_PAIRING_PINS and ACTIVE_PAIRING_PINS[pin]["expires_at"] > now:
                 pin_data = ACTIVE_PAIRING_PINS.pop(pin)
+                clear_pair_failures(client_ip)
                 db = _get_db()
                 device_info = {
                     "device_name": device_name,
@@ -1126,6 +1227,7 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
                     "server_url": pin_data["lan_url"],
                 })
                 return
+            record_pair_failure(client_ip)
             self._send_json(400, {
                 "status": "error",
                 "paired": False,
@@ -1135,12 +1237,18 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
 
         if path == "/api/undo":
             db = _get_db()
-            db.log_telemetry_event("command", "undo_step", 1.2, 28.0, "User triggered 1-click step undo")
-            self._send_json(200, {
-                "status": "ok",
-                "action": "undo",
-                "message": "Reverted previous action cleanly via Git Time Machine",
-            })
+            from praxis_forge.factory_runner import FactoryRunner
+            run_id = str(payload.get("run_id") or "").strip()
+            if not run_id:
+                runs = db.list_factory_runs(limit=1)
+                run_id = str(runs[0]["id"]) if runs else ""
+            if not run_id:
+                self._send_json(404, {"status": "error", "error": "No factory run available to undo"})
+                return
+            res = FactoryRunner(db).undo_run(run_id)
+            db.log_telemetry_event("command", "undo_step", 1.2, 28.0, f"Undo run {run_id}")
+            status_code = 200 if res.get("ok") else 404
+            self._send_json(status_code, {"status": "ok" if res.get("ok") else "error", **res})
             return
 
         if path == "/api/doctor/fix":
@@ -1280,44 +1388,57 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             return
 
         if path == "/api/rollback":
-            ref = payload.get("ref", "HEAD~1")
-            res = subprocess.run(["git", "checkout", ref], cwd=str(PRAXIS_ROOT), capture_output=True, text=True)
-            self._send_json(200, {
+            ref = str(payload.get("ref", "HEAD~1")).strip()
+            if not ref or ref.startswith("-") or ".." in ref or not re.fullmatch(r"[A-Za-z0-9._/~^-]+", ref):
+                self._send_json(400, {"status": "error", "error": "Invalid git ref"})
+                return
+            rev = subprocess.run(
+                ["git", "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}"],
+                cwd=str(PRAXIS_ROOT),
+                capture_output=True,
+                text=True,
+            )
+            if rev.returncode != 0:
+                self._send_json(400, {"status": "error", "error": "Unknown git commit ref", "ref": ref})
+                return
+            sha = rev.stdout.strip()
+            res = subprocess.run(
+                ["git", "checkout", "--detach", sha],
+                cwd=str(PRAXIS_ROOT),
+                capture_output=True,
+                text=True,
+            )
+            self._send_json(200 if res.returncode == 0 else 500, {
                 "status": "rollback_completed" if res.returncode == 0 else "rollback_failed",
                 "ref": ref,
+                "sha": sha,
                 "output": res.stdout + res.stderr,
                 "timestamp": int(time.time()),
             })
             return
 
         if path == "/api/voice/commission":
-            text_intent = payload.get("text") or payload.get("intent")
-            audio_base64 = payload.get("audio_base64")
-            transcription = text_intent or "Build and verify autonomous software civilization module."
-
-            # Check if whisper binary is present
             whisper_bin = shutil.which("whisper") or shutil.which("whisper.cpp")
-            if audio_base64 and whisper_bin:
-                pass  # would pass to whisper
-
-            # Auto-commission mission in DB
+            if not whisper_bin:
+                self._send_json(501, {
+                    "status": "not_implemented",
+                    "error": "Local Whisper binary not installed",
+                })
+                return
+            text_intent = payload.get("text") or payload.get("intent")
+            transcription = text_intent or "Build and verify autonomous software civilization module."
             db = _get_db()
             mission_id = f"msn_voice_{int(time.time() * 1000)}"
             now_ts = time.time()
-            try:
-                db.conn.execute(
-                    "INSERT INTO missions (id, objective, autonomy_level, status, created_at, updated_at) VALUES (?, ?, 4, 'pending', ?, ?)",
-                    (mission_id, transcription, now_ts, now_ts),
-                )
-                db.conn.commit()
-            except Exception:
-                pass
-
+            db.conn.execute(
+                "INSERT INTO missions (id, objective, autonomy_level, status, created_at, updated_at) VALUES (?, ?, 4, 'pending', ?, ?)",
+                (mission_id, transcription, now_ts, now_ts),
+            )
+            db.conn.commit()
             self._send_json(200, {
                 "success": True,
                 "mission_id": mission_id,
                 "transcription": transcription,
-                "confidence": 0.98,
                 "mission_commissioned": True,
             })
             return
@@ -1341,16 +1462,22 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             self._send_json(400, {"error": "Missing query parameter"})
             return
 
-        # Security check: Read-only queries allowed only
-        upper = query.strip().upper()
-        if not (upper.startswith("SELECT") or upper.startswith("PRAGMA") or upper.startswith("EXPLAIN")):
-            self._send_json(403, {"error": "Only read-only queries (SELECT, PRAGMA, EXPLAIN) are permitted via HTTP API."})
+        # Security check: Only SELECT and EXPLAIN QUERY PLAN allowed; PRAGMA rejected with 400
+        upper = " ".join(query.strip().upper().split())
+        if upper.startswith("PRAGMA") or not (
+            upper.startswith("SELECT ") or upper.startswith("EXPLAIN QUERY PLAN ")
+        ):
+            self._send_json(400, {
+                "error": "Only read-only SELECT or EXPLAIN QUERY PLAN queries are permitted (PRAGMA rejected)."
+            })
             return
 
         db = _get_db()
+        ro_conn = None
         try:
             t0 = time.perf_counter()
-            cur = db.conn.execute(query)
+            ro_conn = sqlite3.connect(f"file:{db.db_path}?mode=ro", uri=True)
+            cur = ro_conn.execute(query)
             columns = [desc[0] for desc in cur.description] if cur.description else []
             rows = [list(r) for r in cur.fetchall()[:100]]
             duration_ms = round((time.perf_counter() - t0) * 1000, 3)
@@ -1363,6 +1490,9 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             })
         except Exception as e:
             self._send_json(400, {"error": str(e), "query": query})
+        finally:
+            if ro_conn is not None:
+                ro_conn.close()
 
     def _send_json(self, code: int, data: dict[str, Any]):
         body = json.dumps(data, indent=2).encode("utf-8")
@@ -1411,13 +1541,15 @@ def start_https_server(host: str, port: int, cert_file: Path, key_file: Path) ->
 
 
 def run_server():
-    print(f"[praxis-command] Starting PraXis Command HTTP server on http://{PRAXIS_HOST}:{PRAXIS_PORT}")
-    http_srv = start_http_server(PRAXIS_HOST, PRAXIS_PORT)
+    get_or_create_session_token()
+    bind_host = resolve_bind_host(PRAXIS_HOST)
+    print(f"[praxis-command] Starting PraXis Command HTTP server on http://{bind_host}:{PRAXIS_PORT}")
+    http_srv = start_http_server(bind_host, PRAXIS_PORT)
 
     https_srv = None
     if TLS_CERT.exists() and TLS_KEY.exists():
-        print(f"[praxis-command] Starting PraXis Command HTTPS server on https://{PRAXIS_HOST}:{PRAXIS_SSL_PORT}")
-        https_srv = start_https_server(PRAXIS_HOST, PRAXIS_SSL_PORT, TLS_CERT, TLS_KEY)
+        print(f"[praxis-command] Starting PraXis Command HTTPS server on https://{bind_host}:{PRAXIS_SSL_PORT}")
+        https_srv = start_https_server(bind_host, PRAXIS_SSL_PORT, TLS_CERT, TLS_KEY)
 
     try:
         while True:

@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:19dea7f1-371d-4ec8-bbf5-6d04d6894a6d",
+  "serialNumber": "urn:uuid:427da05b-d709-49b4-b4cb-ec94936500c9",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-25T18:43:24Z",
+    "timestamp": "2026-11-26T17:23:27Z",
     "component": {
       "type": "application",
       "name": "praxis-os",
@@ -23,24 +23,6 @@
       "name": "click",
       "version": "8.1",
       "purl": "pkg:pypi/click@8.1"
-    },
-    {
-      "type": "library",
-      "name": "fastapi",
-      "version": "0.115",
-      "purl": "pkg:pypi/fastapi@0.115"
-    },
-    {
-      "type": "library",
-      "name": "uvicorn[standard]",
-      "version": "0.30",
-      "purl": "pkg:pypi/uvicorn@0.30"
-    },
-    {
-      "type": "library",
-      "name": "aiohttp",
-      "version": "3.9",
-      "purl": "pkg:pypi/aiohttp@3.9"
     },
     {
       "type": "library",
@@ -77,6 +59,18 @@
       "name": "pyyaml",
       "version": "6.0",
       "purl": "pkg:pypi/pyyaml@6.0"
+    },
+    {
+      "type": "library",
+      "name": "keyring",
+      "version": "25.0",
+      "purl": "pkg:pypi/keyring@25.0"
+    },
+    {
+      "type": "library",
+      "name": "cryptography",
+      "version": "42.0",
+      "purl": "pkg:pypi/cryptography@42.0"
     },
     {
       "type": "library",
@@ -343,5 +337,5 @@
       "purl": "pkg:cargo/serde_json@1.0"
     }
   ],
-  "digest_sha256": "8fd449ddf2da10538d7be46a795f36a788b03112889e7ca535f5b21dbfce8172"
+  "digest_sha256": "a48c7aa48007557a3708e0057ed36ce34a34b6d02199185ddf550056044fb7d3"
 }

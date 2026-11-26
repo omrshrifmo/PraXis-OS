@@ -4,7 +4,7 @@
   "skills_cap": 16,
   "mcpServers": {
     "praxis-os": {
-      "command": "/home/omrshrifmo/.local/bin/praxis-os",
+      "command": "praxis-os",
       "args": ["--mcp-stdio"]
     },
     "serena": {
@@ -34,7 +34,7 @@
   },
   "mcp_servers": {
     "praxis-os": {
-      "command": "/home/omrshrifmo/.local/bin/praxis-os",
+      "command": "praxis-os",
       "args": ["--mcp-stdio"]
     },
     "serena": {
@@ -63,10 +63,10 @@
     }
   },
   "hooks": {
-    "SessionStart": "/home/omrshrifmo/PraXis-OS/src/praxis_aegis/hooks/session_start.sh",
-    "UserPromptSubmit": "/home/omrshrifmo/PraXis-OS/src/praxis_aegis/hooks/prompt_submit.sh",
-    "PreToolUse": "/home/omrshrifmo/PraXis-OS/src/praxis_aegis/hooks/pre_tool.sh",
-    "PostToolUse": "/home/omrshrifmo/PraXis-OS/src/praxis_aegis/hooks/post_tool.sh",
-    "Stop": "/home/omrshrifmo/PraXis-OS/src/praxis_aegis/hooks/stop.sh"
+    "SessionStart": "${PRAXIS_HOME}/src/praxis_aegis/hooks/session_start.sh",
+    "UserPromptSubmit": "${PRAXIS_HOME}/src/praxis_aegis/hooks/prompt_submit.sh",
+    "PreToolUse": "${PRAXIS_HOME}/src/praxis_aegis/hooks/pre_tool.sh",
+    "PostToolUse": "${PRAXIS_HOME}/src/praxis_aegis/hooks/post_tool.sh",
+    "Stop": "${PRAXIS_HOME}/src/praxis_aegis/hooks/stop.sh"
   }
 }

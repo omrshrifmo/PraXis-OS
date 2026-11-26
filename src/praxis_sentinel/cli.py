@@ -14,7 +14,7 @@ def main() -> None:
 
 
 @main.command("audit")
-@click.option("--project-root", default="/home/omrshrifmo/PraXis-OS", help="Root of project")
+@click.option("--project-root", default=".", help="Root of project")
 def audit_cmd(project_root: str) -> None:
     """Run all 12 Gates of the Proof-of-Done engine."""
     from praxis_sentinel.gates import ProofOfDone

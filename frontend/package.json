@@ -1,7 +1,8 @@
 {
   "name": "praxis-os-cockpit",
   "private": true,
-  "version": "5.2.2",
+  "license": "UNLICENSED",
+  "version": "5.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

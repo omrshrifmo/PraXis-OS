@@ -18,7 +18,7 @@
   },
   "context_servers": {
     "praxis-os": {
-      "command": "/home/omrshrifmo/.local/bin/praxis-os",
+      "command": "praxis-os",
       "args": ["--mcp-stdio"]
     },
     "serena-lsp": {

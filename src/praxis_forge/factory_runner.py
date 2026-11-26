@@ -825,11 +825,24 @@ class FactoryRunner:
         run = self.db.get_factory_run(run_id)
         if not run:
             return None
+        steps = self.db.list_factory_steps(run_id)
+        completed = [s.get("message") or s.get("stage") for s in steps if s.get("status") == "completed"]
+        running = [s.get("message") or s.get("stage") for s in steps if s.get("status") in ("running", "in_progress")]
+        pending = [s.get("message") or s.get("stage") for s in steps if s.get("status") == "pending"]
+        stages_order = ["plan", "build", "verify", "ship"]
+        cur_stage = str(run.get("stage") or "plan")
+        in_progress = running[0] if running else (f"Stage: {cur_stage}" if run.get("status") not in ("shipped", "completed", "cancelled") else "")
+        if not pending and cur_stage in stages_order:
+            idx = stages_order.index(cur_stage)
+            pending = [f"Next: {s}" for s in stages_order[idx + 1:]]
         return {
             "run": run,
-            "steps": self.db.list_factory_steps(run_id),
+            "steps": steps,
             "artifacts": self.db.list_factory_artifacts(run_id),
             "preview_alive": run_id in _PREVIEW_PROCS and _PREVIEW_PROCS[run_id].poll() is None,
+            "completed": completed,
+            "in_progress": in_progress,
+            "up_next": pending,
         }
 
     def set_run_state(self, run_id: str, action: str) -> dict[str, Any]:

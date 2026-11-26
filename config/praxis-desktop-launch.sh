@@ -14,19 +14,19 @@ fi
 if ! curl -sf http://127.0.0.1:8420/api/health >/dev/null 2>&1; then
     systemctl --user start praxis-command praxis-aegis 2>/dev/null || true
     if ! curl -sf http://127.0.0.1:8420/api/health >/dev/null 2>&1; then
-        python3 /home/omrshrifmo/PraXis-OS/src/praxis_command/server.py >/dev/null 2>&1 &
+        python3 ${PRAXIS_HOME:-$HOME/PraXis-OS}/src/praxis_command/server.py >/dev/null 2>&1 &
         sleep 1
     fi
 fi
 
 # Prefer installed CachyOS native binary or compiled canonical v4 Tauri binary
 for candidate in \
-    "/home/omrshrifmo/.local/bin/praxis-desktop" \
-    "/home/omrshrifmo/PraXis-OS/src-tauri/target/release/praxis-desktop"; do
+    "${HOME}/.local/bin/praxis-desktop" \
+    "${PRAXIS_HOME:-$HOME/PraXis-OS}/src-tauri/target/release/praxis-desktop"; do
     if [ -x "$candidate" ]; then
         exec "$candidate" "$@"
     fi
 done
 
 # Fallback to desktop python launcher or browser app window
-exec python3 /home/omrshrifmo/PraXis-OS/src/praxis_command/desktop/praxis_desktop.py "$@"
+exec python3 ${PRAXIS_HOME:-$HOME/PraXis-OS}/src/praxis_command/desktop/praxis_desktop.py "$@"

@@ -297,14 +297,14 @@ async function fetchStats(){
 }
 
 const SOPS = [
-  {id: "SOP-01", title: "Atomic Git Worktree Release", gate: "Gate 9", steps: ["Create isolated worktree in /cache/praxis/worktrees", "Run full pytest suite in <= 64MB", "Run Gitleaks secret scan", "Tag release version and push"]},
+  {id: "SOP-01", title: "Atomic Git Worktree Release", gate: "Gate 9", steps: ["Create isolated worktree in ~/.cache/praxis/worktrees", "Run full pytest suite in <= 64MB", "Run Gitleaks secret scan", "Tag release version and push"]},
   {id: "SOP-02", title: "Z3 Theorem Mathematical Proof", gate: "Gate 4", steps: ["Extract FSM transitions from mission DAG", "Construct SMT assertions in Z3", "Solve deadlock cycle freedom", "Verify financial conservation"]},
   {id: "SOP-03", title: "Dual-Sync WAL Maintenance", gate: "Gate 7", steps: ["Inspect ~/.gemini and /cache DB sizes", "Execute PRAGMA wal_checkpoint(PASSIVE)", "Backup SQLite WAL stream", "Verify FTS5 query latency < 1ms"]},
   {id: "SOP-04", title: "WCAG 2.1 AA Accessibility Audit", gate: "Gate 6", steps: ["Verify color contrast ratio >= 4.5:1", "Verify visible focus outline", "Ensure full keyboard navigability", "Audit single-file payload <= 100KB"]},
   {id: "SOP-05", title: "Adversarial Fuzzing & Mutation", gate: "Gate 5", steps: ["Simulate 10 concurrent HTTP worker requests", "Fuzz with malformed JSON payloads", "Induce SQLite lock contention", "Verify 100% graceful recovery"]},
   {id: "SOP-06", title: "HMAC Webhook Monetization Verification", gate: "Gate 10", steps: ["Extract timestamp and signature header", "Compute SHA256 HMAC over raw body", "Validate constant-time comparison", "Provision cryptographic license key"]},
   {id: "SOP-07", title: "Supply Chain & Secret Hygiene", gate: "Gate 8", steps: ["Run gitleaks across entire git tree", "Scan AST for unpinned dependencies", "Audit transitive license compliance", "Verify zero plaintext keys"]},
-  {id: "SOP-08", title: "Btrfs Subvolume Snapshot Seal", gate: "Gate 9", steps: ["Create read-only btrfs subvolume in /cache/praxis", "Generate SHA256 evidence tree hash", "Log snapshot metadata to evidence_store", "Verify atomic rollback capability"]},
+  {id: "SOP-08", title: "Btrfs Subvolume Snapshot Seal", gate: "Gate 9", steps: ["Create read-only btrfs subvolume in ~/.cache/praxis", "Generate SHA256 evidence tree hash", "Log snapshot metadata to evidence_store", "Verify atomic rollback capability"]},
   {id: "SOP-09", title: "Brand Voice & Egyptian Dialect Linter", gate: "Gate 3", steps: ["Scan all documentation for banned hype words", "Verify Egyptian Arabic dialect vocabulary (شغلك، مشروعك، شركتك)", "Block unapproved terms", "Enforce WCAG 2.1 AA token hierarchy"]},
   {id: "SOP-10", title: "60-Second Buyer Value Onboarding", gate: "Gate 12", steps: ["Launch localhost control cockpit", "Execute instant 1-click status validation", "Verify zero-friction setup without login", "Display machine-verifiable proof certificate"]}
 ];

@@ -4,9 +4,11 @@ import shutil
 import subprocess
 from pathlib import Path
 
-ZIG_PATH = shutil.which("zig") or "/home/omrshrifmo/.local/bin/zig"
-SCCACHE_DIR = "/cache/praxis/sccache"
-ZIG_CACHE_DIR = "/cache/praxis/zig-cache"
+_CACHE_DIR = Path(os.environ.get('PRAXIS_CACHE_DIR', str(Path.home() / '.cache' / 'praxis')))
+
+ZIG_PATH = shutil.which("zig") or str(Path.home() / ".local/bin/zig")
+SCCACHE_DIR = str(_CACHE_DIR / 'sccache')
+ZIG_CACHE_DIR = str(_CACHE_DIR / 'zig-cache')
 
 
 def _ensure_cache_dirs() -> None:
@@ -117,7 +119,7 @@ def build_tauri(app_dir: str = "src/praxis_command", target: str = "native") -> 
     _ensure_cache_dirs()
     cargo = shutil.which("cargo")
     cargo_tauri = shutil.which("cargo-tauri") or shutil.which("tauri")
-    apk_path = "/cache/praxis/apk/praxis-command.apk"
+    apk_path = str((_CACHE_DIR / 'apk') / "praxis-command.apk")
 
     if cargo_tauri and Path(app_dir).exists():
         cmd = [cargo_tauri, "build", "--target", target] if target != "native" else [cargo_tauri, "build"]

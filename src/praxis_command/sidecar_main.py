@@ -64,11 +64,20 @@ def run_aegis_tick(db: Any = None) -> dict[str, Any]:
 
 
 def _aegis_background_worker(stop_event: threading.Event, interval_s: float = 30.0) -> None:
+    import traceback
+    stop_event.wait(0.5)
     while not stop_event.is_set():
         try:
             run_aegis_tick()
-        except Exception:
-            pass
+        except Exception as exc:
+            tb_summary = "".join(traceback.format_exception_only(type(exc), exc)).strip()
+            try:
+                from praxis_os.db import PraxisDB
+                store = PraxisDB()
+                store.log_telemetry_event("aegis_sidecar", "ERROR", 0.0, 0.0, tb_summary)
+                store.post_blackboard("aegis-sidecar", f"ALERT [ERROR]: {tb_summary}", "alert")
+            except Exception as inner_exc:
+                sys.stderr.write(f"[praxis-sidecar] telemetry log failed: {inner_exc}\n")
         stop_event.wait(interval_s)
 
 

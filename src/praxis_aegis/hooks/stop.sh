@@ -3,8 +3,8 @@
 # Meta-supervisor gatekeeper: enforces 12-Gate Proof-of-Done before stop, generates walkthrough, releases locks, triggers ntfy
 set -e
 
-REPO_ROOT="/home/omrshrifmo/PraXis-OS"
-PRAXIS_DB="/home/omrshrifmo/.gemini/config/memory/praxis_os.db"
+REPO_ROOT="${PRAXIS_HOME:-$HOME/PraXis-OS}"
+PRAXIS_DB="$HOME/.gemini/config/memory/praxis_os.db"
 
 # 1. Run 12-Gate audit via python runner
 GATES_PASS=$(python3 -c "

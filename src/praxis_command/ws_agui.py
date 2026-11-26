@@ -9,11 +9,14 @@ import base64
 import hashlib
 import json
 import os
+import secrets
 import struct
 import threading
 import time
+import urllib.parse
 from typing import Any
 
+from praxis_command.auth import get_or_create_session_token, is_allowed_origin, is_authenticated
 from praxis_os.otel_ring import record_otel_span
 
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -124,6 +127,22 @@ AGUI_HUB = AGUIWebSocketHub()
 
 def handle_agui_websocket(handler: Any) -> bool:
     """Perform HTTP -> WebSocket upgrade on GET /ws/ag-ui and stream typed events."""
+    origin = handler.headers.get("Origin")
+    if origin is not None and not is_allowed_origin(origin):
+        handler._send_json(403, {"error": "Forbidden WebSocket origin"})
+        return False
+
+    authed = is_authenticated(handler.headers)
+    if not authed:
+        parsed = urllib.parse.urlparse(getattr(handler, "path", ""))
+        qs = urllib.parse.parse_qs(parsed.query)
+        qtok = (qs.get("token", [""])[0] or "").strip()
+        if qtok and secrets.compare_digest(qtok, get_or_create_session_token()):
+            authed = True
+    if not authed:
+        handler._send_json(401, {"error": "Unauthorized WebSocket connection"})
+        return False
+
     ws_key = handler.headers.get("Sec-WebSocket-Key")
     if not ws_key:
         handler._send_json(400, {"error": "Missing Sec-WebSocket-Key header for WebSocket upgrade"})

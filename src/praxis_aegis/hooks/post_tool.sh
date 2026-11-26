@@ -3,7 +3,7 @@
 set -e
 
 FILE_CHANGED="${1:-}"
-PRAXIS_DB="/home/omrshrifmo/.gemini/config/memory/praxis_os.db"
+PRAXIS_DB="$HOME/.gemini/config/memory/praxis_os.db"
 
 if [ -n "$FILE_CHANGED" ] && [ -f "$FILE_CHANGED" ]; then
     # 1. Python syntax verification

@@ -319,6 +319,31 @@ class UniversalToolRegistry:
         res = execute_install_plan(raw_ad, approved=approved, stream_cb=stream_cb)
         return {"ok": res["status"] == "ok", **res}
 
+    def get(self, tool_id: str) -> dict[str, Any] | None:
+        """Return raw adapter dict if tool_id exists in the loaded registry allowlist."""
+        raw_ad, _ = self.find_adapter(tool_id)
+        return raw_ad
+
+    def select_browser_adapter(self, mode: str = "headless") -> dict[str, Any]:
+        """Select quickest available browser adapter via Tier-0 binary probe, else fallback."""
+        preferred = ["headless-browser", "playwright", "chromium"] if mode == "headless" else [
+            "human-takeover-browser", "chromium", "playwright"
+        ]
+        for tid in preferred:
+            raw_ad, _ = self.find_adapter(tid)
+            if raw_ad:
+                probe = _probe_adapter(raw_ad)
+                if probe["detected"]:
+                    return {"selected": tid, "tier": "tier0_probe", **probe}
+        fallback_id = preferred[0]
+        raw_ad, _ = self.find_adapter(fallback_id)
+        return {
+            "selected": fallback_id,
+            "tier": "tier1_fallback",
+            "detected": False,
+            "adapter": raw_ad,
+        }
+
     def enforce_tool(self, tool_id: str, enabled: bool = True) -> dict[str, Any]:
         """Inject or toggle PraXis hook/MCP/ACP configuration for tool_id."""
         raw_ad, _ = self.find_adapter(tool_id)

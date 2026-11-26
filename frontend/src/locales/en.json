@@ -201,5 +201,13 @@
   "team_mode_team": "Team Mode",
   "team_add_member": "Add Member",
   "team_audit_heading": "Portfolio Audit Log",
-  "onb_company_optional": "Name Your First Company or Studio (Optional)"
+  "onb_company_optional": "Name Your First Company or Studio (Optional)",
+  "focus_mode_toggle": "Focus Mode",
+  "all_workspaces_btn": "All Workspaces",
+  "narrative_completed": "Completed",
+  "narrative_now": "Happening Now",
+  "narrative_next": "Up Next",
+  "questions_pending_title": "Clarifying Question",
+  "questions_answer_btn": "Send Answer",
+  "questions_answer_placeholder": "Type your answer..."
 }

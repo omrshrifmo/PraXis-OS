@@ -83,7 +83,8 @@ def generate_cyclonedx_sbom(root: Path, write_files: bool = False) -> dict[str, 
     sbom["digest_sha256"] = hashlib.sha256(sbom_bytes).hexdigest()
 
     if write_files and not os.environ.get("PYTEST_CURRENT_TEST"):
-        out_cache = Path("/cache/praxis/attestations/sbom.cdx.json")
+        cache_dir = Path(os.environ.get("PRAXIS_CACHE_DIR", str(Path.home() / ".cache" / "praxis")))
+        out_cache = cache_dir / "attestations" / "sbom.cdx.json"
         out_cache.parent.mkdir(parents=True, exist_ok=True)
         out_cache.write_text(json.dumps(sbom, indent=2), encoding="utf-8")
         out_cfg = root / "config" / "sbom.cdx.json"
@@ -147,7 +148,8 @@ def generate_slsa3_provenance(
     provenance["attestation_sha256"] = f"sha256:{hashlib.sha256(digest_payload).hexdigest()}"
 
     if write_files and not os.environ.get("PYTEST_CURRENT_TEST"):
-        out_cache = Path("/cache/praxis/attestations/slsa_provenance.json")
+        cache_dir = Path(os.environ.get("PRAXIS_CACHE_DIR", str(Path.home() / ".cache" / "praxis")))
+        out_cache = cache_dir / "attestations" / "slsa_provenance.json"
         out_cache.parent.mkdir(parents=True, exist_ok=True)
         out_cache.write_text(json.dumps(provenance, indent=2), encoding="utf-8")
         out_cfg = root / "config" / "slsa_provenance.json"

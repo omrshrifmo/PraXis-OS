@@ -213,6 +213,10 @@ def handle_v4_get(handler: Any, path: str, query_str: str) -> bool:
         handler._send_json(200, {"status": "ok", **get_genesis_cartridges_v4()})
     elif path == "/api/v4/aegis/hooks":
         handler._send_json(200, {"status": "ok", **get_aegis_hooks_v4(db=db)})
+    elif path == "/api/v4/questions":
+        st = qs.get("status", ["pending"])[0]
+        questions = db.list_clarifying_questions(status=None if st == "all" else st)
+        handler._send_json(200, {"status": "ok", "questions": questions})
     elif path == "/api/v4/silicon/studio":
         mcu = qs.get("mcu", ["esp32-s3"])[0]
         budget = float(qs.get("budget_us", ["50.0"])[0] or 50.0)
@@ -473,12 +477,36 @@ def handle_v4_write(handler: Any, method: str, path: str, payload: dict[str, Any
         handler._send_json(200, {"status": "ok", **plan_tool_install_v4(tid)})
     elif re.match(r"^/api/v4/tools/([^/]+)/install$", path) and method == "POST":
         tid = urllib.parse.unquote(path.split("/")[4])
+        from praxis_forge.adapters.registry import UniversalToolRegistry
+        if UniversalToolRegistry().get(tid) is None:
+            handler._send_json(404, {"status": "error", "error": f"Unknown tool adapter: {tid}"})
+            return True
         approved = bool(payload.get("approved", False))
         res = install_tool_v4(
             tid,
             approved=approved,
             stream_cb=lambda line: AGUI_HUB.broadcast("tool:install_log", {"toolId": tid, "line": line}),
         )
+        try:
+            import uuid
+            db.conn.execute(
+                "INSERT INTO portfolio_audit_log (id, actor_id, actor_name, action, entity_type, entity_id, summary, details_json, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    f"aud_{uuid.uuid4().hex[:12]}",
+                    str(payload.get("actor_id") or "operator"),
+                    str(payload.get("actor_name") or "Operator"),
+                    "tool_install",
+                    "tool_adapter",
+                    tid,
+                    f"Tool install requested for {tid} (approved={approved})",
+                    json.dumps({"approved": approved, "ok": res.get("ok"), "status": res.get("status")}),
+                    time.time(),
+                ),
+            )
+            db.conn.commit()
+        except Exception:
+            pass
         handler._send_json(200, {"status": "ok" if res.get("ok") or res.get("status") == "approval_required" else "error", **res})
     elif re.match(r"^/api/v4/tools/([^/]+)/enforce$", path) and method == "POST":
         tid = urllib.parse.unquote(path.split("/")[4])
@@ -521,6 +549,26 @@ def handle_v4_write(handler: Any, method: str, path: str, payload: dict[str, Any
         res = get_gantt_v4(max_workers=workers)
         AGUI_HUB.broadcast("cpsat:rebalanced", {"workers": workers, "makespanMin": res["makespan_min"]})
         handler._send_json(200, {"status": "ok", **res})
+    elif path == "/api/v4/questions" and method == "POST":
+        q_text = str(payload.get("question") or "").strip()
+        if not q_text:
+            handler._send_json(400, {"status": "error", "error": "Missing question text"})
+            return True
+        created = db.create_clarifying_question(q_text)
+        AGUI_HUB.broadcast("questions:created", created)
+        handler._send_json(201, {"status": "ok", "question": created})
+    elif re.match(r"^/api/v4/questions/(\d+)/answer$", path) and method == "POST":
+        qid = int(path.split("/")[4])
+        ans = str(payload.get("answer") or "").strip()
+        if not ans:
+            handler._send_json(400, {"status": "error", "error": "Missing answer text"})
+            return True
+        updated = db.answer_clarifying_question(qid, ans)
+        if not updated:
+            handler._send_json(404, {"status": "error", "error": f"Question {qid} not found"})
+            return True
+        AGUI_HUB.broadcast("questions:answered", updated)
+        handler._send_json(200, {"status": "ok", "question": updated})
     elif re.match(r"^/api/v4/tools/slots/(\d+)/mode$", path) and method == "POST":
         slot_id = int(path.split("/")[4])
         res = set_tool_slot_mode_v4(slot_id=slot_id, mode=str(payload.get("mode") or "auto"), adapter_id=str(payload.get("adapter_id") or ""))

@@ -3,6 +3,7 @@ import { ExternalLink, Play, Rocket, RotateCcw, ShieldCheck } from 'lucide-react
 import { translate, type TranslationKey } from '../../lib/i18n';
 import { useCockpitStore } from '../../store/useCockpitStore';
 import type { AutonomyTier } from '../../types/bus';
+import { NarrativeStatusCard } from './NarrativeStatusCard';
 
 const QualityRadarIsland = lazy(() => import('./QualityRadarIsland'));
 
@@ -109,6 +110,13 @@ export function FactoryFloorView() {
           <span>{gatesPassed}/{gatesTotal} · 6σ Cpk {sixSigma.cpk.toFixed(2)}</span>
         </div>
       </div>
+
+      {/* Plain-English Narrative Status + Clarifying Questions */}
+      <NarrativeStatusCard
+        completed={missions.filter((m) => m.status === 'completed').map((m) => m.title || m.objective)}
+        inProgress={latestMission ? `${latestMission.title || latestMission.objective} (${latestMission.status})` : 'Ready for next mission'}
+        upNext={[`${gatesPassed}/${gatesTotal} Sentinel Gates`]}
+      />
 
       {/* Bookend Start Gate & End Gate Decision Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

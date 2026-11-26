@@ -80,7 +80,7 @@ jobs:
           if [[ "${GITHUB_REF_NAME:-}" == v* ]]; then
             tag_name="$GITHUB_REF_NAME"
           else
-            tag_name="v5.2.2"
+            tag_name="v5.3.0"
           fi
           if gh release view "$tag_name" > /dev/null 2>&1; then
             gh release upload "$tag_name" "$APK_FILE" --clobber

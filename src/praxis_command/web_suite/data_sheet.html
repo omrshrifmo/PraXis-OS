@@ -7,7 +7,7 @@
 <style>
 /* PraXis Data Sheet — Direct SQLite WAL & In-Memory Data Grid Substrate
    Enforces read-only SQL safety guards (permitting SELECT, PRAGMA, EXPLAIN only).
-   Maintains dual-sync consistency with /cache/praxis/praxis_os.db without database locks.
+   Maintains dual-sync consistency with ~/.cache/praxis/praxis_os.db without database locks.
    Provides real-time interactive query execution, CSV/JSON export, and financial conservation audit.
    Zero external dependencies: 100% native HTML5, CSS3 variables, and vanilla JavaScript.
    Egyptian Arabic copy rule: Strictly enforce شغلك، مشروعك، شركتك.
@@ -127,7 +127,7 @@ tr:hover td{background:#0D111A}
     <button onclick="document.getElementById('schemaModal').style.display='none'" style="background:none;border:none;color:#8A93B2;cursor:pointer">&times; Close</button>
   </div>
   <div style="margin-bottom:.75rem;padding:.5rem;background:#0D111A;border-radius:4px;border:1px solid rgba(0,240,255,.2);color:#93c5fd">
-    Dual-Sync Invariant: All mutations to ~/.gemini/config/memory/praxis_os.db automatically replicate to /cache/praxis/praxis_os.db via passive checkpointing with zero file lock contention.
+    Dual-Sync Invariant: All mutations to ~/.gemini/config/memory/praxis_os.db automatically replicate to ~/.cache/praxis/praxis_os.db via passive checkpointing with zero file lock contention.
   </div>
   <div style="margin-bottom:.75rem;padding:.5rem;background:#0D111A;border-radius:4px;border:1px solid rgba(16,185,129,.2);color:#6ee7b7">
     FTS5 Indexing: All 4,376 skills and memory records are indexed in virtual tables with BM25 ranking for sub-millisecond keyword lookup.
@@ -190,7 +190,7 @@ tr:hover td{background:#0D111A}
 
 <div style="background:#080A10;border-top:1px solid var(--border);padding:.5rem 1.5rem;font-size:.75rem;color:var(--praxis-text-secondary);display:flex;gap:2rem">
   <span><strong>Primary Spine:</strong> ~/.gemini/config/memory/praxis_os.db</span>
-  <span><strong>Cache Mirror:</strong> /cache/praxis/praxis_os.db</span>
+  <span><strong>Cache Mirror:</strong> ~/.cache/praxis/praxis_os.db</span>
   <span><strong>Journal Mode:</strong> WAL (Write-Ahead Logging)</span>
   <span><strong>Synchronous:</strong> NORMAL</span>
   <span><strong>Lock Mode:</strong> EXCLUSIVE_PASSIVE</span>

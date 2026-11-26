@@ -4,7 +4,7 @@ After=network.target
 
 [Service]
 Type=oneshot
-WorkingDirectory=/home/omrshrifmo/PraXis-OS
-ExecStart=/usr/bin/python3 /home/omrshrifmo/PraXis-OS/src/praxis_aegis/daemon.py --nightly
-Environment=PRAXIS_HOME=/home/omrshrifmo/PraXis-OS
+WorkingDirectory=%h/PraXis-OS
+ExecStart=/usr/bin/python3 %h/PraXis-OS/src/praxis_aegis/daemon.py --nightly
+Environment=PRAXIS_HOME=%h/PraXis-OS
 MemoryMax=64M

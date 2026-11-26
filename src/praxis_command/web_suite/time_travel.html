@@ -137,21 +137,21 @@ footer{text-align:center;padding:2.5rem 1.5rem;color:var(--praxis-text-secondary
 
     <div id="view-btrfs" style="display:none">
       <div style="display:flex;justify-content:space-between;margin-bottom:1rem">
-        <span style="font-size:.85rem;color:var(--praxis-text-secondary)">Root Subvolume: <strong>/cache/praxis</strong></span>
+        <span style="font-size:.85rem;color:var(--praxis-text-secondary)">Root Subvolume: <strong>~/.cache/praxis</strong></span>
         <button class="btn btn-cyan" onclick="createBtrfsSnapshot()">+ New Btrfs Snapshot</button>
       </div>
       <div class="btrfs-list" id="btrfsList">
         <div class="btrfs-item">
           <div class="btrfs-info">
             <div class="subvol">@cache-praxis-snap-01</div>
-            <div class="path">/cache/praxis/checkpoints/snap-01 (ro, btrfs)</div>
+            <div class="path">~/.cache/praxis/checkpoints/snap-01 (ro, btrfs)</div>
           </div>
           <button class="btn btn-ghost" onclick="verifySnapshot('snap-01')">Verify Seal</button>
         </div>
         <div class="btrfs-item">
           <div class="btrfs-info">
             <div class="subvol">@cache-praxis-snap-02</div>
-            <div class="path">/cache/praxis/checkpoints/snap-02 (ro, btrfs)</div>
+            <div class="path">~/.cache/praxis/checkpoints/snap-02 (ro, btrfs)</div>
           </div>
           <button class="btn btn-ghost" onclick="verifySnapshot('snap-02')">Verify Seal</button>
         </div>
@@ -165,7 +165,7 @@ footer{text-align:center;padding:2.5rem 1.5rem;color:var(--praxis-text-secondary
       </div>
       <div style="font-size:.85rem;color:var(--praxis-text-secondary);line-height:1.7">
         <p>• Primary Database: <code>~/.gemini/config/memory/praxis_os.db</code> (26.60 MB)</p>
-        <p>• Cache Volume: <code>/cache/praxis/praxis_os.db</code> (26.60 MB)</p>
+        <p>• Cache Volume: <code>~/.cache/praxis/praxis_os.db</code> (26.60 MB)</p>
         <p>• FTS5 Indexed Skills: <strong>4,376 entries</strong></p>
         <p>• Average Read Latency: <strong>&lt; 0.5 ms</strong></p>
       </div>
@@ -282,7 +282,7 @@ RAM Footprint: <= 64 MB Enforcement Active
 <span class="diff-add">+++ src/praxis_os/tool_implementations.py (76 Real MCP Tool Dispatches)</span>
 <span class="diff-add">+++ src/praxis_os/db.py (Dual-Sync SQLite WAL Spine)</span>
 <span class="diff-hdr">[IMMUTABLE AUDIT TRAIL]</span>
-SHA256 Root Seal: Verified against /cache/praxis/praxis_os.db
+SHA256 Root Seal: Verified against ~/.cache/praxis/praxis_os.db
 Rollback Target: Safe for zero-data-loss checkout.
 `;
 }
@@ -331,7 +331,7 @@ function inspectHead(){
 function createBtrfsSnapshot(){
   const name = prompt('Enter Btrfs subvolume snapshot label:', `snap-${Date.now().toString().slice(-4)}`);
   if(!name) return;
-  alert(`Btrfs read-only subvolume created at /cache/praxis/checkpoints/${name}`);
+  alert(`Btrfs read-only subvolume created at ~/.cache/praxis/checkpoints/${name}`);
 }
 
 function verifySnapshot(id){

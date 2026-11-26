@@ -1,6 +1,6 @@
 """PraXis OS — Core Database Layer (Dual-Sync SQLite WAL Spine).
-Maintains primary persistence in ~/.gemini/config/memory/praxis_os.db with
-automatic dual-sync checkpointing to /cache/praxis/praxis_os.db.
+Maintains primary persistence in XDG data/legacy DB with
+automatic dual-sync checkpointing to XDG cache DB.
 """
 from __future__ import annotations
 
@@ -11,8 +11,10 @@ import time
 from pathlib import Path
 from typing import Any
 
-PRIMARY_DB = Path.home() / ".gemini/config/memory/praxis_os.db"
-CACHE_DB = Path("/cache/praxis/praxis_os.db")
+from praxis_os import paths
+
+PRIMARY_DB = paths.PRIMARY_DB
+CACHE_DB = paths.CACHE_DB
 LEGACY_KERNEL_DB = Path.home() / ".gemini/config/memory/autonomy_kernel.db"
 LEGACY_CACHE_DB = Path.home() / ".gemini/config/memory/semantic_cache.db"
 
@@ -431,6 +433,15 @@ CREATE TABLE IF NOT EXISTS portfolio_audit_log (
     summary TEXT DEFAULT '',
     details_json TEXT DEFAULT '{}',
     created_at REAL
+);
+
+CREATE TABLE IF NOT EXISTS clarifying_questions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    question TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    answer TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX IF NOT EXISTS idx_orgs_parent ON organizations(parent_org_id, org_type);
@@ -1417,6 +1428,44 @@ class PraxisDB:
             (run_id,),
         ).fetchall()
         return [dict(r) for r in rows]
+
+    def create_clarifying_question(self, question: str) -> dict[str, Any]:
+        cur = self.conn.execute(
+            "INSERT INTO clarifying_questions (question, status) VALUES (?, 'pending')",
+            (question,),
+        )
+        self.conn.commit()
+        row = self.conn.execute(
+            "SELECT id, question, status, answer, created_at, updated_at FROM clarifying_questions WHERE id = ?",
+            (cur.lastrowid,),
+        ).fetchone()
+        return dict(row) if row else {"id": cur.lastrowid, "question": question, "status": "pending"}
+
+    def list_clarifying_questions(self, status: str | None = "pending") -> list[dict[str, Any]]:
+        if status:
+            rows = self.conn.execute(
+                "SELECT id, question, status, answer, created_at, updated_at "
+                "FROM clarifying_questions WHERE status = ? ORDER BY id DESC",
+                (status,),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                "SELECT id, question, status, answer, created_at, updated_at "
+                "FROM clarifying_questions ORDER BY id DESC"
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def answer_clarifying_question(self, question_id: int, answer: str) -> dict[str, Any] | None:
+        self.conn.execute(
+            "UPDATE clarifying_questions SET answer = ?, status = 'answered', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+            (answer, question_id),
+        )
+        self.conn.commit()
+        row = self.conn.execute(
+            "SELECT id, question, status, answer, created_at, updated_at FROM clarifying_questions WHERE id = ?",
+            (question_id,),
+        ).fetchone()
+        return dict(row) if row else None
 
 
 _db_instance: PraxisDB | None = None

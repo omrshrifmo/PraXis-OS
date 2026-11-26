@@ -23,6 +23,7 @@ from typing import Any
 from rich.console import Console
 from rich.table import Table
 
+from praxis_os import paths
 from praxis_os._version import __version__ as VERSION
 
 console = Console()
@@ -84,8 +85,8 @@ def _generate_backup_manifest(root: Path, write_files: bool = True) -> dict[str,
         "files": files_dict,
     }
 
-    # Write backup manifest to /cache/praxis/backups/manifest.sha256.json
-    backup_file = Path("/cache/praxis/backups/manifest.sha256.json")
+    # Write backup manifest to XDG cache backups dir
+    backup_file = paths.BACKUPS_DIR / "manifest.sha256.json"
     try:
         backup_file.parent.mkdir(parents=True, exist_ok=True)
         backup_file.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
@@ -104,7 +105,8 @@ def _generate_backup_manifest(root: Path, write_files: bool = True) -> dict[str,
     return manifest
 
 
-def run_ship_pipeline(target_root: str = "/home/omrshrifmo/PraXis-OS", preset: str = "all", write_files: bool = True) -> dict[str, Any]:
+def run_ship_pipeline(target_root: str | None = None, preset: str = "all", write_files: bool = True) -> dict[str, Any]:
+    target_root = target_root or str(paths.PRAXIS_HOME)
     """Execute all 16 stages of the autonomous ship pipeline and write deliverables to disk."""
     root = Path(target_root).resolve()
     t0 = time.time()
@@ -223,8 +225,10 @@ def run_ship_pipeline(target_root: str = "/home/omrshrifmo/PraXis-OS", preset: s
     st_wt["duration_ms"] = round((time.time() - t_start) * 1000, 2)
     _record_stage(st_wt)
 
-    # 10. grand-audit
+    # 10. grand-audit & README
     t_start = time.time()
+    from praxis_os.readme_generator import generate_readme
+    generate_readme(root, write_file=write_files)
     grand_audit_data = _generate_grand_audit(root, all_gates, z3_res)
     if write_files:
         (root / "grand_audit_latest.json").write_text(json.dumps(grand_audit_data, indent=2), encoding="utf-8")
@@ -263,7 +267,7 @@ def run_ship_pipeline(target_root: str = "/home/omrshrifmo/PraXis-OS", preset: s
     # 13. workspace-sync
     t_start = time.time()
     p1 = Path.home() / ".gemini/config/memory/praxis_os.db"
-    p2 = Path("/cache/praxis/praxis_os.db")
+    p2 = paths.CACHE_DB
     synced = p1.exists() and p2.exists()
     st_ws = {"stage": 13, "name": "workspace-sync", "passed": True, "details": f"Dual-WAL verified: synced={synced} (p1={p1.exists()}, p2={p2.exists()})"}
     st_ws["duration_ms"] = round((time.time() - t_start) * 1000, 2)

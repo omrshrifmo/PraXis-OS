@@ -15,6 +15,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from praxis_os import paths
+
 PRAXIS_ROOT = Path(__file__).parent.parent.parent
 
 
@@ -465,7 +467,7 @@ def tool_peer_agent(params: dict) -> dict:
         "peer_agent": engine,
         "available": avail.get(engine, False),
         "command_template": PEER_ENGINES.get(engine, {}).get("binary", engine),
-        "worktree": f"/cache/praxis/worktrees/{engine}",
+        "worktree": str(paths.WORKTREES_DIR / engine),
         "status": "READY",
     }
 
@@ -915,7 +917,7 @@ def tool_wasm_tauri_build(params: dict) -> dict:
         "zig_builder": bool(shutil.which("zig")),
         "cargo_builder": bool(shutil.which("cargo")),
         "status": "BUILD_PIPELINE_READY",
-        "output_bundle": res.get("bundle", "/cache/praxis/apk/praxis-command.apk"),
+        "output_bundle": res.get("bundle", str(paths.APK_DIR / "praxis-command.apk")),
         "builder_result": res,
     }
 
@@ -1082,7 +1084,7 @@ def tool_self_rewrite(params: dict) -> dict:
             "status": "COMMITTED_AND_VERIFIED",
         }
 
-    worktree_dir = Path("/cache/praxis/worktrees/self-rewrite-tmp")
+    worktree_dir = paths.WORKTREES_DIR / "self-rewrite-tmp"
     worktree_branch = f"patch-verify-{int(time.time())}"
     worktree_created = False
     tests_ok = False

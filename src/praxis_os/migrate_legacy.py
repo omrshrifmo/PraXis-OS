@@ -1,14 +1,16 @@
 """PraXis OS — Deterministic Legacy Migration & Dual-Sync Engine.
 Migrates all 16 tables from autonomy_kernel.db and all 4,376+ rows from semantic_cache.db
-into ~/.gemini/config/memory/praxis_os.db and /cache/praxis/praxis_os.db.
+into primary DB and XDG cache DB.
 """
 from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
 
+from praxis_os import paths
+
 PRIMARY_DB = Path.home() / ".gemini/config/memory/praxis_os.db"
-CACHE_DB = Path("/cache/praxis/praxis_os.db")
+CACHE_DB = paths.CACHE_DB
 LEGACY_KERNEL_DB = Path.home() / ".gemini/config/memory/autonomy_kernel.db"
 LEGACY_CACHE_DB = Path.home() / ".gemini/config/memory/semantic_cache.db"
 
@@ -157,7 +159,7 @@ def migrate_all():
 
     pconn.close()
 
-    # 3. Dual-sync to CACHE_DB (/cache/praxis/praxis_os.db)
+    # 3. Dual-sync to CACHE_DB
     print(f"[MIGRATE] Synchronizing primary database to cache: {CACHE_DB}")
     # Use SQLite backup API for a clean, consistent snapshot
     src_conn = sqlite3.connect(str(PRIMARY_DB))
@@ -180,7 +182,7 @@ def migrate_all():
 def verify_report():
     print("\n=== MIGRATION VERIFICATION REPORT ===")
     for name, p in [("Primary DB (~/.gemini/config/memory/praxis_os.db)", PRIMARY_DB),
-                    ("Cache DB (/cache/praxis/praxis_os.db)", CACHE_DB)]:
+                    ("Cache DB", CACHE_DB)]:
         if not p.exists():
             print(f"{name}: NOT FOUND!")
             continue

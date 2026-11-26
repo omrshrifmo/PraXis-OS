@@ -10,9 +10,12 @@ import json
 import os
 import sys
 import time
+import traceback
 from pathlib import Path
 
-PRAXIS_HOME = Path(os.environ.get("PRAXIS_HOME", "/home/omrshrifmo/PraXis-OS"))
+from praxis_os import paths
+
+PRAXIS_HOME = paths.PRAXIS_HOME
 POLL_INTERVAL = 2             # seconds for mission polling
 TELEMETRY_INTERVAL = 60       # seconds for health tick
 EVOLUTION_HOUR = 4            # 04:00 wall clock
@@ -45,7 +48,7 @@ def get_health(db: PraxisDB) -> dict:
 
 def process_one_mission(db: PraxisDB, mission_id: str, objective: str) -> dict:
     """Transition a mission through planning -> building -> verifying -> completed
-    by synthesizing a complete, working software product in /cache/praxis/workspaces/.
+    by synthesizing a complete, working software product in ~/.cache/praxis/workspaces/.
     """
     now = time.time()
     # 1. Planning
@@ -112,8 +115,10 @@ def process_one_mission(db: PraxisDB, mission_id: str, objective: str) -> dict:
             "title": f"Mission Completed: {mission_id}",
             "message": f"All 12 Gates passed. Product live at {synth_res['product_url']}",
         })
-    except Exception:
-        pass
+    except Exception as exc:
+        tb_summary = "".join(traceback.format_exception_only(type(exc), exc)).strip()
+        db.log_telemetry_event("aegis_daemon", "ERROR", 0.0, 0.0, f"mobile_bridge: {tb_summary}")
+        db.post_blackboard("aegis-daemon", f"ALERT [ERROR] mobile_bridge: {tb_summary}", "alert")
 
     return {
         "mission_id": mission_id,
@@ -207,8 +212,10 @@ async def aegis_loop():
             try:
                 from praxis_os.backup_manager import maybe_run_daily_backup
                 maybe_run_daily_backup()
-            except Exception:
-                pass
+            except Exception as exc:
+                tb_summary = "".join(traceback.format_exception_only(type(exc), exc)).strip()
+                db.log_telemetry_event("aegis_daemon", "ERROR", 0.0, 0.0, f"daily_backup: {tb_summary}")
+                db.post_blackboard("aegis-daemon", f"ALERT [ERROR] daily_backup: {tb_summary}", "alert")
 
             # Scheduled evolution
             ltime = time.localtime()

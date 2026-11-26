@@ -35,6 +35,7 @@ from praxis_mind.router import (
     start_cdp_browser,
     test_cloud_provider,
 )
+from praxis_os import paths
 from praxis_os.db import PraxisDB, get_db
 from praxis_os.otel_ring import get_otel_snapshot, record_otel_span
 from praxis_sentinel.gates import GATE_DEFINITIONS, ProofOfDone
@@ -264,7 +265,7 @@ def get_peer_engines_v4() -> dict[str, Any]:
         "total": len(engines),
         "ready": ready_count,
         "idle": len(engines) - ready_count,
-        "worktree_root": "/cache/praxis/worktrees",
+        "worktree_root": str(paths.WORKTREES_DIR),
         "engines": engines,
     }
 
@@ -330,7 +331,7 @@ def get_cockpit_snapshot(db: PraxisDB | None = None) -> dict[str, Any]:
             m_obj = r["objective"] or ""
             clean_slug = re.sub(r"[^\w\s-]", "", m_obj.lower())
             slug = re.sub(r"[\s_-]+", "_", clean_slug).strip("_")[:32] or "app"
-            ws_dir = Path("/cache/praxis/workspaces") / f"mission_{r['id']}_{slug}"
+            ws_dir = paths.WORKSPACES_DIR / f"mission_{r['id']}_{slug}"
             prod_url = f"/workspaces/{ws_dir.name}/index.html" if ws_dir.exists() else None
             missions.append(
                 {
@@ -357,7 +358,7 @@ def get_cockpit_snapshot(db: PraxisDB | None = None) -> dict[str, Any]:
             "genome": gid,
             "role": ginfo.get("role", gid),
             "ram_cap_mb": ginfo.get("max_ram_mb", 64),
-            "worktree": f"/cache/praxis/worktrees/{gid}",
+            "worktree": str(paths.WORKTREES_DIR / gid),
             "status": "READY",
         }
         for idx, (gid, ginfo) in enumerate(GENOMES.items())
@@ -564,7 +565,7 @@ def get_swarm_genomes_v4(db: PraxisDB | None = None) -> dict[str, Any]:
             "role": info.get("role", gid),
             "description": info.get("description", ""),
             "ram_cap_mb": info.get("max_ram_mb", 64),
-            "worktree": f"/cache/praxis/worktrees/{gid}",
+            "worktree": str(paths.WORKTREES_DIR / gid),
             "status": state,
             "last_objective": cfg.get("last_objective", ""),
         })

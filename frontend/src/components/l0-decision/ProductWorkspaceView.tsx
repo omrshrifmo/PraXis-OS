@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, ExternalLink, Play, Rocket, RotateCcw, ShieldCheck } from 'lucide-react';
 import { translate, type TranslationKey } from '../../lib/i18n';
 import { useCockpitStore } from '../../store/useCockpitStore';
+import { NarrativeStatusCard } from './NarrativeStatusCard';
 
 interface FactoryStep {
   id: string;
@@ -40,6 +41,9 @@ interface FactoryRunDetail {
   steps: FactoryStep[];
   artifacts: FactoryArtifact[];
   preview_alive: boolean;
+  completed?: string[];
+  in_progress?: string;
+  up_next?: string[];
 }
 
 export function ProductWorkspaceView() {
@@ -148,6 +152,11 @@ export function ProductWorkspaceView() {
 
   return (
     <div className="flex flex-col gap-5">
+      <NarrativeStatusCard
+        completed={detail.completed ?? steps.filter((s) => s.status === 'completed').map((s) => s.title || s.stage)}
+        inProgress={detail.in_progress ?? `${run.stage} (${run.status})`}
+        upNext={detail.up_next ?? []}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
         <div>
           <button

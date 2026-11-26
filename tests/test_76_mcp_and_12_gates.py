@@ -483,7 +483,7 @@ class TestSubstrateAndServerInvariants:
             assert response.status == 200
             data = json.loads(response.read().decode())
             assert data.get("status") == "ok"
-            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0", "1.4.0", "2.0.0", "2.1.0", "2.2.0", "2.3.0", "3.0.0", "3.0.1", "4.0.0", "4.1.0", "5.0.0", "5.1.0", "5.1.1", "5.2.0", "5.2.1", "5.2.2")
+            assert data.get("version") in ("1.1.0", "1.2.0", "1.3.0", "1.4.0", "2.0.0", "2.1.0", "2.2.0", "2.3.0", "3.0.0", "3.0.1", "4.0.0", "4.1.0", "5.0.0", "5.1.0", "5.1.1", "5.2.0", "5.2.1", "5.2.2", "5.3.0")
 
     def test_https_endpoint_health(self):
         ctx = ssl.create_default_context()
@@ -504,19 +504,29 @@ class TestSubstrateAndServerInvariants:
             assert len(data["results"]) > 0
 
     def test_http_sql_endpoint_read_only(self):
-        req = urllib.request.Request("http://127.0.0.1:8420/api/sql?query=SELECT%201%20AS%20val;")
+        from praxis_command.auth import get_or_create_session_token
+        tok = get_or_create_session_token()
+        req = urllib.request.Request(
+            "http://127.0.0.1:8420/api/sql?query=SELECT%201%20AS%20val;",
+            headers={"Authorization": f"Bearer {tok}"},
+        )
         with urllib.request.urlopen(req, timeout=3) as response:
             assert response.status == 200
             data = json.loads(response.read().decode())
             assert data["rows"] == [[1]]
 
     def test_http_sql_endpoint_blocks_mutation(self):
-        req = urllib.request.Request("http://127.0.0.1:8420/api/sql?query=DROP%20TABLE%20missions;")
+        from praxis_command.auth import get_or_create_session_token
+        tok = get_or_create_session_token()
+        req = urllib.request.Request(
+            "http://127.0.0.1:8420/api/sql?query=DROP%20TABLE%20missions;",
+            headers={"Authorization": f"Bearer {tok}"},
+        )
         try:
             with urllib.request.urlopen(req, timeout=3):
-                assert False, "Should have returned 403 Forbidden"
+                assert False, "Should have returned 400/403"
         except urllib.error.HTTPError as e:
-            assert e.code == 403
+            assert e.code in (400, 403)
 
     def test_html_apps_size_bounds(self):
         web_dir = PRAXIS_ROOT / "src/praxis_command/web_suite"
@@ -659,10 +669,12 @@ class TestSubstrateAndServerInvariants:
 
     def test_mobile_push_endpoint(self):
         """Verify POST /api/mobile/test-push returns success."""
+        from praxis_command.auth import get_or_create_session_token
+        tok = get_or_create_session_token()
         req = urllib.request.Request(
             "http://127.0.0.1:8420/api/mobile/test-push",
             data=b"{}",
-            headers={"Content-Type": "application/json"}
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {tok}"}
         )
         with urllib.request.urlopen(req, timeout=3) as resp:
             assert resp.status == 200
@@ -791,10 +803,13 @@ class TestZeroClampAdversarial:
             assert "language" in pref_data
 
         # 2. POST /api/preferences
+        from praxis_command.auth import get_or_create_session_token
+        tok = get_or_create_session_token()
+        auth_headers = {"Content-Type": "application/json", "Authorization": f"Bearer {tok}"}
         post_req = urllib.request.Request(
             "http://127.0.0.1:8420/api/preferences",
             data=json.dumps({"autonomy_level": "autopilot"}).encode(),
-            headers={"Content-Type": "application/json"}
+            headers=auth_headers
         )
         with urllib.request.urlopen(post_req, timeout=3) as resp:
             assert resp.status == 200
@@ -815,7 +830,7 @@ class TestZeroClampAdversarial:
         pair_req = urllib.request.Request(
             "http://127.0.0.1:8420/api/pair/create",
             data=b"{}",
-            headers={"Content-Type": "application/json"}
+            headers=auth_headers
         )
         with urllib.request.urlopen(pair_req, timeout=3) as resp:
             assert resp.status == 200

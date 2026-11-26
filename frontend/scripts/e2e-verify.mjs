@@ -1,7 +1,18 @@
 import { chromium } from 'playwright';
 import axeCore from 'axe-core';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const URL = process.env.PRAXIS_URL || 'http://127.0.0.1:8420/';
+
+function loadSessionToken() {
+  if (process.env.PRAXIS_SESSION_TOKEN) return process.env.PRAXIS_SESSION_TOKEN.trim();
+  const cfgDir = process.env.PRAXIS_CONFIG_DIR || path.join(os.homedir(), '.config', 'praxis');
+  const tokPath = path.join(cfgDir, 'session.token');
+  if (fs.existsSync(tokPath)) return fs.readFileSync(tokPath, 'utf-8').trim();
+  return '';
+}
 
 async function main() {
   const browser = await chromium.launch({
@@ -15,6 +26,10 @@ async function main() {
 
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const tok = loadSessionToken();
+    if (tok) {
+      await context.addCookies([{ name: 'praxis_session', value: tok, url: URL }]);
+    }
     const page = await context.newPage();
 
     page.on('console', (msg) => {
@@ -89,7 +104,7 @@ async function main() {
     await page.waitForSelector('text=hermes', { timeout: 5000 });
 
     // Switch back to Focus Mode (closes ProInspectorDrawer) before testing Factory Floor + RTL
-    await page.getByRole('button', { name: /Focus/i }).click();
+    await page.getByRole('button', { name: 'Focus', exact: true }).click();
     await page.waitForTimeout(200);
 
     // Back to Factory Floor and test Daylight Light theme + WCAG AA

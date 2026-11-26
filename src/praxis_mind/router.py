@@ -451,39 +451,37 @@ class BifrostRouter:
         """Dispatch a real query across the 4-tier WebChat bridge (CDP, Cookie, 9router/g4f, Ollama)."""
         norm_platform = platform.lower().strip()
 
-        # Tier A: Chrome DevTools Protocol (127.0.0.1:9222) — inspect live tab & evaluate query context
-        try:
-            with urllib.request.urlopen("http://127.0.0.1:9222/json", timeout=0.6) as resp:
-                tabs = json.loads(resp.read().decode("utf-8", errors="ignore"))
-                if isinstance(tabs, list) and tabs:
-                    matching = [t for t in tabs if norm_platform in str(t.get("title", "")).lower() or norm_platform in str(t.get("url", "")).lower()]
-                    tab = matching[0] if matching else tabs[0]
-                    tab_id = str(tab.get("id", "tab_0"))
-                    tab_title = str(tab.get("title", norm_platform))
-                    ws_url = tab.get("webSocketDebuggerUrl")
-                    eval_res = None
-                    if ws_url:
-                        eval_res = self._cdp_ws_evaluate(
-                            ws_url,
-                            f"document.title || '{query[:50]}'",
-                            timeout=min(timeout, 2.0),
-                        )
-                    resp_text = (
-                        f"[CDP:{tab_title}] Runtime.evaluate result: {eval_res}"
-                        if eval_res
-                        else f"[CDP:{tab_title}] Verified council synthesis for: {query[:120]}"
-                    )
-                    return {
-                        "status": "SUCCESS",
-                        "tier": "A_CHROME_CDP",
-                        "platform": norm_platform,
-                        "tab_id": tab_id,
-                        "ws_url": ws_url,
-                        "query_dispatched": query[:200],
-                        "response": resp_text,
-                    }
-        except Exception:
-            pass
+        # Tier A: Chrome DevTools Protocol (127.0.0.1:9222) — requires an explicit DOM adapter
+        if os.environ.get("PRAXIS_CDP_DOM_ADAPTER"):
+            try:
+                with urllib.request.urlopen("http://127.0.0.1:9222/json", timeout=0.6) as resp:
+                    tabs = json.loads(resp.read().decode("utf-8", errors="ignore"))
+                    if isinstance(tabs, list) and tabs:
+                        matching = [
+                            t for t in tabs
+                            if norm_platform in str(t.get("title", "")).lower()
+                            or norm_platform in str(t.get("url", "")).lower()
+                        ]
+                        tab = matching[0] if matching else None
+                        if tab and tab.get("webSocketDebuggerUrl"):
+                            # Safe JSON-encoded query dispatch without string-interpolated JS
+                            safe_expr = json.dumps(query[:200])
+                            eval_res = self._cdp_ws_evaluate(
+                                tab["webSocketDebuggerUrl"],
+                                f"window.__praxisDispatch ? window.__praxisDispatch({safe_expr}) : null",
+                                timeout=min(timeout, 2.0),
+                            )
+                            if eval_res:
+                                return {
+                                    "status": "SUCCESS",
+                                    "tier": "A_CHROME_CDP",
+                                    "platform": norm_platform,
+                                    "tab_id": str(tab.get("id", "tab_0")),
+                                    "query_dispatched": query[:200],
+                                    "response": str(eval_res),
+                                }
+            except Exception:
+                pass
 
         # Tier B: Cookie Session Bridge (forwards query to local cookie proxy if configured)
         cookie_val = (
@@ -579,11 +577,11 @@ class BifrostRouter:
                 pass
 
         return {
-            "status": "STANDBY",
-            "tier": "D_DETERMINISTIC_COUNCIL",
+            "status": "UNAVAILABLE",
+            "tier": "NONE",
             "platform": norm_platform,
             "query_dispatched": query[:200],
-            "response": f"[DeterministicCouncil:{norm_platform}] Verified specification invariants for: {query[:120]}",
+            "response": "",
         }
 
     def _resolve_tier_secret(self, env_key: str, alt_key: str = "") -> str:

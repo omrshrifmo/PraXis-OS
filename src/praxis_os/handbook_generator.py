@@ -36,7 +36,7 @@ def generate_handbook(root: Path, version: str = "4.0.0") -> str:
         "| Sub-Brand Module | Binary / Service | Port / Protocol | Architectural Substrate & Core Role |",
         "| :--- | :--- | :--- | :--- |",
         "| **PraXis** | Master Brand | N/A | The Autonomous Software Civilization (\"From intent to living software.\") |",
-        "| **PraXis OS** | `praxis-os` (`autonomy-kernel`) | stdio JSON-RPC 2.0 | 20-table SQLite WAL spine (`/cache/praxis/praxis_os.db`), 76 native MCP tools, cross-OS APE runtime |",
+        "| **PraXis OS** | `praxis-os` (`autonomy-kernel`) | stdio JSON-RPC 2.0 | 20-table SQLite WAL spine (`~/.cache/praxis/praxis_os.db`), 76 native MCP tools, cross-OS APE runtime |",
         "| **PraXis Mind** | `praxis-mind` | Internal IPC / CDP | Reasoning & planning: Bifrost 4-Tier router, 12 WebChat council, ML Oracle, <1ms FTS5 vault |",
         "| **PraXis Forge** | `praxis-forge` | Fork/Exec & Worktree | Engineering & construction: 22 subagent genomes, 11 peer engines, Zig/APE/WASM/Tauri builders |",
         "| **PraXis Sentinel** | `praxis-sentinel` | Z3 SMT / cgroups | Assurance & security: 12-Gate Proof-of-Done, Z3 SMT prover, chaos load simulation, legal bots |",
@@ -104,7 +104,7 @@ def generate_handbook(root: Path, version: str = "4.0.0") -> str:
         "## Section 3: Dual-Sync SQLite WAL Architecture & All 20 Database Tables",
         "",
         "PraXis OS operates a zero-lock, high-concurrency storage substrate using SQLite in Write-Ahead Logging (`WAL`) mode.",
-        "Primary database persistence is held at `~/.gemini/config/memory/praxis_os.db` with dual-sync fallback to `/cache/praxis/praxis_os.db`.",
+        "Primary database persistence is held at `~/.gemini/config/memory/praxis_os.db` with dual-sync fallback to `~/.cache/praxis/praxis_os.db`.",
         "",
         "### 3.1 Pragma Configurations",
         "```sql",
@@ -177,7 +177,7 @@ def generate_handbook(root: Path, version: str = "4.0.0") -> str:
         for ename, einfo in sorted(PEER_ENGINES.items()):
             ebin = einfo.get("binary", ename)
             emode = einfo.get("mode", "CLI")
-            lines.append(f"| **{ename}** | `{ebin}` | {emode} | Dedicated worktree: `/cache/praxis/worktrees/{ename}` |")
+            lines.append(f"| **{ename}** | `{ebin}` | {emode} | Dedicated worktree: `~/.cache/praxis/worktrees/{ename}` |")
     except Exception as exc:
         lines.append(f"| - | Error | {exc} | - |")
 
@@ -363,9 +363,9 @@ def generate_handbook(root: Path, version: str = "4.0.0") -> str:
         "",
         "### 7.6 Android Mobile Operations (`praxis-command.apk`)",
         "- **Installation:**",
-        "  Download `praxis-command.apk` from GitHub Releases (`/cache/praxis/apk/praxis-command.apk`) and install via ADB:",
+        "  Download `praxis-command.apk` from GitHub Releases (`~/.cache/praxis/apk/praxis-command.apk`) and install via ADB:",
         "  ```bash",
-        "  adb install -r /cache/praxis/apk/praxis-command.apk",
+        "  adb install -r ~/.cache/praxis/apk/praxis-command.apk",
         "  ```",
         "- **Tailscale & Remote Zero-Trust Mesh:**",
         "  Access the dashboard remotely over encrypted Tailscale VPN at `https://omrshrifmo-pc.tail811f30.ts.net:8443`.",

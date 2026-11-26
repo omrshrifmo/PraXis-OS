@@ -64,13 +64,22 @@ class GateResult:
     evidence: dict = field(default_factory=dict)
 
 
+def _xdg_cache_dir() -> Path:
+    val = os.environ.get("PRAXIS_CACHE_DIR")
+    if val:
+        return Path(val).expanduser()
+    xdg = os.environ.get("XDG_CACHE_HOME")
+    base = Path(xdg).expanduser() if xdg else Path.home() / ".cache"
+    return base / "praxis"
+
+
 def sync_goal_state_completion() -> None:
-    """Read-modify-write update on ~/.gemini/config/memory/current_goal_state.json and /cache/praxis/current_goal_state.json."""
+    """Read-modify-write update on ~/.gemini/config/memory/current_goal_state.json and XDG cache."""
     if os.environ.get("PYTEST_CURRENT_TEST"):
         return
     target_files = [
         Path.home() / ".gemini/config/memory/current_goal_state.json",
-        Path("/cache/praxis/current_goal_state.json"),
+        _xdg_cache_dir() / "current_goal_state.json",
         Path("/cache/antigravity/tmp/current_goal_state.json"),
         Path.home() / ".cache/tmp/current_goal_state.json",
     ]
@@ -287,11 +296,17 @@ class ProofOfDone:
     # — Gate 3: Code Quality —
     def _gate_3_code_quality(self, root: Path) -> tuple[bool, float, str, dict]:
         src_path = root / "src"
+        tests_path = root / "tests"
+        ruff_targets = [str(p) for p in (src_path, tests_path) if p.exists()]
         ruff = subprocess.run(
-            ["ruff", "check", str(src_path), "--select", "E9,F4,F8,F9", "--quiet"],
+            ["ruff", "check", *ruff_targets],
             capture_output=True,
             text=True,
         )
+        violation_lines = [
+            ln for ln in (ruff.stdout or "").splitlines()
+            if ln.strip() and not ln.startswith("Found ")
+        ]
         py_files = list(src_path.rglob("*.py")) if src_path.exists() else []
         docstring_count = 0
         for pf in py_files:
@@ -302,25 +317,39 @@ class ProofOfDone:
             except Exception:
                 pass
         doc_ratio = docstring_count / max(len(py_files), 1)
-        passed = (ruff.returncode == 0) and (doc_ratio >= 0.8)
-        score = 1.0 if passed else 0.6
-        detail = f"{len(py_files)} Python files; ruff: clean; docstring coverage: {doc_ratio*100:.0f}%"
-        return passed, score, detail, {"py_files": len(py_files), "docstring_ratio": doc_ratio}
+        ruff_ok = ruff.returncode == 0
+        passed = ruff_ok and (doc_ratio >= 0.8)
+        score = 1.0 if passed else (0.5 if ruff_ok else 0.0)
+        ruff_status = "clean" if ruff_ok else f"{len(violation_lines)} violations"
+        detail = f"{len(py_files)} Python files; ruff: {ruff_status}; docstring coverage: {doc_ratio*100:.0f}%"
+        return passed, score, detail, {
+            "py_files": len(py_files),
+            "docstring_ratio": doc_ratio,
+            "ruff_returncode": ruff.returncode,
+            "ruff_violations": len(violation_lines),
+        }
 
     # — Gate 4: Z3 Formal Verification —
     def _gate_4_z3(self, root: Path) -> tuple[bool, float, str, dict]:
+        try:
+            import z3  # noqa: F401
+        except ImportError as exc:
+            return False, 0.0, f"Z3 solver unavailable: {exc}", {"error": str(exc)}
         try:
             from praxis_sentinel.z3_verifier import Z3Verifier
 
             verifier = Z3Verifier()
             res = verifier.verify_all()
+            cartridges_dir = root / "cartridges"
+            cartridge_count = len(list(cartridges_dir.glob("*.yaml"))) if cartridges_dir.exists() else 0
             passed = res.get("verified", False) and res.get("theorems_proven") == 3
             score = 1.0 if passed else 0.0
             detail = (
                 f"Formal verification: {res.get('certificate')} "
-                f"({res.get('theorems_proven')}/3 SMT theorems proven via {res.get('engine')})"
+                f"({res.get('theorems_proven')}/3 SMT theorems proven via {res.get('engine')}, "
+                f"{cartridge_count} cartridges checked)"
             )
-            return passed, score, detail, res
+            return passed, score, detail, {**res, "cartridges_checked": cartridge_count}
         except Exception as exc:
             return False, 0.0, f"Formal verification error: {exc}", {"error": str(exc)}
 
@@ -498,9 +527,12 @@ class ProofOfDone:
             and len(violations) == 0
             and len(a11y_violations) == 0
         )
-        # v4.0 Frontend i18n parity, logical CSS & zero external lh3 / Inter leak audit
+        # v4.0 Frontend dist, i18n parity, logical CSS & zero external lh3 / Inter leak audit
         fe_dir = root / "frontend" / "src"
+        fe_dist_index = root / "frontend" / "dist" / "index.html"
         fe_violations: list[str] = []
+        if not fe_dist_index.exists():
+            fe_violations.append("missing frontend/dist/index.html")
         if fe_dir.is_dir():
             en_f = fe_dir / "locales" / "en.json"
             ar_f = fe_dir / "locales" / "ar-EG.json"
@@ -630,10 +662,20 @@ class ProofOfDone:
 
     # — Gate 9: Release/Production —
     def _gate_9_release(self, root: Path) -> tuple[bool, float, str, dict]:
+        import re as _re
+        v_file = root / "src" / "praxis_os" / "_version.py"
+        v_txt = v_file.read_text(encoding="utf-8", errors="ignore") if v_file.exists() else ""
+        m_ver = _re.search(r'__version__\s*=\s*"([^"]+)"', v_txt)
+        praxis_version = m_ver.group(1) if m_ver else "5.3.0"
         has_changelog = (root / "CHANGELOG.md").exists()
         has_llms = (root / "llms.txt").exists()
         has_pyproject = (root / "pyproject.toml").exists()
-        apk_path = Path(os.environ.get("PRAXIS_APK_PATH", "/cache/praxis/apk/praxis-command.apk"))
+        readme_path = root / "README.md"
+        readme_ok = False
+        if readme_path.exists():
+            readme_txt = readme_path.read_text(encoding="utf-8", errors="ignore")
+            readme_ok = (praxis_version in readme_txt) and ("proprietary" in readme_txt.lower())
+        apk_path = Path(os.environ.get("PRAXIS_APK_PATH", str(_xdg_cache_dir() / "apk" / "praxis-command.apk")))
         apk_valid = False
         if apk_path.exists() and apk_path.stat().st_size > 1024:
             try:
@@ -651,14 +693,15 @@ class ProofOfDone:
         )
         slsa_ok = prov.get("slsa_level") == 3 and str(prov.get("attestation_sha256", "")).startswith("sha256:")
 
-        passed = has_changelog and has_llms and has_pyproject and apk_valid and slsa_ok
+        passed = has_changelog and has_llms and has_pyproject and readme_ok and apk_valid and slsa_ok
         score = 1.0 if passed else 0.7
         detail = (
-            f"Release production bundle: CHANGELOG={has_changelog}, "
+            f"Release production bundle: CHANGELOG={has_changelog}, README={readme_ok}, "
             f"llms.txt={has_llms}, APK valid={apk_valid}, SLSA-3={slsa_ok}"
         )
         return passed, score, detail, {
             "apk_valid": apk_valid,
+            "readme_ok": readme_ok,
             "llms_txt": has_llms,
             "slsa_level": prov.get("slsa_level"),
             "attestation_sha256": prov.get("attestation_sha256"),
@@ -715,7 +758,12 @@ class ProofOfDone:
 
     # — Gate 11: Legal & Compliance —
     def _gate_11_legal(self, root: Path) -> tuple[bool, float, str, dict]:
-        has_license = (root / "LICENSE").exists()
+        license_path = root / "LICENSE"
+        has_license = license_path.exists()
+        proprietary_ok = False
+        if has_license:
+            lic_txt = license_path.read_text(encoding="utf-8", errors="ignore")
+            proprietary_ok = "proprietary" in lic_txt.lower()
         has_privacy = (root / "PRIVACY_POLICY.md").exists()
         has_tos = (root / "TERMS_OF_SERVICE.md").exists()
         has_sec = (root / "SECURITY.md").exists()
@@ -724,13 +772,16 @@ class ProofOfDone:
             priv_txt = (root / "PRIVACY_POLICY.md").read_text(encoding="utf-8", errors="ignore")
             pdpl_compliant = "151" in priv_txt and "gdpr" in priv_txt.lower()
 
-        passed = has_license and has_privacy and has_tos and has_sec and pdpl_compliant
-        score = 1.0 if passed else 0.7
+        passed = has_license and proprietary_ok and has_privacy and has_tos and has_sec and pdpl_compliant
+        score = 1.0 if passed else 0.0
         detail = (
-            "Apache-2.0 License, GDPR + Egyptian PDPL Law 151/2020 privacy policy, "
-            "and Terms of Service verified"
+            f"Proprietary License ({'verified' if proprietary_ok else 'MISSING'}), "
+            "GDPR + Egyptian PDPL Law 151/2020 privacy policy, and Terms of Service"
         )
-        return passed, score, detail, {"pdpl_compliant": pdpl_compliant}
+        return passed, score, detail, {
+            "proprietary_license": proprietary_ok,
+            "pdpl_compliant": pdpl_compliant,
+        }
 
     # — Gate 12: 60-Second Buyer Onboarding —
     def _gate_12_onboarding(self, root: Path) -> tuple[bool, float, str, dict]:

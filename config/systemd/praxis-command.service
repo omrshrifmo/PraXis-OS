@@ -5,9 +5,9 @@ Wants=network.target
 
 [Service]
 Type=simple
-WorkingDirectory=/home/omrshrifmo/PraXis-OS
+WorkingDirectory=%h/PraXis-OS
 EnvironmentFile=-%h/.config/praxis/praxis.env
-ExecStart=/usr/bin/python3 /home/omrshrifmo/PraXis-OS/src/praxis_command/server.py
+ExecStart=/usr/bin/python3 %h/PraXis-OS/src/praxis_command/server.py
 Restart=on-failure
 RestartSec=5
 Environment=PRAXIS_PORT=8420

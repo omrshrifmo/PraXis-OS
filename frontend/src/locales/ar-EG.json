@@ -201,5 +201,13 @@
   "team_mode_team": "وضع الفريق",
   "team_add_member": "إضافة عضو",
   "team_audit_heading": "سجل تدقيق المحفظة",
-  "onb_company_optional": "سمِّ شركتك أو استوديوك الأول (اختياري)"
+  "onb_company_optional": "سمِّ شركتك أو استوديوك الأول (اختياري)",
+  "focus_mode_toggle": "وضع التركيز",
+  "all_workspaces_btn": "كل المساحات",
+  "narrative_completed": "المكتمل",
+  "narrative_now": "يحدث الآن",
+  "narrative_next": "التالي",
+  "questions_pending_title": "سؤال توضيحي",
+  "questions_answer_btn": "إرسال الإجابة",
+  "questions_answer_placeholder": "اكتب إجابتك..."
 }

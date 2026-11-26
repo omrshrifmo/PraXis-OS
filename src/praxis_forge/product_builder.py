@@ -1,20 +1,22 @@
 """PraXis Forge — Autonomous Product Synthesizer & Workspace Generator.
 Builds real, working, runnable multi-file software applications inside
-/cache/praxis/workspaces/mission_<id>_<slug>/ with full test suites,
+XDG workspaces dir (mission_<id>_<slug>/) with full test suites,
 WCAG 2.1 AA HTML apps, Python backends, and formal verification proofs.
 """
 from __future__ import annotations
 
 import importlib
 import json
+import os
 import re
 import subprocess
 import time
 from pathlib import Path
 from typing import Any
 
-WORKSPACES_ROOT = Path("/cache/praxis/workspaces")
-LOCAL_WORKSPACES = Path("/home/omrshrifmo/PraXis-OS/workspaces")
+_CACHE_DIR = Path(os.environ.get('PRAXIS_CACHE_DIR', str(Path.home() / '.cache' / 'praxis')))
+WORKSPACES_ROOT = _CACHE_DIR / 'workspaces'
+LOCAL_WORKSPACES = Path(__file__).resolve().parents[2] / 'workspaces'
 
 
 def slugify(text: str) -> str:
@@ -696,6 +698,7 @@ if __name__ == "__main__":
     def _generate_domain_test_py(self, domain: str, title: str) -> str:
         header = """import sys
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).parent.parent))
 """
         if domain == "orderix":

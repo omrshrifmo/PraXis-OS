@@ -1,12 +1,14 @@
 """Git Worktree Manager with file ownership locks (SQLite WAL)."""
+import os
 import sqlite3
 import subprocess
 import time
 import uuid
 from pathlib import Path
 
-WORKTREE_BASE = Path("/cache/praxis/worktrees")
-DB_PATH = Path("/cache/praxis/praxis_os.db")
+_CACHE_DIR = Path(os.environ.get('PRAXIS_CACHE_DIR', str(Path.home() / '.cache' / 'praxis')))
+WORKTREE_BASE = _CACHE_DIR / 'worktrees'
+DB_PATH = _CACHE_DIR / 'praxis_os.db'
 
 
 def _connect() -> sqlite3.Connection:
@@ -31,9 +33,9 @@ def _connect() -> sqlite3.Connection:
 class WorktreeManager:
     """Manages git worktrees and file ownership locks for parallel agents."""
 
-    def __init__(self, repo_root: str = "/home/omrshrifmo/PraXis-OS",
+    def __init__(self, repo_root: str | None = None,
                  db_path: str = str(DB_PATH)):
-        self.repo_root = Path(repo_root)
+        self.repo_root = Path(repo_root or Path(__file__).resolve().parents[2])
         self.db_path = Path(db_path)
 
     # ── Worktree operations ──────────────────────────────────────────────────

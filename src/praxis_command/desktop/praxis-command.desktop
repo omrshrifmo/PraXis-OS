@@ -1,8 +1,8 @@
 [Desktop Entry]
 Name=PraXis Command
 Comment=Intelligence, made real. The Autonomous Software Civilization.
-Exec=python3 /home/omrshrifmo/PraXis-OS/src/praxis_command/desktop/praxis_desktop.py
-Icon=/home/omrshrifmo/PraXis-OS/assets/brand/praxis-icon.svg
+Exec=python3 ${PRAXIS_HOME:-$HOME/PraXis-OS}/src/praxis_command/desktop/praxis_desktop.py
+Icon=${PRAXIS_HOME:-$HOME/PraXis-OS}/assets/brand/praxis-icon.svg
 Terminal=false
 Type=Application
 Categories=Development;Utility;System;

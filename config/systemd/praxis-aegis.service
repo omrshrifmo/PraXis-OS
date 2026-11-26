@@ -4,13 +4,13 @@ After=network.target praxis-command.service
 
 [Service]
 Type=simple
-WorkingDirectory=/home/omrshrifmo/PraXis-OS
+WorkingDirectory=%h/PraXis-OS
 EnvironmentFile=-%h/.config/praxis/praxis.env
-ExecStart=/usr/bin/python3 /home/omrshrifmo/PraXis-OS/src/praxis_aegis/daemon.py
+ExecStart=/usr/bin/python3 %h/PraXis-OS/src/praxis_aegis/daemon.py
 Restart=always
 RestartSec=10
 MemoryMax=64M
-Environment=PRAXIS_HOME=/home/omrshrifmo/PraXis-OS
+Environment=PRAXIS_HOME=%h/PraXis-OS
 
 [Install]
 WantedBy=default.target

@@ -3,7 +3,7 @@
 # Runs doctor, SQLite WAL PRAGMA optimize, binfmt_misc APE check (MZqFpD), btrfs snapshot check, and enforces 16 skills cap
 set -e
 
-PRAXIS_DB="/home/omrshrifmo/.gemini/config/memory/praxis_os.db"
+PRAXIS_DB="$HOME/.gemini/config/memory/praxis_os.db"
 
 # 1. Run doctor --fix if praxis-os CLI is available
 if command -v praxis-os >/dev/null 2>&1; then

@@ -253,3 +253,15 @@ adapters:
     apt: shellcheck
   capabilities:
   - bash-lint
+- id: headless-browser
+  name: Headless Browser QA (Playwright/Chromium)
+  transport: cli
+  binary: playwright
+  cost_weight: 0.04
+  packages:
+    npm: playwright
+    pacman: chromium
+  capabilities:
+  - headless
+  - qa
+  - wcag-aa

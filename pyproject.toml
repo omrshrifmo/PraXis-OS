@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "praxis-os"
-version = "5.4.1"
+version = "5.4.2"
 description = "PraXis OS: The Autonomous Software Civilization — From intent to living software."
 readme = "README.md"
 license = {text = "Proprietary"}
@@ -51,6 +51,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
 markers = [
     "live_llm: Live LLM end-to-end smoke tests",
 ]

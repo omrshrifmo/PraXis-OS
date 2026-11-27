@@ -1,7 +1,7 @@
 # Specification: PraXis OS Sovereign Civilization
 > **Standard:** Behavior-Driven Contract (Given / When / Then)  
 > **Domain Preset:** orderix  
-> **Timestamp:** 2026-11-26 23:24:14 UTC  
+> **Timestamp:** 2026-11-27 01:09:59 UTC  
 
 ## 1. Functional Requirements
 ### FR-001: Core Entity Ingestion

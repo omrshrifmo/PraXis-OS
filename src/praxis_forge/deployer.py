@@ -5,7 +5,7 @@ Orchestrates external deployment CLIs (zero SDK bundling):
   - cloud_run (gcloud)
   - kamal (kamal)
   - coolify (webhook URL from keyring / secrets_store)
-  - github_pages (gh)
+  - github_releases (gh)
 """
 from __future__ import annotations
 

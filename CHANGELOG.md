@@ -5,6 +5,15 @@ All notable changes to the PraXis OS Civilization project will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.2] - 2026-11-27
+
+### Fixed & Polished (Static Route Confinement, Live Host Telemetry, Malformed Base64 & Zero Pytest Warnings)
+- **Strict Path Confinement on `/web/` & `/mobile/` (`src/praxis_command/server.py`):** Enforced `file_path.resolve().is_relative_to(base_dir.resolve())` on `/web/` and `/mobile/` static routes, returning `HTTP 403` on traversal attempts.
+- **Real Host Telemetry (`src/praxis_command/server.py`):** Replaced hardcoded `cpu_percent: 1.2` and `zram_swap_used_mb: 0.0` in `GET /api/telemetry` with live host readings (`psutil` / `os.getloadavg()` and `/sys/block/zram0/mm_stat` / `/proc/swaps`).
+- **Clean `HTTP 400` on Malformed `audio_b64` (`src/praxis_command/server.py`):** Caught `(binascii.Error, ValueError)` around `base64.b64decode(..., validate=True)` in `/api/voice/commission` and returned `HTTP 400`.
+- **Zero Pytest Warnings (`pyproject.toml`):** Added `asyncio_default_fixture_loop_scope = "function"` under `[tool.pytest.ini_options]`.
+- **Docstring Sync (`src/praxis_forge/deployer.py`):** Updated module docstring from `github_pages (gh)` to `github_releases (gh)`.
+
 ## [5.4.1] - 2026-11-27
 
 ### Fixed & Hardened (Global GET Auth, Path Confinement, Honest Telemetry & Zero Warnings)

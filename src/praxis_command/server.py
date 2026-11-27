@@ -712,12 +712,47 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             t0 = time.perf_counter()
             _ = db.search_skills("python", limit=5)
             fts_latency_ms = round((time.perf_counter() - t0) * 1000, 3)
+
+            cpu_percent: float | None = None
+            try:
+                import psutil  # type: ignore[import-not-found]
+                cpu_percent = round(float(psutil.cpu_percent(interval=None)), 2)
+            except Exception:
+                if hasattr(os, "getloadavg"):
+                    try:
+                        cpu_percent = round(
+                            min(100.0, (os.getloadavg()[0] / max(1, os.cpu_count() or 1)) * 100.0),
+                            2,
+                        )
+                    except OSError:
+                        cpu_percent = None
+
+            zram_swap_used_mb: float | None = None
+            zram_stat = Path("/sys/block/zram0/mm_stat")
+            if zram_stat.is_file():
+                try:
+                    parts = zram_stat.read_text(encoding="utf-8").split()
+                    if parts:
+                        zram_swap_used_mb = round(int(parts[0]) / (1024.0 * 1024.0), 2)
+                except Exception:
+                    zram_swap_used_mb = None
+            elif Path("/proc/swaps").is_file():
+                try:
+                    zram_kb = 0
+                    for line in Path("/proc/swaps").read_text(encoding="utf-8").splitlines()[1:]:
+                        cols = line.split()
+                        if len(cols) >= 4 and "zram" in cols[0]:
+                            zram_kb += int(cols[3])
+                    zram_swap_used_mb = round(zram_kb / 1024.0, 2)
+                except Exception:
+                    zram_swap_used_mb = None
+
             self._send_json(200, {
                 "duration_ms": fts_latency_ms,
                 "ram_rss_mb": rss_mb,
                 "ram_ceiling_mb": 64.0,
-                "cpu_percent": 1.2,
-                "zram_swap_used_mb": 0.0,
+                "cpu_percent": cpu_percent,
+                "zram_swap_used_mb": zram_swap_used_mb,
                 "fts5_latency_ms": fts_latency_ms,
                 "subsystems": ["praxis-os", "praxis-mind", "praxis-forge", "praxis-sentinel", "praxis-aegis"],
             })
@@ -977,7 +1012,11 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
         # Static file serving: /web/..., /assets/..., /mobile/...
         if path.startswith("/web/"):
             filename = path[len("/web/"):]
-            file_path = WEB_ROOT / filename
+            web_base = WEB_ROOT.resolve()
+            file_path = (web_base / filename).resolve()
+            if not file_path.is_relative_to(web_base):
+                self.send_error(403, "Forbidden")
+                return
             if file_path.exists() and file_path.is_file():
                 self._send_file(file_path, "text/html; charset=utf-8")
                 return
@@ -1009,7 +1048,11 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
 
         if path.startswith("/mobile/"):
             rel_path = path[len("/mobile/"):]
-            file_path = MOBILE_ROOT / rel_path
+            mob_base = MOBILE_ROOT.resolve()
+            file_path = (mob_base / rel_path).resolve()
+            if not file_path.is_relative_to(mob_base):
+                self.send_error(403, "Forbidden")
+                return
             if file_path.exists() and file_path.is_file():
                 if file_path.suffix == ".json":
                     mime = "application/json"
@@ -1442,9 +1485,17 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
 
         if path == "/api/voice/commission":
             import base64
+            import binascii
             import tempfile
             audio_b64 = payload.get("audio_base64") or payload.get("audio")
             audio_path_raw = payload.get("audio_path")
+            raw_bytes: bytes | None = None
+            if audio_b64 is not None and str(audio_b64) != "":
+                try:
+                    raw_bytes = base64.b64decode(str(audio_b64), validate=True)
+                except (binascii.Error, ValueError):
+                    self._send_json(400, {"error": "Invalid base64 in audio_b64"})
+                    return
             if audio_path_raw:
                 target_audio = Path(str(audio_path_raw)).resolve()
                 allowed_roots = (
@@ -1457,7 +1508,7 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
                     self._send_json(403, {"status": "forbidden", "detail": "audio_path outside allowed PraXis directories"})
                     return
             whisper_bin = shutil.which("whisper") or shutil.which("whisper.cpp")
-            if not whisper_bin or (not audio_b64 and not audio_path_raw):
+            if not whisper_bin or (raw_bytes is None and not audio_path_raw):
                 self._send_json(501, {
                     "status": "unavailable",
                     "detail": "Whisper STT transcription requires installed whisper binary and audio input",
@@ -1466,8 +1517,7 @@ class PraXisHandler(http.server.BaseHTTPRequestHandler):
             tmp_audio: Path | None = None
             tmp_out_dir: str | None = None
             try:
-                if audio_b64:
-                    raw_bytes = base64.b64decode(str(audio_b64), validate=True)
+                if raw_bytes is not None:
                     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
                         tf.write(raw_bytes)
                         tmp_audio = Path(tf.name)

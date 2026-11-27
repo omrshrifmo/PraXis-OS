@@ -229,14 +229,14 @@ def test_39_table_count_and_version_540() -> None:
 
     m = collect_readme_metrics(PRAXIS_ROOT)
     assert m["table_count"] == 39, f"Expected 39 tables, got {m['table_count']}"
-    assert m["version"] == "5.4.1"
+    assert m["version"] == "5.4.2"
 
     mission = (PRAXIS_ROOT / "MISSION.yaml").read_text(encoding="utf-8")
     assert "39-table" in mission
-    assert "5.4.1" in mission
+    assert "5.4.2" in mission
 
     readme_preview = generate_readme(PRAXIS_ROOT, write_file=False)
-    assert "5.4.1" in readme_preview
+    assert "5.4.2" in readme_preview
     assert "39-Table" in readme_preview
 
 
@@ -294,4 +294,37 @@ def test_v541_security_honesty_and_cleanup(v54_server, monkeypatch: pytest.Monke
         )
     after_files = set(p.name for p in proj_dir.iterdir())
     assert after_files == before_files
+
+
+def test_v542_polish_and_confinement(v54_server) -> None:
+    host, port, token, _cache = v54_server
+    hdrs = {"Authorization": f"Bearer {token}"}
+
+    # 1. Path traversal on /web/ and /mobile/ blocked with 403 (never 200)
+    st_web, _ = _req(host, port, "GET", "/web/../../etc/passwd")
+    assert st_web == 403
+    st_mob, _ = _req(host, port, "GET", "/mobile/../../etc/passwd")
+    assert st_mob == 403
+
+    # 2. Invalid base64 in /api/voice/commission returns 400
+    st_b64, raw_b64 = _req(
+        host,
+        port,
+        "POST",
+        "/api/voice/commission",
+        json.dumps({"audio_base64": "!!!not-base64!!!"}).encode(),
+        headers=hdrs,
+    )
+    assert st_b64 == 400
+    assert "Invalid base64" in json.loads(raw_b64).get("error", "")
+
+    # 3. GET /api/telemetry returns live host fields without hardcoded 1.2 stubbing
+    st_tel, raw_tel = _req(host, port, "GET", "/api/telemetry", headers=hdrs)
+    assert st_tel == 200
+    tel = json.loads(raw_tel)
+    assert "cpu_percent" in tel
+    assert "zram_swap_used_mb" in tel
+    srv = (PRAXIS_ROOT / "src/praxis_command/server.py").read_text(encoding="utf-8")
+    assert '"cpu_percent": 1.2' not in srv
+
 

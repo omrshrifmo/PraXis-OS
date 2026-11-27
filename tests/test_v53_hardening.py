@@ -252,4 +252,4 @@ def test_narrative_fields_and_no_slop_stubs(tmp_path: Path):
     srv_txt = (REPO_ROOT / "src" / "praxis_command" / "server.py").read_text(encoding="utf-8")
     assert "NotImplementedError" not in srv_txt
     assert "TODO" not in srv_txt
-    assert VERSION == "5.4.1"
+    assert VERSION == "5.4.2"
